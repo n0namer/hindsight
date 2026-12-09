@@ -14,13 +14,13 @@ import logging
 import re
 import time
 from contextlib import AbstractAsyncContextManager, nullcontext
-from contextvars import ContextVar
 from typing import Any, Callable, cast
 
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types as genai_types
 
+from hindsight_api.engine.gemini_context import _safety_settings_ctx
 from hindsight_api.engine.llm_interface import (
     LLMInterface,
     ProviderContentPolicyError,
@@ -46,11 +46,6 @@ from hindsight_api.worker.stage import set_stage
 from ..response_models import LLMCallResult
 
 logger = logging.getLogger(__name__)
-
-# Per-request Gemini safety settings override.
-# Set exclusively by ConfiguredLLMProvider.call() via token-based
-# set/reset, so it is properly scoped to each individual LLM call and never leaks.
-_safety_settings_ctx: ContextVar[list | None] = ContextVar("gemini_safety_settings", default=None)
 
 # Vertex AI imports (optional)
 try:
