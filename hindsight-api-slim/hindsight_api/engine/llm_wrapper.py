@@ -17,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 from pydantic_core import ErrorDetails
 
 from .._cross_loop import CrossLoopSemaphore
+from .gemini_context import _safety_settings_ctx
 from .response_models import LLMCallResult, TokenUsage
 
 # Vertex AI credentials (for LLMProvider to pass to GeminiLLM). Only checked for
@@ -2176,8 +2177,6 @@ class ConfiguredLLMProvider:
     # ── overridden call methods ────────────────────────────────────────────────
 
     async def call(self, messages: list[dict[str, Any]], **kwargs: Any) -> LLMCallResult:
-        from .providers.gemini_llm import _safety_settings_ctx
-
         token = _safety_settings_ctx.set(object.__getattribute__(self, "_gemini_safety_settings"))
         trace_token = self._bind_trace_context()
         try:
@@ -2192,8 +2191,6 @@ class ConfiguredLLMProvider:
         tools: list[dict[str, Any]],
         **kwargs: Any,
     ) -> "LLMToolCallResult":
-        from .providers.gemini_llm import _safety_settings_ctx
-
         token = _safety_settings_ctx.set(object.__getattribute__(self, "_gemini_safety_settings"))
         trace_token = self._bind_trace_context()
         try:
