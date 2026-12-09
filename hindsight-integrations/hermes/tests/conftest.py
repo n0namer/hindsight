@@ -9,7 +9,9 @@ tests can assert what the plugin *does* with them, not to reimplement Hermes.
 from __future__ import annotations
 
 import importlib.util
+import shutil
 import sys
+import tempfile
 import types
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -155,6 +157,18 @@ _spec = importlib.util.spec_from_file_location(
 plugin = importlib.util.module_from_spec(_spec)
 sys.modules["hindsight_hermes"] = plugin
 _spec.loader.exec_module(plugin)
+
+# Tests that do not request hermes_env still need an isolated default home. Keep this
+# session-level path installed after per-test monkeypatches unwind, so atexit hooks never
+# write test payloads into the developer's real ~/.hermes directory.
+_TEST_HERMES_HOME = Path(tempfile.mkdtemp(prefix="hindsight-hermes-tests-"))
+plugin.get_hermes_home = lambda: _TEST_HERMES_HOME
+
+
+@pytest.fixture(autouse=True)
+def _clear_default_hermes_home():
+    shutil.rmtree(_TEST_HERMES_HOME / "hindsight", ignore_errors=True)
+    yield
 
 
 class FakeResult:
