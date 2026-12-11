@@ -5154,6 +5154,23 @@ def _register_routes(app: FastAPI):
 
         return _precheck_dep
 
+    @app.exception_handler(EmbeddingsUnavailableError)
+    async def embeddings_unavailable_handler(request, exc: EmbeddingsUnavailableError):
+        retry_after = max(1, int(exc.retry_after_seconds))
+        return JSONResponse(
+            status_code=503,
+            content={
+                "error": {
+                    "code": "dependency_unavailable",
+                    "dependency": "embeddings",
+                    "reason": exc.reason,
+                    "message": "Embeddings provider is unavailable; retry the operation later.",
+                    "retry_after_seconds": retry_after,
+                }
+            },
+            headers={"Retry-After": str(retry_after)},
+        )
+
     # Global exception handler for authentication errors
     @app.exception_handler(AuthenticationError)
     async def authentication_error_handler(request, exc: AuthenticationError):
