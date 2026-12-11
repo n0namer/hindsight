@@ -1114,26 +1114,38 @@ class OpenAIEmbeddings(Embeddings):
                 client_kwargs["base_url"] = self.base_url
         self._clients = LoopLocal(lambda: AsyncOpenAI(**client_kwargs))
 
-        # Try to get dimension from known models, otherwise do a test embedding
-        if self.dimensions is not None:
-            self._dimension = self.dimensions
-        elif self.model in self.MODEL_DIMENSIONS:
-            self._dimension = self.MODEL_DIMENSIONS[self.model]
-        else:
-            # Do a test embedding to detect dimension
-            request: dict[str, Any] = {"model": self.model, "input": ["test"]}
-            if self.extra_body:
-                request["extra_body"] = self.extra_body
-            # Retried like every other provider's probe, so a rate-limited endpoint at
-            # startup does not exit the process (#6709).
-            response = await acall_with_retry(
-                lambda: self._loop_client().embeddings.create(**request),
-                policy=self.retry_policy,
-                budget=self.retry_policy.new_budget(),
-                provider=self.provider_name,
-            )
-            if response.data:
+        try:
+            # Try to get dimension from known models, otherwise do a test embedding.
+            # Keep the client provisional until the probe succeeds: a quota/auth/network
+            # failure must not make a later initialize() return early with dimension=None.
+            if self.dimensions is not None:
+                self._dimension = self.dimensions
+            elif self.model in self.MODEL_DIMENSIONS:
+                self._dimension = self.MODEL_DIMENSIONS[self.model]
+            else:
+                request: dict[str, Any] = {"model": self.model, "input": ["test"]}
+                if self.extra_body:
+                    request["extra_body"] = self.extra_body
+                # Retried like every other provider's probe, so a rate-limited endpoint at
+                # startup does not exit the process (#6709).
+                response = await acall_with_retry(
+                    lambda: self._loop_client().embeddings.create(**request),
+                    policy=self.retry_policy,
+                    budget=self.retry_policy.new_budget(),
+                    provider=self.provider_name,
+                )
+                if not response.data or not response.data[0].embedding:
+                    raise RuntimeError(
+                        f"Embeddings dimension probe returned no vector for model {self.model!r}"
+                    )
                 self._dimension = len(response.data[0].embedding)
+                if self._dimension < 1:
+                    raise RuntimeError(f"Embeddings dimension probe returned an invalid dimension for {self.model!r}")
+        except BaseException:
+            # A failed or cancelled probe must be retryable on the same engine instance.
+            self._clients = None
+            self._dimension = None
+            raise
 
         logger.info(f"Embeddings: OpenAI provider initialized (model: {self.model}, dim: {self._dimension})")
 
