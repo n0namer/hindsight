@@ -3201,6 +3201,7 @@ class MemoryEngine(MemoryEngineInterface):
             config.read_database_url if self._database_backend_type == "postgresql" else None
         )
         self._initialized = False
+        self._embeddings_startup_error: str | None = None
         # One observation-tree build per bank at a time (see get_observation_tree), keyed by the
         # running loop too: an asyncio.Lock binds to the loop that first waits on it, and this engine
         # can be driven from more than one. Weak values: a lock goes away with its last build.
@@ -5445,7 +5446,7 @@ class MemoryEngine(MemoryEngineInterface):
                 # so an outage neither fails the backlog nor re-pays extraction (#5999).
                 logger.warning(f"Task {task_type} deferred, embeddings backend unavailable: {e}")
                 raise DeferOperation(
-                    exec_date=datetime.now(UTC) + timedelta(seconds=_EMBEDDINGS_DOWN_DEFER_SECONDS), reason=str(e)
+                    exec_date=datetime.now(UTC) + timedelta(seconds=e.retry_after_seconds), reason=str(e)
                 ) from e
             except RetryTaskAt:
                 # Task-owned retry: let the poller handle scheduling
@@ -6555,6 +6556,28 @@ class MemoryEngine(MemoryEngineInterface):
                 f"migrated (hindsight-admin run-db-migration --schema {base})."
             )
 
+    async def _initialize_embeddings_for_startup(self, loop: asyncio.AbstractEventLoop) -> None:
+        """Initialize embeddings, keeping remote provider outages out of the fatal startup path."""
+        try:
+            if self.embeddings.provider_name == "local":
+                await loop.run_in_executor(None, lambda: asyncio.run(self.embeddings.initialize()))
+            else:
+                await self.embeddings.initialize()
+        except Exception as exc:
+            if not embedding_utils.is_remote_embeddings_backend(self.embeddings):
+                raise
+            unavailable = embedding_utils.mark_embeddings_unavailable(self.embeddings, exc)
+            self._embeddings_startup_error = unavailable.reason
+            logger.warning(
+                "Embeddings startup unavailable; continuing with degraded readiness "
+                "(reason=%s, retry_after_seconds=%d)",
+                unavailable.reason,
+                unavailable.retry_after_seconds,
+            )
+            return
+
+        self._embeddings_startup_error = None
+
     async def initialize(self):
         """Initialize the connection pool, models, and background workers.
 
@@ -6620,12 +6643,8 @@ class MemoryEngine(MemoryEngineInterface):
                     self._pg0 = pg0
 
         async def init_embeddings():
-            """Initialize embedding model."""
-            # For local providers, run in thread pool to avoid blocking event loop
-            if self.embeddings.provider_name == "local":
-                await loop.run_in_executor(None, lambda: asyncio.run(self.embeddings.initialize()))
-            else:
-                await self.embeddings.initialize()
+            """Initialize embeddings without making a remote dependency outage fatal."""
+            await self._initialize_embeddings_for_startup(loop)
 
         async def init_cross_encoder():
             """Initialize cross-encoder model."""
@@ -7107,6 +7126,15 @@ class MemoryEngine(MemoryEngineInterface):
                 "db_acquire_ms": round(acquire_ms, 1),
             }
             health.update(self._pool_health_stats(backend))
+            embeddings_down = embedding_utils.is_embeddings_down(self.embeddings)
+            health["embeddings"] = {
+                "status": "unavailable" if embeddings_down else "healthy",
+                "provider": self.embeddings.provider_name,
+            }
+            if embeddings_down:
+                health["status"] = "degraded"
+                health["reason"] = "embeddings_unavailable"
+                health["embeddings"]["reason"] = self._embeddings_startup_error or "provider_unavailable"
             return health
         except Exception as e:
             # repr, not str: asyncpg raises several connection/pool errors with
