@@ -22,7 +22,7 @@ import pytest
 
 from hindsight_api.engine.embeddings import REEMBED_GUARD_SQLSTATE
 from hindsight_api.models import RequestContext
-from hindsight_api.worker.backpressure import is_store_backpressure
+from hindsight_api.worker.backpressure import is_store_backpressure, is_transient_upstream_failure
 from hindsight_api.worker.exceptions import DeferOperation, RetryTaskAt
 
 
@@ -149,3 +149,57 @@ async def test_the_reembed_guard_keeps_its_own_deferral(memory, monkeypatch):
 
     with pytest.raises(DeferOperation):
         await memory.execute_task({"type": "batch_retain", "bank_id": bank_id, "contents": [{"content": "x"}]})
+
+
+class _ApiStatusError(Exception):
+    def __init__(self, status_code: int):
+        self.status_code = status_code
+        super().__init__(f"HTTP {status_code}")
+
+
+@pytest.mark.parametrize("status_code", [408, 425, 429, 500, 502, 503, 504])
+def test_transient_upstream_status_is_deferred(status_code: int):
+    try:
+        try:
+            raise _ApiStatusError(status_code)
+        except Exception as inner:
+            raise RuntimeError("Fact extraction failed") from inner
+    except Exception as outer:
+        assert is_transient_upstream_failure(outer)
+
+
+@pytest.mark.parametrize("status_code", [400, 401, 403, 404, 422])
+def test_permanent_upstream_status_is_not_deferred(status_code: int):
+    assert not is_transient_upstream_failure(_ApiStatusError(status_code))
+
+
+def test_provider_timeout_is_deferred_through_wrapping():
+    try:
+        try:
+            raise TimeoutError("SSL read timed out")
+        except Exception as inner:
+            raise RuntimeError("LLM call failed") from inner
+    except Exception as outer:
+        assert is_transient_upstream_failure(outer)
+
+
+@pytest.mark.asyncio
+async def test_retain_transient_provider_outage_reaches_poller_as_defer(monkeypatch):
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    import hindsight_api.engine.memory_engine as memory_engine
+
+    @asynccontextmanager
+    async def fake_audit_context(*_args, **_kwargs):
+        yield SimpleNamespace(response=None)
+
+    monkeypatch.setattr(memory_engine, "audit_context", fake_audit_context)
+
+    async def unavailable_retain(_task_dict: object) -> None:
+        raise RuntimeError("Fact extraction failed") from _ApiStatusError(503)
+
+    engine = SimpleNamespace(_audit_logger=None, _handle_batch_retain=unavailable_retain)
+    with pytest.raises(DeferOperation, match="transient upstream unavailable") as exc_info:
+        await memory_engine.MemoryEngine._dispatch_task(engine, {"bank_id": "hermes"}, "batch_retain", None, None)
+    assert exc_info.value.exec_date > __import__("datetime").datetime.now(__import__("datetime").UTC)
