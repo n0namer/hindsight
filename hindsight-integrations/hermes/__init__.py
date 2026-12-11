@@ -33,7 +33,7 @@ from agent.secret_scope import UnscopedSecretError, get_secret
 from hermes_cli.config import cfg_get
 from hermes_constants import get_hermes_home
 from hermes_time import now as _hermes_now
-from pydantic import BaseModel, ValidationError, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from tools.registry import tool_error
 from utils import read_json_or_empty
 
@@ -396,9 +396,9 @@ _loop_lock = threading.Lock()
 # Pushed to the per-provider retain queue to wake the writer for a clean exit.
 _WRITER_SENTINEL = object()
 # A queued retain that fails on a transient error is kept and sent again ahead of the next one
-# (#5218); after this many tries, or on an error that can never succeed, it is dropped loudly.
+# (#5218); after this many tries, the payload remains in the outbox for a later replay; permanent 4xx is dead-lettered.
 _RETAIN_MAX_ATTEMPTS = 5
-# Failed retains kept for resending while the server is down; the oldest go first past this.
+# In-memory backlog cap; excess entries remain durable on disk and are replayed later.
 _RETAIN_BACKLOG_LIMIT = 100
 # An async retain the server accepted and then FAILED is re-queued server-side up to this many
 # times (#5591). The server still holds its payload, so nothing is resent from here.
@@ -423,6 +423,16 @@ class _PendingRetain(BaseModel):
     # Where turns go when the bank refuses append (#5599); fixed so a resend reuses it.
     own_document_id: str | None = None
     track_ops: bool = True
+    # Stable identity for this outbox record, independent of operation/bank layout.
+    outbox_id: str = Field(default_factory=lambda: uuid.uuid4().hex)
+    # Durable write-ahead outbox state; these fields survive process restarts.
+    failures: int = 0
+    next_attempt_at: float | None = None
+    last_error: str | None = None
+    resolved_document_ids: Dict[str, str] = Field(default_factory=dict)
+    confirmed_banks: List[str] = Field(default_factory=list)
+    # Persist the server retry budget across process restarts.
+    server_retries: Dict[str, int] = Field(default_factory=dict)
 
 
 @dataclass
@@ -433,7 +443,7 @@ class _QueuedRetain:
     failures: int = 0
 
 
-# Retains still unsent when a provider shut down, one JSON file per shutdown, sent by the next initialize().
+# One durable JSON record per retain; claimed while active and released for replay after shutdown.
 _UNSENT_RETAINS_DIR = ("hindsight", "unsent-retains")
 
 
@@ -811,6 +821,10 @@ class HindsightMemoryProvider(MemoryProvider):
         # wait, dropped at its deadline), this is about durability: a failed op is re-queued
         # (#5591). Guarded by _pending_retain_ops_lock; insertion order = age.
         self._unsettled_retain_ops: dict[tuple[str, str], int] = {}
+        # Payload and claimed file for each async operation, retained until completed + document readback.
+        self._retain_by_operation: dict[tuple[str, str], _PendingRetain] = {}
+        self._outbox_paths: dict[str, Path] = {}
+        self._outbox_lock = threading.Lock()
         # Retains the writer is working through: failed ones (#5218) then the one in flight, oldest
         # first. Guarded by _retain_backlog_lock: shutdown() takes what is left to disk (#6915).
         self._retain_backlog: list[_QueuedRetain] = []
@@ -1366,42 +1380,81 @@ class HindsightMemoryProvider(MemoryProvider):
                 self._retain_queue.task_done()
 
     def _run_retains(self, retains: list[_PendingRetain]) -> None:
-        """Run the backlog of failed retains, then *retains*, in order (writer thread).
-
-        A transient failure (unreachable server, timeout, 5xx) keeps that retain and every
-        one after it for the next call, so turns are not lost when a write fails after the
-        turn buffer moved on (#5218), and a down server costs one timeout per turn rather
-        than one per queued retain. Resending is safe for async retains: each carries its
-        own operation_id, which the server answers as a replay rather than new work. A sync
-        retain whose reply was lost may be stored twice; that beats losing it."""
+        """Send queued retains while every payload remains in the write-ahead outbox."""
         self._settle_retain_ops()
         with self._retain_backlog_lock:
-            self._retain_backlog.extend(_QueuedRetain(retain) for retain in retains)
+            self._retain_backlog.extend(
+                _QueuedRetain(retain, failures=retain.failures) for retain in retains
+            )
             if (excess := len(self._retain_backlog) - _RETAIN_BACKLOG_LIMIT) > 0:
-                logger.warning("Hindsight retain backlog full; dropping the %d oldest unsent retain(s)", excess)
+                deferred = self._retain_backlog[:excess]
                 del self._retain_backlog[:excess]
-                self._retains_dropped += excess
+                logger.warning(
+                    "Hindsight retain backlog full; %d retain(s) remain durable in the outbox for the next session",
+                    excess,
+                )
+                for entry in deferred:
+                    self._release_retain_outbox(entry.retain)
         while True:
             with self._retain_backlog_lock:
-                # Once shutdown() took the backlog to disk, the next session sends it instead.
                 if not self._retain_backlog or self._unsent_spooled.is_set():
                     return
                 entry = self._retain_backlog[0]
+            if not self._claim_retain_outbox(entry.retain):
+                with self._retain_backlog_lock:
+                    if self._retain_backlog and self._retain_backlog[0] is entry:
+                        self._retain_backlog.pop(0)
+                continue
             try:
                 self._send_retain(entry.retain)
+                if not entry.retain.last_error:
+                    entry.retain.failures = 0
+                    entry.retain.next_attempt_at = None
+                if not set(entry.retain.bank_ids).issubset(entry.retain.confirmed_banks):
+                    deferred_until = max(
+                        (
+                            deadline
+                            for (operation, bank_id), deadline in self._extra_bank_down_until.items()
+                            if operation == "retain" and bank_id in entry.retain.bank_ids
+                        ),
+                        default=0.0,
+                    )
+                    if deferred_until:
+                        entry.retain.next_attempt_at = time.time() + max(0.0, deferred_until - time.monotonic())
+                        self._persist_retain_outbox(entry.retain)
+                        self._release_retain_outbox(entry.retain)
+                    else:
+                        self._persist_retain_outbox(entry.retain)
+                self._settle_retain_ops()
             except Exception as exc:
                 entry.failures += 1
-                if not (_retain_error_is_permanent(exc) or entry.failures >= _RETAIN_MAX_ATTEMPTS):
+                entry.retain.failures = entry.failures
+                entry.retain.last_error = str(exc)
+                if _retain_error_is_permanent(exc) or not entry.retain.retain_async:
+                    reason = exc if _retain_error_is_permanent(exc) else RuntimeError(
+                        "synchronous retain failed ambiguously; replay disabled to avoid duplicate writes"
+                    )
+                    self._dead_letter_retain(entry.retain, reason)
+                    logger.warning("Hindsight retain moved to dead-letter for manual review: %s", reason)
+                    self._retains_dropped += 1
+                elif entry.failures >= _RETAIN_MAX_ATTEMPTS:
+                    entry.retain.next_attempt_at = time.time() + min(
+                        3600, 30 * (2 ** max(0, entry.failures - _RETAIN_MAX_ATTEMPTS))
+                    )
+                    self._persist_retain_outbox(entry.retain)
+                    self._release_retain_outbox(entry.retain)
+                    logger.warning(
+                        "Hindsight retain exhausted %d attempts; payload preserved in durable outbox for replay",
+                        entry.failures,
+                    )
+                else:
+                    self._persist_retain_outbox(entry.retain)
                     logger.warning(
                         "Hindsight retain failed (attempt %d), will resend it with the next retain: %s",
                         entry.failures,
                         exc,
                     )
                     return
-                logger.warning(
-                    "Hindsight retain failed after %d attempt(s), dropping it: %s", entry.failures, exc, exc_info=True
-                )
-                self._retains_dropped += 1
             with self._retain_backlog_lock:
                 if self._retain_backlog and self._retain_backlog[0] is entry:
                     self._retain_backlog.pop(0)
@@ -1413,7 +1466,9 @@ class HindsightMemoryProvider(MemoryProvider):
         except Exception as exc:
             logger.debug("Hindsight atexit shutdown failed: %s", exc)
 
-    def _track_retain_ops(self, retain_response, bank_id: str, *, wait: bool = True) -> None:
+    def _track_retain_ops(
+        self, retain_response, bank_id: str, *, wait: bool = True, retain: _PendingRetain | None = None
+    ) -> None:
         """Record the async ``operation_id``/``operation_ids`` of an aretain_batch reply:
         watched until the server settles it (a failed op is re-queued), and with *wait*
         also pending until recall-visible (the next prefetch waits on it). No id
@@ -1429,19 +1484,18 @@ class HindsightMemoryProvider(MemoryProvider):
                 if wait:
                     self._pending_retain_ops.update((bank_id, op_id) for op_id in ids)
                 for op_id in ids:
-                    self._unsettled_retain_ops.setdefault((bank_id, op_id), 0)
+                    key = (bank_id, op_id)
+                    self._unsettled_retain_ops.setdefault(
+                        key, retain.server_retries.get(bank_id, 0) if retain is not None else 0
+                    )
+                    if retain is not None:
+                        self._retain_by_operation[key] = retain
                 for key in list(self._unsettled_retain_ops)[:-_UNSETTLED_OPS_LIMIT]:
                     del self._unsettled_retain_ops[key]
+                    self._retain_by_operation.pop(key, None)
 
     def _settle_retain_ops(self) -> None:
-        """One status check per watched async retain op (writer thread, before each write).
-
-        A server-side ``failed`` used to count as done, and with the turn buffer already
-        cleared that turn was lost (#5591). The server keeps a failed op's payload, so it is
-        re-queued there with POST /operations/{id}/retry, up to _SERVER_RETRY_LIMIT times.
-        Ops that end after this process exits are not retried. The first status check that
-        errors ends the pass: the server is likely down, and every further check would cost
-        a full timeout."""
+        """Reconcile server operations and keep their outbox payload until document readback."""
         from hindsight_client_api.exceptions import NotFoundException
 
         with self._pending_retain_ops_lock:
@@ -1449,44 +1503,82 @@ class HindsightMemoryProvider(MemoryProvider):
         settled: list[tuple[str, str]] = []
         retried: list[tuple[str, str]] = []
         for (bank_id, op_id), retries in watched:
+            retain = self._retain_by_operation.get((bank_id, op_id))
+            if retain is not None:
+                retries = max(retries, retain.server_retries.get(bank_id, 0))
             try:
                 resp = self._run_hindsight_operation(
                     lambda client: client.operations.get_operation_status(bank_id=bank_id, operation_id=op_id)
                 )
             except NotFoundException:
+                if retain is not None and self._confirm_retain_document(bank_id, retain):
+                    self._mark_retain_bank_confirmed(bank_id, retain)
+                elif retain is not None:
+                    retain.last_error = "operation status expired before document readback"
+                    retain.next_attempt_at = time.time() + 60
+                    self._persist_retain_outbox(retain)
+                    self._release_retain_outbox(retain)
                 settled.append((bank_id, op_id))
                 continue
             except Exception as exc:
                 logger.debug("Hindsight retain op status check failed for %s: %s", op_id, exc)
                 break
             status = str(getattr(resp, "status", "") or "").lower()
-            if status in {"completed", "cancelled"}:
+            if status == "completed":
+                if retain is None or self._confirm_retain_document(bank_id, retain):
+                    if retain is not None:
+                        self._mark_retain_bank_confirmed(bank_id, retain)
+                    settled.append((bank_id, op_id))
+                else:
+                    # Server completion is not enough: keep watching until the document is readable.
+                    continue
+            elif status == "cancelled":
+                if retain is not None:
+                    self._dead_letter_retain(retain, RuntimeError("Hindsight operation was cancelled"))
+                    self._retains_dropped += 1
                 settled.append((bank_id, op_id))
             elif status == "failed":
-                settled.append((bank_id, op_id))
                 if retries >= _SERVER_RETRY_LIMIT:
-                    logger.warning(
-                        "Hindsight retain operation %s failed on the server %d times; giving up on it "
-                        "(it can still be retried from the control plane)",
-                        op_id,
-                        retries + 1,
-                    )
-                    self._retains_dropped += 1
+                    if retain is not None:
+                        self._dead_letter_retain(
+                            retain,
+                            RuntimeError("server operation retry limit reached; control-plane retry required"),
+                        )
+                        logger.warning(
+                            "Hindsight retain operation %s exhausted server retries; payload moved to dead-letter",
+                            op_id,
+                        )
+                        self._retains_dropped += 1
+                    else:
+                        logger.warning("Hindsight retain operation %s exhausted server retries", op_id)
+                        self._retains_dropped += 1
+                    settled.append((bank_id, op_id))
                     continue
+                if retain is not None:
+                    retain.server_retries[bank_id] = retries + 1
+                    retain.last_error = "server operation failed; retry requested"
+                    self._persist_retain_outbox(retain)
                 try:
                     self._run_hindsight_operation(
                         lambda client: client.operations.retry_operation(bank_id=bank_id, operation_id=op_id)
                     )
                 except Exception as exc:
+                    if retain is not None:
+                        retain.last_error = str(exc)
+                        retain.next_attempt_at = time.time() + 60
+                        self._persist_retain_outbox(retain)
+                        self._release_retain_outbox(retain)
                     logger.warning("Hindsight retain operation %s failed and could not be retried: %s", op_id, exc)
+                    settled.append((bank_id, op_id))
                     continue
                 logger.warning("Hindsight retain operation %s failed on the server; asked it to retry", op_id)
                 retried.append((bank_id, op_id))
         with self._pending_retain_ops_lock:
             for key in settled:
-                retries = self._unsettled_retain_ops.pop(key, 0)
-                if key in retried:
-                    self._unsettled_retain_ops[key] = retries + 1
+                self._unsettled_retain_ops.pop(key, None)
+                self._retain_by_operation.pop(key, None)
+            for key in retried:
+                self._unsettled_retain_ops[key] = self._unsettled_retain_ops.get(key, 0) + 1
 
     def _is_retain_op_complete(self, bank_id: str, op_id: str) -> bool:
         """True when a server-side retain op is done or gone (completed ops are evicted,
@@ -2436,6 +2528,8 @@ class HindsightMemoryProvider(MemoryProvider):
         item, update_mode = retain.item, retain.item.get("update_mode")
 
         def _write(bank_id: str) -> None:
+            if bank_id in retain.confirmed_banks:
+                return
             logger.debug(
                 "Hindsight %s: bank=%s, doc=%s, mode=%s, async=%s, content_len=%d",
                 retain.label,
@@ -2455,8 +2549,9 @@ class HindsightMemoryProvider(MemoryProvider):
                     operation_id=retain.operation_ids[bank_id],
                 )
 
+            target_document_id = retain.resolved_document_ids.get(bank_id) or retain.document_id
             try:
-                resp = _send(item, retain.document_id)
+                resp = _send(item, target_document_id)
             except Exception as exc:
                 # A bank with store_document_text off accepts a session's first append (it
                 # creates the document) and refuses every later one. Stop appending, and
@@ -2471,11 +2566,33 @@ class HindsightMemoryProvider(MemoryProvider):
                     )
                     self._append_unsupported = True
                 # Same operation_id: the refused append was never queued, so the id is unused.
-                resp = _send({k: v for k, v in item.items() if k != "update_mode"}, retain.own_document_id)
+                retain.item = {k: v for k, v in item.items() if k != "update_mode"}
+                retain.resolved_document_ids[bank_id] = retain.own_document_id
+                self._persist_retain_outbox(retain)
+                resp = _send(retain.item, retain.own_document_id)
+            else:
+                retain.resolved_document_ids.setdefault(bank_id, target_document_id or "")
+                self._persist_retain_outbox(retain)
             # Async retains are only *accepted* here; track the op id(s) so the
-            # next-turn prefetch can wait for true server-side completion.
+            # outbox stays until completed status and authoritative document readback.
             if retain.retain_async:
-                self._track_retain_ops(resp, bank_id, wait=retain.track_ops and self._prefetch_waits_for_retain)
+                self._track_retain_ops(
+                    resp,
+                    bank_id,
+                    wait=retain.track_ops and self._prefetch_waits_for_retain,
+                    retain=retain,
+                )
+            elif self._confirm_retain_document(bank_id, retain):
+                self._mark_retain_bank_confirmed(bank_id, retain)
+            else:
+                self._dead_letter_retain(
+                    retain,
+                    RuntimeError(
+                        "synchronous retain returned without authoritative document readback; "
+                        "automatic replay disabled to avoid duplicates"
+                    ),
+                )
+                self._retains_dropped += 1
 
         self._write_to_banks(retain.bank_ids, _write)
         logger.debug("Hindsight %s succeeded", retain.label)
@@ -2504,6 +2621,9 @@ class HindsightMemoryProvider(MemoryProvider):
         if why:
             logger.debug("sync_turn: skipped (%s)", why)
             return
+        # Revisit deferred outbox entries on each new turn, so recovery does not require
+        # a process restart once the backoff window has elapsed.
+        self._resend_unsent_retains()
         if session_id:
             self._session_id = str(session_id).strip()
 
@@ -2595,19 +2715,158 @@ class HindsightMemoryProvider(MemoryProvider):
     def _retain_status(self) -> str:
         """The retain indicator's text: says so when earlier saves failed, not just "saving…".
 
-        Reports each drop once: calling it marks the drops counted so far as shown. Called on the
-        turn path only; the writer thread only ever increments ``_retains_dropped``."""
+        Reports each dead-letter once: calling it marks permanent failures counted so far as shown.
+        Called on the turn path only; the writer thread only increments the counter."""
         if (dropped := self._retains_dropped - self._retains_dropped_shown) > 0:
             self._retains_dropped_shown += dropped
-            return f"{dropped} earlier save(s) to memory failed and were dropped (see the Hermes log)"
-        with self._retain_backlog_lock:  # the writer pops from it
+            return f"{dropped} earlier save(s) moved to dead-letter for manual review (see the Hermes log)"
+        with self._retain_backlog_lock:
             waiting = sum(1 for entry in self._retain_backlog if entry.failures)
+        folder = get_hermes_home().joinpath(*_UNSENT_RETAINS_DIR)
+        outbox_waiting = 0
+        if folder.is_dir():
+            for path in folder.glob("*.json*"):
+                try:
+                    raw = json.loads(path.read_text(encoding="utf-8"))
+                    retain = raw.get("retain", raw) if isinstance(raw, dict) else {}
+                    if retain.get("failures", 0) or retain.get("next_attempt_at"):
+                        outbox_waiting += 1
+                except (OSError, ValueError, TypeError):
+                    continue
+        waiting = max(waiting, outbox_waiting)
         if waiting:
             return f"couldn't save to memory yet, will retry ({waiting} waiting)"
         return "saving to memory…"
 
-    def _enqueue_retain(self, retain: _PendingRetain) -> None:
-        """Hand *retain* to the (lazily started) writer and arm the atexit drain."""
+    def _retain_outbox_id(self, retain: _PendingRetain) -> str:
+        return retain.outbox_id
+
+    def _persist_retain_outbox(self, retain: _PendingRetain) -> Path:
+        """Atomically persist one retain before any network attempt; files contain conversation payloads."""
+        folder = get_hermes_home().joinpath(*_UNSENT_RETAINS_DIR)
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(folder, 0o700)
+        outbox_id = self._retain_outbox_id(retain)
+        with self._outbox_lock:
+            path = self._outbox_paths.get(outbox_id)
+            if path is None:
+                path = folder / f"{time.time_ns()}-{uuid.uuid4().hex[:12]}.json"
+                self._outbox_paths[outbox_id] = path
+        tmp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+        payload = {"version": 1, "retain": retain.model_dump()}
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(payload, stream, ensure_ascii=False)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(tmp, path)
+            with contextlib.suppress(OSError):
+                dir_fd = os.open(folder, os.O_RDONLY)
+                try:
+                    os.fsync(dir_fd)
+                finally:
+                    os.close(dir_fd)
+        finally:
+            tmp.unlink(missing_ok=True)
+        return path
+
+    def _claim_retain_outbox(self, retain: _PendingRetain) -> bool:
+        outbox_id = self._retain_outbox_id(retain)
+        with self._outbox_lock:
+            path = self._outbox_paths.get(outbox_id)
+        if path is None:
+            path = self._persist_retain_outbox(retain)
+        if ".claimed-" in path.name:
+            return True
+        claimed = path.with_name(f"{path.name}.claimed-{os.getpid()}-{uuid.uuid4().hex[:8]}")
+        try:
+            path.rename(claimed)
+        except OSError:
+            return False
+        with self._outbox_lock:
+            self._outbox_paths[outbox_id] = claimed
+        return True
+
+    def _release_retain_outbox(self, retain: _PendingRetain) -> None:
+        outbox_id = self._retain_outbox_id(retain)
+        with self._outbox_lock:
+            path = self._outbox_paths.get(outbox_id)
+        if path is None or ".claimed-" not in path.name:
+            return
+        original = path.parent / path.name.split(".claimed-", 1)[0]
+        if original.exists():
+            path.unlink(missing_ok=True)
+        else:
+            path.rename(original)
+        with self._outbox_lock:
+            self._outbox_paths[outbox_id] = original
+
+    def _remove_retain_outbox(self, retain: _PendingRetain) -> None:
+        outbox_id = self._retain_outbox_id(retain)
+        with self._outbox_lock:
+            path = self._outbox_paths.pop(outbox_id, None)
+        if path is not None:
+            path.unlink(missing_ok=True)
+
+    def _dead_letter_retain(self, retain: _PendingRetain, error: BaseException) -> None:
+        """Keep permanent 4xx payloads inspectable, but never replay them automatically."""
+        retain.last_error = str(error)
+        path = self._persist_retain_outbox(retain)
+        folder = path.parent / "dead-letter"
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(folder, 0o700)
+        base_name = path.name.split(".claimed-", 1)[0]
+        target = folder / (base_name if base_name.endswith(".json") else f"{base_name}.json")
+        os.replace(path, target)
+        with self._outbox_lock:
+            self._outbox_paths[self._retain_outbox_id(retain)] = target
+
+    def _confirm_retain_document(self, bank_id: str, retain: _PendingRetain) -> bool:
+        """Require authoritative document readback after the async operation reports completed."""
+        document_id = retain.resolved_document_ids.get(bank_id) or retain.document_id
+        if not document_id:
+            return False
+        try:
+            document = self._run_hindsight_operation(
+                lambda client: client.documents.get_document(bank_id=bank_id, document_id=document_id)
+            )
+        except Exception as exc:
+            logger.debug("Hindsight retain readback not ready for %s/%s: %s", bank_id, document_id, exc)
+            return False
+        if getattr(document, "id", None) != document_id or getattr(document, "bank_id", None) != bank_id:
+            return False
+        original_text = getattr(document, "original_text", None)
+        expected_text = retain.item.get("content")
+        if original_text is not None and expected_text:
+            try:
+                expected_messages = json.loads(expected_text)
+                actual_messages = json.loads(original_text)
+                if isinstance(expected_messages, list) and isinstance(actual_messages, list):
+                    if not all(message in actual_messages for message in expected_messages):
+                        return False
+                elif expected_text not in original_text:
+                    return False
+            except (TypeError, ValueError):
+                if expected_text not in original_text:
+                    return False
+        elif not getattr(document, "content_hash", None) and not getattr(document, "memory_unit_count", 0):
+            return False
+        return True
+
+    def _mark_retain_bank_confirmed(self, bank_id: str, retain: _PendingRetain) -> None:
+        if bank_id not in retain.confirmed_banks:
+            retain.confirmed_banks.append(bank_id)
+            self._persist_retain_outbox(retain)
+        if set(retain.bank_ids).issubset(retain.confirmed_banks):
+            self._remove_retain_outbox(retain)
+
+    def _enqueue_retain(self, retain: _PendingRetain, *, outbox_path: Path | None = None) -> None:
+        """Persist first, then hand *retain* to the writer; an outbox file survives hard kills."""
+        if outbox_path is not None:
+            with self._outbox_lock:
+                self._outbox_paths[self._retain_outbox_id(retain)] = outbox_path
+        self._persist_retain_outbox(retain)
         self._ensure_writer()
         self._register_atexit()
         self._retain_queue.put(retain)
@@ -2876,9 +3135,7 @@ class HindsightMemoryProvider(MemoryProvider):
         self._run_sync(self._client.aclose())
 
     def _spool_unsent_retains(self) -> None:
-        """Write the retains not sent yet (failed, in flight, or still queued) to disk for the
-        next session, and say so once (#6915). The one in flight may still land; resending it
-        is a replay for an async retain, and a possible second copy beats a lost turn."""
+        """Release queued and in-flight write-ahead entries for the next process."""
         with self._retain_backlog_lock:
             self._unsent_spooled.set()
             unsent = [entry.retain for entry in self._retain_backlog]
@@ -2888,50 +3145,146 @@ class HindsightMemoryProvider(MemoryProvider):
                 job = self._retain_queue.get_nowait()
             except queue.Empty:
                 break
-            self._retain_queue.task_done()  # taken here instead of by the writer
+            self._retain_queue.task_done()
             if job is not _WRITER_SENTINEL:
                 unsent.append(job)
-        if not unsent:
-            return
-        folder = get_hermes_home().joinpath(*_UNSENT_RETAINS_DIR)
+        with self._pending_retain_ops_lock:
+            unsent.extend(self._retain_by_operation.values())
+        unique = {self._retain_outbox_id(retain): retain for retain in unsent}
+        for retain in unique.values():
+            try:
+                self._persist_retain_outbox(retain)
+                self._release_retain_outbox(retain)
+            except OSError as exc:
+                logger.warning("Hindsight could not flush retain outbox entry: %s", exc)
+        if unique:
+            msg = f"Hindsight: {len(unique)} memory save(s) remain in the durable outbox for the next session."
+            logger.warning("%s", msg)
+            if self._warning_callback is not None:
+                with contextlib.suppress(Exception):
+                    self._warning_callback(msg)
+
+    def _claim_owner_alive(self, claimed: Path) -> bool:
+        """Never steal a claim from a live writer, even when an async operation takes over five minutes."""
         try:
-            folder.mkdir(parents=True, exist_ok=True)
-            path = folder / f"{time.time_ns()}-{uuid.uuid4().hex[:8]}.json"
-            tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps([r.model_dump() for r in unsent], ensure_ascii=False), encoding="utf-8")
-            tmp.replace(path)  # a half-written file is never picked up
+            pid = int(claimed.name.split(".claimed-", 1)[1].split("-", 1)[0])
+        except (IndexError, ValueError):
+            return time.time() - claimed.stat().st_mtime < 300
+        try:
+            os.kill(pid, 0)
+        except (ProcessLookupError, OverflowError):
+            return False
+        except PermissionError:
+            return True
         except OSError as exc:
-            logger.warning("Hindsight could not save %d unsent retain(s), they are lost: %s", len(unsent), exc)
-            return
-        msg = f"Hindsight: {len(unsent)} memory save(s) not sent yet, will send them next time."
-        logger.warning("%s (%s)", msg, path)
-        if self._warning_callback is not None:
-            with contextlib.suppress(Exception):
-                self._warning_callback(msg)
+            # Windows reports a nonexistent PID as WinError 87 / EINVAL, not ProcessLookupError.
+            if os.name == "nt" and getattr(exc, "winerror", None) in {87, 1168}:
+                return False
+            return True
+        return True
 
     def _resend_unsent_retains(self) -> None:
-        """Queue the retains an earlier session could not send before it exited (#6915). Each
-        file is claimed by renaming it first, so two sessions starting together never both send it."""
+        """Recover stale claims, then claim and queue due outbox entries exactly once."""
         folder = get_hermes_home().joinpath(*_UNSENT_RETAINS_DIR)
-        for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
-            claimed = path.with_suffix(f".claimed-{os.getpid()}-{uuid.uuid4().hex[:8]}")
+        if not folder.is_dir():
+            return
+        # A claim is held only while an entry is actively being replayed. A hard-killed
+        # process leaves it behind; after five minutes the lease is stale and recoverable.
+        for claimed in folder.glob("*.json.claimed-*"):
             try:
-                path.rename(claimed)
+                if self._claim_owner_alive(claimed):
+                    continue
+                original = folder / claimed.name.split(".claimed-", 1)[0]
+                if original.exists():
+                    claimed.unlink(missing_ok=True)
+                else:
+                    claimed.rename(original)
             except OSError:
-                continue  # another session took it
-            try:
-                retains = [
-                    _PendingRetain.model_validate(raw) for raw in json.loads(claimed.read_text(encoding="utf-8"))
-                ]
-            # ValueError covers bad JSON and pydantic's ValidationError; TypeError, JSON that is no list.
-            except (OSError, ValueError, TypeError) as exc:
-                # Left in place under its claimed name: never retried, but there to inspect.
-                logger.warning("Hindsight could not read unsent retains in %s, skipping them: %s", claimed, exc)
                 continue
-            logger.info("Hindsight: sending %d memory save(s) left over from an earlier session", len(retains))
-            for retain in retains:
-                self._enqueue_retain(retain)
-            claimed.unlink(missing_ok=True)  # queued now; a new shutdown spools them again if needed
+        # A crash can land after the temp file is fsynced but before os.replace().
+        # Promote only complete, schema-valid records; quarantine incomplete temps.
+        for tmp in folder.glob(".*.json.*.tmp"):
+            try:
+                if time.time() - tmp.stat().st_mtime < 300:
+                    continue
+                raw = json.loads(tmp.read_text(encoding="utf-8"))
+                if not isinstance(raw, dict) or not isinstance(raw.get("retain"), dict):
+                    raise ValueError("temporary outbox record has no retain payload")
+                _PendingRetain.model_validate(raw["retain"])
+            except (OSError, ValueError, TypeError) as exc:
+                dead_letters = folder / "dead-letter"
+                try:
+                    dead_letters.mkdir(parents=True, exist_ok=True, mode=0o700)
+                    os.chmod(dead_letters, 0o700)
+                    target = dead_letters / f"{tmp.name.lstrip('.')}.corrupt"
+                    os.replace(tmp, target)
+                except OSError:
+                    continue
+                logger.warning("Hindsight quarantined incomplete outbox temp %s: %s", tmp.name, exc)
+                continue
+            parts = tmp.name[1:].rsplit(".", 2)
+            if len(parts) != 3 or parts[-1] != "tmp" or not parts[0].endswith(".json"):
+                continue
+            target = folder / parts[0]
+            try:
+                if target.exists():
+                    tmp.unlink(missing_ok=True)
+                else:
+                    os.replace(tmp, target)
+                    logger.warning("Hindsight recovered complete outbox temp after interrupted write: %s", target.name)
+            except OSError:
+                continue
+
+        for path in sorted(folder.glob("*.json")):
+            try:
+                raw = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                logger.warning("Hindsight could not read outbox entry %s: %s", path, exc)
+                continue
+            if isinstance(raw, dict) and isinstance(raw.get("retain"), dict):
+                try:
+                    retain = _PendingRetain.model_validate(raw["retain"])
+                except (ValueError, TypeError) as exc:
+                    logger.warning("Hindsight outbox entry %s has an invalid retain: %s", path, exc)
+                    continue
+                if set(retain.bank_ids).issubset(retain.confirmed_banks):
+                    path.unlink(missing_ok=True)
+                    continue
+                if retain.next_attempt_at and retain.next_attempt_at > time.time():
+                    continue
+                with self._outbox_lock:
+                    owned_path = self._outbox_paths.get(retain.outbox_id)
+                # A file queued by this live provider is already in its writer queue;
+                # replay only deferred files or records owned by a previous process.
+                if owned_path == path and retain.next_attempt_at is None:
+                    continue
+                claimed = path.with_name(f"{path.name}.claimed-{os.getpid()}-{uuid.uuid4().hex[:8]}")
+                try:
+                    path.rename(claimed)
+                except OSError:
+                    continue
+                retain.failures = 0
+                retain.next_attempt_at = None
+                retain.last_error = None
+                self._enqueue_retain(retain, outbox_path=claimed)
+                logger.info("Hindsight: replaying durable retain %s", claimed.name)
+                continue
+            # Legacy shutdown spool: migrate its list of retains into individual outbox files.
+            if isinstance(raw, list):
+                claimed = path.with_name(f"{path.name}.claimed-{os.getpid()}-{uuid.uuid4().hex[:8]}")
+                try:
+                    path.rename(claimed)
+                except OSError:
+                    continue
+                try:
+                    retains = [_PendingRetain.model_validate(item) for item in raw]
+                except (ValueError, TypeError) as exc:
+                    logger.warning("Hindsight could not read legacy spool %s: %s", claimed, exc)
+                    continue
+                for retain in retains:
+                    self._enqueue_retain(retain)
+                claimed.unlink(missing_ok=True)
+                logger.info("Hindsight: migrated %d legacy retain(s) into the durable outbox", len(retains))
 
     def shutdown(self) -> None:
         logger.debug("Hindsight shutdown: stopping writer + waiting for background threads")
