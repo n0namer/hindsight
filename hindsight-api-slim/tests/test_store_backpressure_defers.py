@@ -21,8 +21,9 @@ import uuid
 import pytest
 
 from hindsight_api.engine.embeddings import REEMBED_GUARD_SQLSTATE
+from hindsight_api.engine.provider_errors import is_transient_upstream_failure
 from hindsight_api.models import RequestContext
-from hindsight_api.worker.backpressure import is_store_backpressure, is_transient_upstream_failure
+from hindsight_api.worker.backpressure import is_store_backpressure
 from hindsight_api.worker.exceptions import DeferOperation, RetryTaskAt
 
 
