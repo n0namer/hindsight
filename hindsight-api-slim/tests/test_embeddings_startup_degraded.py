@@ -6,8 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hindsight_api.api.http import create_app
-from hindsight_api.engine.llm_interface import ProviderRateLimitResetError
 from hindsight_api.engine.embeddings import SplitEmbeddings
+from hindsight_api.engine.llm_interface import ProviderRateLimitResetError
 from hindsight_api.engine.memory_engine import MemoryEngine
 from hindsight_api.engine.retain import embedding_utils
 from hindsight_api.engine.retain.embedding_utils import EmbeddingsUnavailableError
