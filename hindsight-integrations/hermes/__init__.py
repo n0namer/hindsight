@@ -430,6 +430,9 @@ class _PendingRetain(BaseModel):
     next_attempt_at: float | None = None
     last_error: str | None = None
     resolved_document_ids: Dict[str, str] = Field(default_factory=dict)
+    # A bank may require a different retain payload (e.g. append unsupported).
+    # Keep overrides per bank so a fallback for one target cannot corrupt replay to another.
+    bank_items: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
     confirmed_banks: List[str] = Field(default_factory=list)
     # Persist the server retry budget across process restarts.
     server_retries: Dict[str, int] = Field(default_factory=dict)
@@ -2525,16 +2528,19 @@ class HindsightMemoryProvider(MemoryProvider):
 
     def _send_retain(self, retain: _PendingRetain) -> None:
         """Send one queued retain to each of its banks (writer thread)."""
-        item, update_mode = retain.item, retain.item.get("update_mode")
 
         def _write(bank_id: str) -> None:
             if bank_id in retain.confirmed_banks:
                 return
+            # Payload overrides are bank-scoped. In particular, a primary bank that
+            # cannot append must not strip update_mode from an append-capable mirror.
+            item = retain.bank_items.get(bank_id, retain.item)
+            update_mode = item.get("update_mode")
             logger.debug(
                 "Hindsight %s: bank=%s, doc=%s, mode=%s, async=%s, content_len=%d",
                 retain.label,
                 bank_id,
-                retain.document_id,
+                retain.resolved_document_ids.get(bank_id) or retain.document_id,
                 update_mode,
                 retain.retain_async,
                 len(item["content"]),
@@ -2566,10 +2572,11 @@ class HindsightMemoryProvider(MemoryProvider):
                     )
                     self._append_unsupported = True
                 # Same operation_id: the refused append was never queued, so the id is unused.
-                retain.item = {k: v for k, v in item.items() if k != "update_mode"}
+                fallback_item = {k: v for k, v in item.items() if k != "update_mode"}
+                retain.bank_items[bank_id] = fallback_item
                 retain.resolved_document_ids[bank_id] = retain.own_document_id
                 self._persist_retain_outbox(retain)
-                resp = _send(retain.item, retain.own_document_id)
+                resp = _send(fallback_item, retain.own_document_id)
             else:
                 retain.resolved_document_ids.setdefault(bank_id, target_document_id or "")
                 self._persist_retain_outbox(retain)
