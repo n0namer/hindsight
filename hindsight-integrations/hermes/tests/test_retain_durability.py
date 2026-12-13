@@ -675,3 +675,68 @@ def test_a_corrupt_stale_temp_outbox_record_is_quarantined(provider, hermes_env)
     assert len(quarantined) == 1
     assert client.attempts == []
     instance.shutdown()
+
+def test_primary_append_fallback_keeps_mirror_append_payload_for_replay(provider, hermes_env, monkeypatch):
+    """A primary bank's append fallback must not strip update_mode from an extra bank."""
+    import time
+
+    import hindsight_hermes as plugin
+
+    monkeypatch.setattr(plugin, "_EXTRA_BANK_COOLDOWN", 0.01)
+    refused = ApiException(status=400, reason="Bad Request")
+    refused.body = json.dumps(
+        {"detail": "update_mode='append' is not supported when document text storage (store_document_text) is disabled"}
+    )
+
+    class PrimaryFallbackMirrorFlakyClient(FlakyClient):
+        def __init__(self):
+            super().__init__()
+            self.mirror_failures = 1
+
+        async def aretain_batch(self, **kwargs):
+            bank_id = kwargs["bank_id"]
+            update_mode = kwargs["items"][0].get("update_mode")
+            if bank_id == "primary" and update_mode == "append":
+                self.attempts.append(kwargs)
+                raise refused
+            if bank_id == "mirror" and self.mirror_failures:
+                self.mirror_failures -= 1
+                self.attempts.append(kwargs)
+                raise ConnectionError("mirror unavailable")
+            return await super().aretain_batch(**kwargs)
+
+    client = PrimaryFallbackMirrorFlakyClient()
+    instance, _ = provider(
+        {
+            "bank_id": "primary",
+            "additional_banks": ["mirror"],
+            "retain_async": False,
+            "prefetch_waits_for_retain": False,
+        },
+        client=client,
+    )
+    instance._retain_every_n_turns = 1
+    instance.sync_turn("multi-bank replay", "preserve append mode per bank")
+    instance._retain_queue.join()
+
+    outbox = hermes_env / "hindsight" / "unsent-retains"
+    files = list(outbox.glob("*.json"))
+    assert len(files) == 1
+    record = json.loads(files[0].read_text(encoding="utf-8"))["retain"]
+    assert record["item"]["update_mode"] == "append"
+    assert "update_mode" not in record["bank_items"]["primary"]
+    assert record["resolved_document_ids"]["primary"] == record["own_document_id"]
+
+    mirror_attempts = [call for call in client.attempts if call["bank_id"] == "mirror"]
+    assert len(mirror_attempts) == 1
+    assert mirror_attempts[0]["items"][0]["update_mode"] == "append"
+
+    time.sleep(0.02)
+    instance._resend_unsent_retains()
+    instance._retain_queue.join()
+    instance.shutdown()
+
+    mirror_attempts = [call for call in client.attempts if call["bank_id"] == "mirror"]
+    assert len(mirror_attempts) == 2
+    assert all(call["items"][0]["update_mode"] == "append" for call in mirror_attempts)
+    assert not list(outbox.glob("*.json"))
