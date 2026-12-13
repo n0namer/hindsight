@@ -42,7 +42,6 @@ def is_transient_upstream_failure(exc: BaseException) -> bool:
     return False
 
 
-
 def upstream_failure_scope(exc: BaseException) -> str:
     """Return the narrowest safe failover scope for a transient upstream error.
 
