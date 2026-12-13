@@ -455,7 +455,7 @@ class _ApiStatusError(Exception):
 
 def _wrapped_status_error(status_code: int, body: str = "") -> RuntimeError:
     try:
-        raise _ApiStatusError(status_code)
+        raise _ApiStatusError(status_code, body)
     except Exception as inner:
         outer = RuntimeError(f"wrapped HTTP {status_code}")
         outer.__cause__ = inner
