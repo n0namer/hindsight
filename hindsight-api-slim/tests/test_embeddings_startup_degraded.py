@@ -1,19 +1,22 @@
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
 
 from hindsight_api.api.http import create_app
+from hindsight_api.engine.llm_interface import ProviderRateLimitResetError
 from hindsight_api.engine.memory_engine import MemoryEngine
 from hindsight_api.engine.retain import embedding_utils
 from hindsight_api.engine.retain.embedding_utils import EmbeddingsUnavailableError
 
 
 class _StatusError(Exception):
-    def __init__(self, status_code: int):
+    def __init__(self, status_code: int, headers=None):
         super().__init__(f"HTTP {status_code}")
         self.status_code = status_code
+        self.headers = headers or {}
 
 
 class _RemoteBackend:
@@ -162,3 +165,47 @@ def test_readiness_is_degraded_but_liveness_stays_healthy():
     assert ready.status_code == 503
     assert ready.json()["embeddings"]["status"] == "unavailable"
     assert live.status_code == 200
+
+ 
+@pytest.mark.parametrize(
+    ("status_code", "reason", "retry_after"),
+    [
+        (408, "provider_unavailable", 60),
+        (425, "provider_unavailable", 60),
+        (429, "quota_exhausted", 300),
+        (500, "provider_unavailable", 60),
+        (503, "provider_unavailable", 60),
+    ],
+)
+def test_transient_http_failures_are_not_misclassified_as_configuration(
+    status_code, reason, retry_after
+):
+    unavailable = embedding_utils.mark_embeddings_unavailable(
+        _RemoteBackend(), _StatusError(status_code)
+    )
+    assert unavailable.reason == reason
+    assert unavailable.retry_after_seconds == retry_after
+
+
+def test_rate_limit_retry_after_header_is_preserved_within_bound():
+    unavailable = embedding_utils.mark_embeddings_unavailable(
+        _RemoteBackend(), _StatusError(429, {"Retry-After": "123"})
+    )
+    assert unavailable.reason == "quota_exhausted"
+    assert unavailable.retry_after_seconds == 123
+
+
+def test_rate_limit_provider_reset_timestamp_is_preserved_within_bound():
+    reset_at = datetime.now(UTC) + timedelta(seconds=90)
+    unavailable = embedding_utils.mark_embeddings_unavailable(
+        _RemoteBackend(), ProviderRateLimitResetError(reset_at, "quota reset")
+    )
+    assert unavailable.reason == "quota_exhausted"
+    assert 85 <= unavailable.retry_after_seconds <= 90
+
+
+def test_retry_after_is_bounded_to_maximum_delay():
+    unavailable = embedding_utils.mark_embeddings_unavailable(
+        _RemoteBackend(), _StatusError(429, {"Retry-After": "7200"})
+    )
+    assert unavailable.retry_after_seconds == 900
