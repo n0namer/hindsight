@@ -2566,10 +2566,13 @@ class HindsightMemoryProvider(MemoryProvider):
                     )
                     self._append_unsupported = True
                 # Same operation_id: the refused append was never queued, so the id is unused.
-                retain.item = {k: v for k, v in item.items() if k != "update_mode"}
+                # Keep the canonical item immutable: another bank in this same retain may
+                # support append and must receive the original update_mode, including after
+                # this outbox record is persisted and replayed.
+                fallback_item = {k: v for k, v in item.items() if k != "update_mode"}
                 retain.resolved_document_ids[bank_id] = retain.own_document_id
                 self._persist_retain_outbox(retain)
-                resp = _send(retain.item, retain.own_document_id)
+                resp = _send(fallback_item, retain.own_document_id)
             else:
                 retain.resolved_document_ids.setdefault(bank_id, target_document_id or "")
                 self._persist_retain_outbox(retain)
