@@ -12,13 +12,13 @@ from datetime import UTC, datetime
 
 import pytest
 
-from hindsight_api.models import RequestContext
 from hindsight_api.engine.retain import embedding_utils, fact_extraction
 from hindsight_api.engine.retain.embedding_utils import (
     EmbeddingsUnavailableError,
     ensure_embeddings_reachable,
     generate_embeddings_batch,
 )
+from hindsight_api.models import RequestContext
 from hindsight_api.worker.exceptions import DeferOperation, RetryTaskAt
 
 
