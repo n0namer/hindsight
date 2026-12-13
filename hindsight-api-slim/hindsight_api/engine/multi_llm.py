@@ -43,6 +43,7 @@ from typing import TYPE_CHECKING, Any
 from ..config import LLM_STRATEGY_FAILOVER, LLM_STRATEGY_METADATA, LLMStrategyConfig
 from .llm_interface import ProviderRateLimitResetError
 from .llm_wrapper import LLMProvider, OutputTooLongError
+from .provider_errors import is_transient_upstream_failure, upstream_failure_scope
 
 if TYPE_CHECKING:
     from .llm_interface import LLMInterface
@@ -67,6 +68,26 @@ def _should_failover(exc: BaseException) -> bool:
     if isinstance(exc, OutputTooLongError):
         return False
     return isinstance(exc, Exception)
+
+
+def _member_account_identity(member: Any) -> tuple[Any, ...]:
+    """Non-secret provider/account identity shared by different model routes."""
+    account = getattr(member, "batch_account_key", None)
+    if callable(account):
+        account = account()
+    if account is None:
+        account = getattr(member, "base_url", None)
+    return (
+        getattr(member, "provider", None),
+        account,
+        getattr(member, "timeout", None),
+        getattr(member, "max_retries", None),
+    )
+
+
+def _member_route_identity(member: Any) -> tuple[Any, ...]:
+    """Stable identity for one model route within a provider account."""
+    return (*_member_account_identity(member), getattr(member, "model", None))
 
 
 def _metadata_matches(actual: Any, expected: str) -> bool:
@@ -199,9 +220,31 @@ class MultiLLMProvider:
     ) -> Any:
         failures: list[BaseException] = []
         rejected: Any = None
+        unavailable_routes: set[tuple[Any, ...]] = set()
+        unavailable_accounts: set[tuple[Any, ...]] = set()
         order = self._member_order()
         for position, idx in enumerate(order):
             member = self._members[idx]
+            account_identity = _member_account_identity(member)
+            route_identity = _member_route_identity(member)
+            if account_identity in unavailable_accounts:
+                logger.warning(
+                    "Skipping LLM member %d (%s/%s): the same upstream account "
+                    "already failed at the gateway for this request",
+                    idx,
+                    member.provider,
+                    member.model,
+                )
+                continue
+            if route_identity in unavailable_routes:
+                logger.warning(
+                    "Skipping duplicate LLM member %d (%s/%s): the same upstream route "
+                    "already failed transiently for this request",
+                    idx,
+                    member.provider,
+                    member.model,
+                )
+                continue
             try:
                 result = await getattr(member, method_name)(**kwargs)
                 if accept_reply is not None and not accept_reply(result):
@@ -228,6 +271,19 @@ class MultiLLMProvider:
                 failures.append(e)
                 remaining = len(order) - position - 1
                 cooldown = self._cool_down(idx)
+                if is_transient_upstream_failure(e):
+                    # Model-scoped provider errors allow a different model on the same
+                    # account; connection/gateway failures cool down that whole account.
+                    if upstream_failure_scope(e) == "account":
+                        unavailable_accounts.add(account_identity)
+                        for other_idx, other in enumerate(self._members):
+                            if other_idx != idx and _member_account_identity(other) == account_identity:
+                                self._cool_down(other_idx)
+                    else:
+                        unavailable_routes.add(route_identity)
+                        for other_idx, other in enumerate(self._members):
+                            if other_idx != idx and _member_route_identity(other) == route_identity:
+                                self._cool_down(other_idx)
                 logger.warning(
                     "LLM member %d (%s/%s) failed on %s: %s%s%s",
                     idx,

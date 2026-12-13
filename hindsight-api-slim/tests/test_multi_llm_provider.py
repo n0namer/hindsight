@@ -444,3 +444,160 @@ async def test_caching_primary_handle_never_reaches_fallback_member():
 
     assert primary_impl.seen_prefix == "gemini-cache"
     assert other_impl.seen_prefix is None
+
+
+class _ApiStatusError(Exception):
+    def __init__(self, status_code: int, body: str = ""):
+        self.status_code = status_code
+        self.body = body
+        super().__init__(f"HTTP {status_code}")
+
+
+def _wrapped_status_error(status_code: int, body: str = "") -> RuntimeError:
+    try:
+        raise _ApiStatusError(status_code, body)
+    except Exception as inner:
+        outer = RuntimeError(f"wrapped HTTP {status_code}")
+        outer.__cause__ = inner
+        return outer
+
+
+async def test_transient_failure_skips_duplicate_upstream_route(monkeypatch):
+    monkeypatch.setattr("hindsight_api.engine.multi_llm.time.monotonic", lambda: 1000.0)
+    primary = FakeMember("primary", _wrapped_status_error(503))
+    duplicate = FakeMember("duplicate", "must-not-run")
+    independent = FakeMember("independent", "fallback-ok")
+
+    for member in (primary, duplicate):
+        member.provider = "openai"
+        member.model = "glm-5.3-flash:mv"
+        member.batch_account_key = "openai|https://gw.example/v1|same-account"
+        member.timeout = 120.0
+        member.max_retries = 2
+
+    chain = _failover(primary, duplicate, independent)
+    result = await chain.call(messages=[])
+
+    assert result.content == "fallback-ok"
+    assert (primary.calls, duplicate.calls, independent.calls) == (1, 0, 1)
+    assert 0 in chain._cooldown_until and 1 in chain._cooldown_until
+
+
+async def test_same_model_on_a_different_account_remains_a_valid_fallback():
+    primary = FakeMember("primary", _wrapped_status_error(503))
+    secondary = FakeMember("secondary", "other-account-ok")
+
+    for member in (primary, secondary):
+        member.provider = "openai"
+        member.model = "glm-5.3-flash:mv"
+        member.timeout = 120.0
+        member.max_retries = 2
+    primary.batch_account_key = "openai|https://gw.example/v1|account-a"
+    secondary.batch_account_key = "openai|https://gw.example/v1|account-b"
+
+    result = await _failover(primary, secondary).call(messages=[])
+    assert result.content == "other-account-ok"
+    assert (primary.calls, secondary.calls) == (1, 1)
+
+
+async def test_permanent_http_error_does_not_skip_duplicate_route():
+    primary = FakeMember("primary", _wrapped_status_error(401))
+    secondary = FakeMember("secondary", "same-route-response")
+    for member in (primary, secondary):
+        member.provider = "openai"
+        member.model = "glm-5.3-flash:mv"
+        member.batch_account_key = "openai|https://gw.example/v1|same-account"
+        member.timeout = 120.0
+        member.max_retries = 2
+
+    result = await _failover(primary, secondary).call(messages=[])
+    assert result.content == "same-route-response"
+    assert (primary.calls, secondary.calls) == (1, 1)
+
+
+async def test_model_specific_503_allows_different_model_on_same_account():
+    body = '{"error":{"code":"model_temporarily_unavailable","message":"model capacity"}}'
+    primary = FakeMember("primary", _wrapped_status_error(503, body))
+    secondary = FakeMember("secondary", "other-model-ok")
+    for member in (primary, secondary):
+        member.provider = "openai"
+        member.batch_account_key = "openai|https://gw.example/v1|same-account"
+        member.timeout = 120.0
+        member.max_retries = 2
+    primary.model = "deepseek-v4.1-flash"
+    secondary.model = "glm-5.3-flash:mv"
+
+    result = await _failover(primary, secondary).call(messages=[])
+
+    assert result.content == "other-model-ok"
+    assert (primary.calls, secondary.calls) == (1, 1)
+
+
+async def test_gateway_failure_skips_other_models_on_same_account():
+    primary = FakeMember("primary", ConnectionError("gateway connection failed"))
+    same_account_other_model = FakeMember("other-model", "must-not-run")
+    independent_account = FakeMember("independent", "independent-ok")
+    for member in (primary, same_account_other_model):
+        member.provider = "openai"
+        member.batch_account_key = "openai|https://gw.example/v1|same-account"
+        member.timeout = 120.0
+        member.max_retries = 2
+    primary.model = "deepseek-v4.1-flash"
+    same_account_other_model.model = "glm-5.3-flash:mv"
+    independent_account.provider = "openai"
+    independent_account.model = "glm-5.3-flash:mv"
+    independent_account.batch_account_key = "openai|https://gw.example/v1|other-account"
+    independent_account.timeout = 120.0
+    independent_account.max_retries = 2
+
+    result = await _failover(primary, same_account_other_model, independent_account).call(messages=[])
+
+    assert result.content == "independent-ok"
+    assert (primary.calls, same_account_other_model.calls, independent_account.calls) == (1, 0, 1)
+
+
+async def test_generic_503_skips_other_models_on_same_account():
+    primary = FakeMember("primary", _wrapped_status_error(503))
+    same_account_other_model = FakeMember("other-model", "must-not-run")
+    independent_account = FakeMember("independent", "independent-ok")
+    for member in (primary, same_account_other_model):
+        member.provider = "openai"
+        member.batch_account_key = "openai|https://gw.example/v1|same-account"
+        member.timeout = 120.0
+        member.max_retries = 2
+    primary.model = "deepseek-v4.1-flash"
+    same_account_other_model.model = "glm-5.3-flash:mv"
+    independent_account.provider = "openai"
+    independent_account.model = "glm-5.3-flash:mv"
+    independent_account.batch_account_key = "openai|https://gw.example/v1|other-account"
+    independent_account.timeout = 120.0
+    independent_account.max_retries = 2
+
+    result = await _failover(primary, same_account_other_model, independent_account).call(messages=[])
+
+    assert result.content == "independent-ok"
+    assert (primary.calls, same_account_other_model.calls, independent_account.calls) == (1, 0, 1)
+
+
+async def test_provider_rate_limit_reset_skips_other_models_on_same_account():
+    reset = ProviderRateLimitResetError(datetime.now(UTC) + timedelta(seconds=90), "quota reset")
+    primary = FakeMember("primary", reset)
+    same_account_other_model = FakeMember("other-model", "must-not-run")
+    independent_account = FakeMember("independent", "independent-ok")
+    for member in (primary, same_account_other_model):
+        member.provider = "openai"
+        member.batch_account_key = "openai|https://gw.example/v1|same-account"
+        member.timeout = 120.0
+        member.max_retries = 2
+    primary.model = "deepseek-v4.1-flash"
+    same_account_other_model.model = "glm-5.3-flash:mv"
+    independent_account.provider = "openai"
+    independent_account.model = "glm-5.3-flash:mv"
+    independent_account.batch_account_key = "openai|https://gw.example/v1|other-account"
+    independent_account.timeout = 120.0
+    independent_account.max_retries = 2
+
+    result = await _failover(primary, same_account_other_model, independent_account).call(messages=[])
+
+    assert result.content == "independent-ok"
+    assert (primary.calls, same_account_other_model.calls, independent_account.calls) == (1, 0, 1)

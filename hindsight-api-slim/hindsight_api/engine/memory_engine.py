@@ -113,7 +113,7 @@ from ..metrics import get_metrics_collector
 from ..schema_context import _current_bank_id, _current_schema, get_current_schema
 from ..tracing import create_operation_span, extract_task_trace_context, inject_task_trace_context
 from ..utils import mask_network_location
-from ..worker.backpressure import is_store_backpressure, is_transient_upstream_failure
+from ..worker.backpressure import is_store_backpressure
 from ..worker.exceptions import DeferOperation, RetryTaskAt, format_task_error
 from ..worker.stage import set_stage
 from .audit import AuditLogger, audit_context
@@ -161,6 +161,7 @@ from .operation_metadata import (
     RetainOutcomeAggregate,
     RetainOutcomeMetadata,
 )
+from .provider_errors import is_transient_upstream_failure
 from .sql import SQLDialect, create_sql_dialect
 from .sql.postgresql import page_bm25_arm
 
@@ -5481,8 +5482,8 @@ class MemoryEngine(MemoryEngineInterface):
                     raise
                 if is_transient_upstream_failure(e):
                     # Provider 5xx/capacity/network failures are not bad payloads. Retain and
-                    # consolidation operations are durable/idempotent; park them using the poller's
-                    # bounded defer path instead of consuming retries and marking them failed.
+                    # consolidation operations are durable/idempotent; park them as pending
+                    # instead of consuming retries and marking them failed.
                     reason = f"transient upstream unavailable: {format_task_error(e)}"
                     logger.warning(f"Task deferred, transient upstream failure ({task_type}): {reason}")
                     raise DeferOperation(
