@@ -92,3 +92,43 @@ def is_append_conflict(exc: BaseException) -> bool:
             return True
         cur = cur.__cause__ or cur.__context__
     return False
+
+
+# HTTP/provider failures that are transient and safe to defer at the operation boundary.
+_TRANSIENT_UPSTREAM_STATUS_CODES = frozenset({408, 425, 429, 500, 502, 503, 504})
+_TRANSIENT_UPSTREAM_EXCEPTION_NAMES = frozenset(
+    {
+        "APIConnectionError",
+        "APITimeoutError",
+        "ConnectError",
+        "ConnectTimeout",
+        "ConnectionError",
+        "ReadTimeout",
+        "ServerDisconnectedError",
+        "TimeoutError",
+    }
+)
+
+
+def is_transient_upstream_failure(exc: BaseException) -> bool:
+    """Whether a wrapped task failure came from a transient upstream outage.
+
+    Walk the cause/context chain because retain and consolidation wrap provider exceptions before
+    the worker sees them. Permanent client/configuration failures (400/401/403/404/422) are not
+    deferred. The worker keeps the durable operation pending without consuming its retry budget;
+    an operator can restore the provider and let the existing queue resume the operation.
+    """
+    seen: set[int] = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        status_code = getattr(cur, "status_code", None)
+        response = getattr(cur, "response", None)
+        if status_code is None and response is not None:
+            status_code = getattr(response, "status_code", None)
+        if status_code in _TRANSIENT_UPSTREAM_STATUS_CODES:
+            return True
+        if type(cur).__name__ in _TRANSIENT_UPSTREAM_EXCEPTION_NAMES:
+            return True
+        cur = cur.__cause__ or cur.__context__
+    return False
