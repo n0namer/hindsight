@@ -430,6 +430,9 @@ class _PendingRetain(BaseModel):
     next_attempt_at: float | None = None
     last_error: str | None = None
     resolved_document_ids: Dict[str, str] = Field(default_factory=dict)
+    # A bank may require a different write mode/document when append is unsupported.
+    # Keep the canonical item immutable so one bank's fallback cannot corrupt another's replay.
+    bank_items: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
     confirmed_banks: List[str] = Field(default_factory=list)
     # Persist the server retry budget across process restarts.
     server_retries: Dict[str, int] = Field(default_factory=dict)
@@ -2525,19 +2528,21 @@ class HindsightMemoryProvider(MemoryProvider):
 
     def _send_retain(self, retain: _PendingRetain) -> None:
         """Send one queued retain to each of its banks (writer thread)."""
-        item, update_mode = retain.item, retain.item.get("update_mode")
+        item = retain.item
 
         def _write(bank_id: str) -> None:
             if bank_id in retain.confirmed_banks:
                 return
+            bank_item = retain.bank_items.get(bank_id, item)
+            update_mode = bank_item.get("update_mode")
             logger.debug(
                 "Hindsight %s: bank=%s, doc=%s, mode=%s, async=%s, content_len=%d",
                 retain.label,
                 bank_id,
-                retain.document_id,
+                retain.resolved_document_ids.get(bank_id) or retain.document_id,
                 update_mode,
                 retain.retain_async,
-                len(item["content"]),
+                len(bank_item["content"]),
             )
 
             def _send(payload: dict, target_document_id: str | None):
@@ -2551,11 +2556,12 @@ class HindsightMemoryProvider(MemoryProvider):
 
             target_document_id = retain.resolved_document_ids.get(bank_id) or retain.document_id
             try:
-                resp = _send(item, target_document_id)
+                resp = _send(bank_item, target_document_id)
             except Exception as exc:
                 # A bank with store_document_text off accepts a session's first append (it
-                # creates the document) and refuses every later one. Stop appending, and
-                # send these turns as their own document so they are not lost.
+                # creates the document) and refuses every later one. Stop appending only for
+                # this bank: the canonical payload must retain append semantics for other banks
+                # and for replay after this bank's cooldown.
                 if update_mode != "append" or not _is_append_without_document_text(exc):
                     raise
                 if not self._append_unsupported:
@@ -2566,10 +2572,11 @@ class HindsightMemoryProvider(MemoryProvider):
                     )
                     self._append_unsupported = True
                 # Same operation_id: the refused append was never queued, so the id is unused.
-                retain.item = {k: v for k, v in item.items() if k != "update_mode"}
+                bank_item = {k: v for k, v in item.items() if k != "update_mode"}
+                retain.bank_items[bank_id] = bank_item
                 retain.resolved_document_ids[bank_id] = retain.own_document_id
                 self._persist_retain_outbox(retain)
-                resp = _send(retain.item, retain.own_document_id)
+                resp = _send(bank_item, retain.own_document_id)
             else:
                 retain.resolved_document_ids.setdefault(bank_id, target_document_id or "")
                 self._persist_retain_outbox(retain)
@@ -2837,7 +2844,7 @@ class HindsightMemoryProvider(MemoryProvider):
         if getattr(document, "id", None) != document_id or getattr(document, "bank_id", None) != bank_id:
             return False
         original_text = getattr(document, "original_text", None)
-        expected_text = retain.item.get("content")
+        expected_text = retain.bank_items.get(bank_id, retain.item).get("content")
         if original_text is not None and expected_text:
             try:
                 expected_messages = json.loads(expected_text)
