@@ -99,7 +99,14 @@ async def test_degraded_backend_reinitializes_and_recovers_without_restart():
 
 @pytest.mark.parametrize(
     ("status_code", "reason", "retry_after"),
-    [(402, "quota_exhausted", 300), (401, "configuration", 900), (403, "configuration", 900)],
+    [
+        (402, "quota_exhausted", 300),
+        (401, "configuration", 900),
+        (403, "configuration", 900),
+        (400, "configuration", 900),
+        (404, "configuration", 900),
+        (422, "configuration", 900),
+    ],
 )
 def test_quota_and_auth_failures_are_classified_with_bounded_retry(status_code, reason, retry_after):
     unavailable = embedding_utils.mark_embeddings_unavailable(_RemoteBackend(), _StatusError(status_code))
@@ -209,3 +216,22 @@ def test_retry_after_is_bounded_to_maximum_delay():
         _RemoteBackend(), _StatusError(429, {"Retry-After": "7200"})
     )
     assert unavailable.retry_after_seconds == 900
+
+ 
+def test_timeout_is_classified_as_transient_provider_unavailable():
+    unavailable = embedding_utils.mark_embeddings_unavailable(
+        _RemoteBackend(), TimeoutError("provider timed out")
+    )
+    assert unavailable.reason == "provider_unavailable"
+    assert unavailable.retry_after_seconds == 60
+
+
+def test_nested_rate_limit_error_preserves_provider_retry_after():
+    cause = _StatusError(429, {"Retry-After": "75"})
+    wrapped = RuntimeError("embedding request wrapper")
+    wrapped.__cause__ = cause
+
+    unavailable = embedding_utils.mark_embeddings_unavailable(_RemoteBackend(), wrapped)
+
+    assert unavailable.reason == "quota_exhausted"
+    assert unavailable.retry_after_seconds == 75
