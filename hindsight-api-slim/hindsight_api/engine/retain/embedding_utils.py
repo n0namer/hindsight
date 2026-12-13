@@ -270,9 +270,11 @@ def _backend_members(backend: object) -> list[object]:
 
 
 def is_remote_embeddings_backend(backend: object) -> bool:
-    """Whether startup failure should degrade readiness rather than abort the process."""
+    """Whether the specific failed backend is remote; aggregate split errors are ambiguous."""
     if isinstance(backend, SplitEmbeddings):
-        return is_remote_embeddings_backend(backend.query) or is_remote_embeddings_backend(backend.passage)
+        # SplitEmbeddings tags side-specific initialization failures with the concrete backend.
+        # An untagged aggregate error (e.g. incompatible dimensions) is a configuration error.
+        return False
     return getattr(backend, "provider_name", None) not in {"local", "onnx"}
 
 
@@ -403,5 +405,8 @@ async def ensure_embeddings_reachable(embeddings_backend: EmbeddingsBackend) -> 
             await initialize()
         await generate_embeddings_batch(embeddings_backend, ["ping"], _skip_preflight=True)
     except Exception as e:
+        failed_backend = getattr(e, "backend", embeddings_backend)
+        if not is_remote_embeddings_backend(failed_backend):
+            raise
         raise mark_embeddings_unavailable(embeddings_backend, e) from e
     clear_embeddings_unavailable(embeddings_backend)
