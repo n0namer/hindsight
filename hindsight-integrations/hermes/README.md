@@ -406,14 +406,18 @@ Renaming, moving and deleting pages are left to the Hindsight UI.
 | `prefetch_waits_for_retain` | `true` | Before the background recall for the next turn, wait until the turn just saved can be found, so recall includes it. Runs off the reply path and adds no response time. |
 | `prefetch_retain_drain_timeout` | `10` | Most seconds that background recall waits for the save above before recalling anyway |
 
-**When a save fails.** Automatic saves are not dropped on the first error:
+**When a save fails.** Every automatic retain is written to a durable outbox before its first network request. Each entry keeps its stable operation ID and per-bank confirmation state, so retries and restarts do not create a new logical write.
 
-- If the server can't be reached, times out or answers with a 5xx, the save is kept and sent again before the next one (and once more at exit), up to 5 tries. Each save carries its own operation id, so a resend the server already received is not stored twice.
-- If the server accepts a save and its processing fails later, the plugin asks the server to retry it, up to 3 times. It checks before each new save, so a failure after the process exits is not retried; retry it from the control plane.
-- If the bank keeps no document text (`store_document_text` off), it can't append to a session document. The plugin then stops appending and stores the turns in a separate document per process instead.
-- An error that can never succeed (any other 4xx) is logged and the save is dropped.
-- Saves still unsent when Hermes exits (queued, failed, or not finished within 10 seconds) are written to `~/.hermes/hindsight/unsent-retains/`, and Hermes shows how many. The next session sends them first, to the banks they were meant for. A save that was mid-send at exit may be sent again; with `retain_async` on, the server treats that as a replay. A hard crash (`kill -9`, power loss) can still lose saves that were only queued.
+- If retain_every_n_turns is set above 1, turns still waiting in the cadence buffer are not yet durable; the default 1 enqueues each turn immediately.
 
+- A transient network error, timeout or 5xx is retried up to five times. After that, the payload stays in ~/.hermes/hindsight/unsent-retains/ with exponential backoff; the next turn or next Hermes session replays it with the same operation ID.
+- An accepted async retain stays in the outbox until the operation completes and deterministic document readback confirms each target bank. A completed operation without a readable document remains pending.
+- If the server later reports a failed operation, the plugin asks the server to retry it up to three times. The retry budget is persisted; exhausted operations move to dead-letter.
+- Permanent 4xx errors (other than timeout/rate-limit responses) and ambiguous synchronous writes move to ~/.hermes/hindsight/unsent-retains/dead-letter/ for manual review. Dead-letter entries are never replayed automatically.
+- Each bank is confirmed separately, so a partial multi-bank write retries only the unconfirmed banks.
+- If a bank has store_document_text disabled, it cannot append to a session document; turns are stored in a separate document per process.
+- On shutdown, pending entries remain on disk and the plugin warns how many are queued; the next session drains them before new retains.
+- A hard crash leaves the outbox record on disk. A stale claim is recovered after five minutes; complete temporary records left between fsync and atomic rename are promoted, while incomplete ones are quarantined. The outbox directory and files are created with restrictive 0700/0600 modes where supported.
 **Context compression.** Every turn is already saved as it happens, so a normal compression loses nothing. With Hermes' `compression.checkpoint_required: true`, the plugin also saves the messages about to be compressed, and waits for the server to confirm, before Hermes compresses them. The save goes into its own document tagged `checkpoint:pre-compress`, and waits up to `timeout` seconds; raise `timeout` if your server's retain takes longer. If that save fails or times out, Hermes keeps the full conversation and does not compress. Kanban workers without `retain_kanban` cannot write, so with that setting Hermes never compresses their conversations.
 
 ### Integration
