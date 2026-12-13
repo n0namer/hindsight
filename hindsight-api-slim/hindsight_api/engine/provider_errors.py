@@ -9,6 +9,7 @@ _TRANSIENT_UPSTREAM_EXCEPTION_NAMES = frozenset(
     {
         "APIConnectionError",
         "APITimeoutError",
+        "ProviderRateLimitResetError",
         "ConnectError",
         "ConnectTimeout",
         "ConnectionError",
