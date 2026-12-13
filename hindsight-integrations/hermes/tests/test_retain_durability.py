@@ -675,3 +675,59 @@ def test_a_corrupt_stale_temp_outbox_record_is_quarantined(provider, hermes_env)
     assert len(quarantined) == 1
     assert client.attempts == []
     instance.shutdown()
+
+
+def test_append_fallback_is_isolated_per_bank_across_restart(provider, hermes_env):
+    """A primary append fallback must not strip append semantics from a failed mirror."""
+    class MultiBankClient(FlakyClient):
+        def __init__(self):
+            super().__init__()
+            self.mirror_failures = 1
+
+        async def aretain_batch(self, **kwargs):
+            self.attempts.append(kwargs)
+            if kwargs["bank_id"] == "hermes" and kwargs["items"][0].get("update_mode") == "append":
+                error = ApiException(status=400, reason="Bad Request")
+                error.body = json.dumps({
+                    "detail": "update_mode='append' is not supported when document text storage (store_document_text) is disabled"
+                })
+                raise error
+            if kwargs["bank_id"] == "mirror" and self.mirror_failures:
+                self.mirror_failures -= 1
+                raise ConnectionError("mirror temporarily unavailable")
+            self.retains.append(kwargs)
+            self.document_text[(kwargs["bank_id"], kwargs["document_id"])] = kwargs["items"][0]["content"]
+            return types.SimpleNamespace(operation_id=kwargs.get("operation_id"), operation_ids=None)
+
+    first_client = MultiBankClient()
+    first, _ = provider(
+        {"additional_banks": ["mirror"], "prefetch_waits_for_retain": False},
+        client=first_client,
+    )
+    first._retain_every_n_turns = 1
+    first.sync_turn("multi-bank append", "preserve each bank's semantics")
+    first._retain_queue.join()
+
+    outbox = hermes_env / "hindsight" / "unsent-retains"
+    files = list(outbox.glob("*.json"))
+    assert len(files) == 1
+    record = json.loads(files[0].read_text(encoding="utf-8"))["retain"]
+    assert "update_mode" not in record["bank_items"]["hermes"]
+    assert record["item"]["update_mode"] == "append"
+    assert "mirror" not in record["confirmed_banks"]
+    first.shutdown()
+
+    # A new provider process replays only the unconfirmed mirror bank.
+    replay_client = FlakyClient()
+    replay, _ = provider(
+        {"additional_banks": ["mirror"], "prefetch_waits_for_retain": False},
+        client=replay_client,
+    )
+    replay._retain_queue.join()
+    replay.shutdown()
+
+    mirror_calls = [call for call in replay_client.attempts if call["bank_id"] == "mirror"]
+    assert mirror_calls
+    assert mirror_calls[0]["items"][0]["update_mode"] == "append"
+    assert mirror_calls[0]["document_id"] == record["document_id"]
+    assert not list(outbox.glob("*.json*"))
