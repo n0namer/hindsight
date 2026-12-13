@@ -278,26 +278,88 @@ def is_embeddings_down(backend: object) -> bool:
     return any(_is_down(member) for member in _backend_members(backend))
 
 
+def _bounded_retry_after(seconds: float, default: int) -> int:
+    """Clamp untrusted provider retry metadata to a small, positive retry window."""
+    if seconds != seconds:  # NaN
+        return default
+    return max(1, min(900, int(seconds + 0.999)))
+
+
+def _provider_retry_after_seconds(exc: BaseException, default: int) -> int:
+    """Read provider reset metadata from wrapped SDK/HTTP errors, with a bounded fallback."""
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+
+        if isinstance(current, ProviderRateLimitResetError):
+            retry_at = current.retry_at
+            if retry_at.tzinfo is None:
+                retry_at = retry_at.replace(tzinfo=UTC)
+            return _bounded_retry_after((retry_at - datetime.now(UTC)).total_seconds(), default)
+
+        headers = getattr(current, "headers", None)
+        if headers:
+            normalized = {str(key).lower(): str(value).strip() for key, value in headers.items()}
+            retry_after = normalized.get("retry-after")
+            if retry_after:
+                try:
+                    return _bounded_retry_after(float(retry_after), default)
+                except ValueError:
+                    try:
+                        retry_at = parsedate_to_datetime(retry_after)
+                        if retry_at.tzinfo is None:
+                            retry_at = retry_at.replace(tzinfo=UTC)
+                        return _bounded_retry_after((retry_at - datetime.now(UTC)).total_seconds(), default)
+                    except (TypeError, ValueError, OverflowError):
+                        pass
+
+            retry_after_ms = normalized.get("retry-after-ms")
+            if retry_after_ms:
+                try:
+                    return _bounded_retry_after(float(retry_after_ms) / 1000, default)
+                except ValueError:
+                    pass
+
+            reset_at = normalized.get("x-ratelimit-reset") or normalized.get("ratelimit-reset")
+            if reset_at:
+                try:
+                    value = float(reset_at)
+                    delay = value - datetime.now(UTC).timestamp() if value > 1_000_000_000 else value
+                    return _bounded_retry_after(delay, default)
+                except ValueError:
+                    pass
+
+        current = current.__cause__ or current.__context__
+    return default
+
+
 def _failure_policy(exc: BaseException) -> tuple[str, int] | None:
-    """Classify provider failures and choose a bounded retry interval."""
+    """Classify provider failures before generic 4xx handling and honor reset metadata."""
     seen: set[int] = set()
     current: BaseException | None = exc
     status: int | None = None
+    has_provider_reset = False
     while current is not None and id(current) not in seen:
         seen.add(id(current))
+        has_provider_reset = has_provider_reset or isinstance(current, ProviderRateLimitResetError)
         status = status_code_of(current)
         if status is not None:
             break
         current = current.__cause__ or current.__context__
 
-    if status == 402 or isinstance(exc, ProviderRateLimitResetError):
-        return "quota_exhausted", 300
+    if status == 402 or has_provider_reset:
+        return "quota_exhausted", _provider_retry_after_seconds(exc, 300)
+    if status == 429:
+        return "quota_exhausted", _provider_retry_after_seconds(exc, 300)
+    if status in {408, 425} or (status is not None and status >= 500):
+        return "provider_unavailable", _provider_retry_after_seconds(exc, 60)
+    if _is_transient_chain(exc):
+        return "provider_unavailable", _provider_retry_after_seconds(exc, 60)
     if status in {401, 403}:
         return "configuration", 900
     if status is not None and 400 <= status < 500:
         return "configuration", 900
-    if _is_transient_chain(exc):
-        return "provider_unavailable", 60
     return None
 
 
