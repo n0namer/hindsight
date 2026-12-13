@@ -676,6 +676,7 @@ def test_a_corrupt_stale_temp_outbox_record_is_quarantined(provider, hermes_env)
     assert client.attempts == []
     instance.shutdown()
 
+
 def test_primary_append_fallback_keeps_mirror_append_payload_for_replay(provider, hermes_env, monkeypatch):
     """A primary bank's append fallback must not strip update_mode from an extra bank."""
     import time
