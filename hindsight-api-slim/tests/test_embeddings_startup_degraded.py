@@ -184,12 +184,8 @@ def test_readiness_is_degraded_but_liveness_stays_healthy():
         (503, "provider_unavailable", 60),
     ],
 )
-def test_transient_http_failures_are_not_misclassified_as_configuration(
-    status_code, reason, retry_after
-):
-    unavailable = embedding_utils.mark_embeddings_unavailable(
-        _RemoteBackend(), _StatusError(status_code)
-    )
+def test_transient_http_failures_are_not_misclassified_as_configuration(status_code, reason, retry_after):
+    unavailable = embedding_utils.mark_embeddings_unavailable(_RemoteBackend(), _StatusError(status_code))
     assert unavailable.reason == reason
     assert unavailable.retry_after_seconds == retry_after
 
@@ -219,9 +215,7 @@ def test_retry_after_is_bounded_to_maximum_delay():
 
 
 def test_timeout_is_classified_as_transient_provider_unavailable():
-    unavailable = embedding_utils.mark_embeddings_unavailable(
-        _RemoteBackend(), TimeoutError("provider timed out")
-    )
+    unavailable = embedding_utils.mark_embeddings_unavailable(_RemoteBackend(), TimeoutError("provider timed out"))
     assert unavailable.reason == "provider_unavailable"
     assert unavailable.retry_after_seconds == 60
 
