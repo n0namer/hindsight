@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 
-
 _TRANSIENT_UPSTREAM_STATUS_CODES = frozenset({408, 425, 429, 500, 502, 503, 504})
 _TRANSIENT_UPSTREAM_EXCEPTION_NAMES = frozenset(
     {
