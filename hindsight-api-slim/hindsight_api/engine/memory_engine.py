@@ -6564,7 +6564,8 @@ class MemoryEngine(MemoryEngineInterface):
             else:
                 await self.embeddings.initialize()
         except Exception as exc:
-            if not embedding_utils.is_remote_embeddings_backend(self.embeddings):
+            failed_backend = getattr(exc, "backend", self.embeddings)
+            if not embedding_utils.is_remote_embeddings_backend(failed_backend):
                 raise
             unavailable = embedding_utils.mark_embeddings_unavailable(self.embeddings, exc)
             self._embeddings_startup_error = unavailable.reason
