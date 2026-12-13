@@ -173,7 +173,7 @@ def test_readiness_is_degraded_but_liveness_stays_healthy():
     assert ready.json()["embeddings"]["status"] == "unavailable"
     assert live.status_code == 200
 
- 
+
 @pytest.mark.parametrize(
     ("status_code", "reason", "retry_after"),
     [
@@ -217,7 +217,7 @@ def test_retry_after_is_bounded_to_maximum_delay():
     )
     assert unavailable.retry_after_seconds == 900
 
- 
+
 def test_timeout_is_classified_as_transient_provider_unavailable():
     unavailable = embedding_utils.mark_embeddings_unavailable(
         _RemoteBackend(), TimeoutError("provider timed out")
