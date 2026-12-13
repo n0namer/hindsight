@@ -22,6 +22,42 @@ from hindsight_api.engine.retain.embedding_utils import (
 from hindsight_api.worker.exceptions import DeferOperation, RetryTaskAt
 
 
+class _DatabaseEmbeddings:
+    """Deterministic embeddings for DB-backed preflight tests; no local model is required."""
+
+    provider_name = "mock"
+    dimension = 3
+
+    async def initialize(self) -> None:
+        return None
+
+    async def encode_documents(self, texts: list[str]) -> list[list[float]]:
+        return [[0.1, 0.2, 0.3] for _ in texts]
+
+    async def encode_query(self, texts: list[str]) -> list[list[float]]:
+        return await self.encode_documents(texts)
+
+
+class _DatabaseCrossEncoder:
+    """No-op reranker for tests that exercise retain/worker persistence, not recall ranking."""
+
+    provider_name = "rrf"
+    blocking_init = False
+
+    async def initialize(self) -> None:
+        return None
+
+
+@pytest.fixture(scope="session")
+def embeddings():
+    return _DatabaseEmbeddings()
+
+
+@pytest.fixture(scope="session")
+def cross_encoder():
+    return _DatabaseCrossEncoder()
+
+
 class _FakeBackend:
     dimension = 3
 
