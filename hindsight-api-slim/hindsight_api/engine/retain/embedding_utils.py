@@ -6,6 +6,8 @@ import logging
 import math
 import threading
 import weakref
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Literal, Protocol
 
 from ...config import ENV_EMBEDDINGS_MAX_INPUT_TOKENS, get_config
@@ -280,9 +282,9 @@ def is_embeddings_down(backend: object) -> bool:
 
 def _bounded_retry_after(seconds: float, default: int) -> int:
     """Clamp untrusted provider retry metadata to a small, positive retry window."""
-    if seconds != seconds:  # NaN
+    if not math.isfinite(seconds):
         return default
-    return max(1, min(900, int(seconds + 0.999)))
+    return max(1, min(900, math.ceil(seconds)))
 
 
 def _provider_retry_after_seconds(exc: BaseException, default: int) -> int:
