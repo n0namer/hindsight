@@ -515,7 +515,6 @@ async def test_permanent_http_error_does_not_skip_duplicate_route():
     assert (primary.calls, secondary.calls) == (1, 1)
 
 
-
 async def test_model_specific_503_allows_different_model_on_same_account():
     body = '{"error":{"code":"model_temporarily_unavailable","message":"model capacity"}}'
     primary = FakeMember("primary", _wrapped_status_error(503, body))
