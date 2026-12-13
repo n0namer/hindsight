@@ -27,6 +27,40 @@ from hindsight_api.worker.backpressure import is_store_backpressure
 from hindsight_api.worker.exceptions import DeferOperation, RetryTaskAt
 
 
+class _DatabaseEmbeddings:
+    """Deterministic backend for DB-backed worker tests; avoids optional local ML."""
+
+    provider_name = "mock"
+    dimension = 3
+
+    async def initialize(self) -> None:
+        return None
+
+    async def encode_documents(self, texts: list[str]) -> list[list[float]]:
+        return [[0.1, 0.2, 0.3] for _ in texts]
+
+    async def encode_query(self, texts: list[str]) -> list[list[float]]:
+        return await self.encode_documents(texts)
+
+
+class _DatabaseCrossEncoder:
+    provider_name = "rrf"
+    blocking_init = False
+
+    async def initialize(self) -> None:
+        return None
+
+
+@pytest.fixture(scope="session")
+def embeddings():
+    return _DatabaseEmbeddings()
+
+
+@pytest.fixture(scope="session")
+def cross_encoder():
+    return _DatabaseCrossEncoder()
+
+
 class _AioRpcErrorLike(Exception):
     """Shaped like what the provider re-raises: the status and detail live in `str()`."""
 
