@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from hindsight_api.api.http import create_app
 from hindsight_api.engine.llm_interface import ProviderRateLimitResetError
+from hindsight_api.engine.embeddings import SplitEmbeddings
 from hindsight_api.engine.memory_engine import MemoryEngine
 from hindsight_api.engine.retain import embedding_utils
 from hindsight_api.engine.retain.embedding_utils import EmbeddingsUnavailableError
@@ -22,6 +23,10 @@ class _StatusError(Exception):
 class _RemoteBackend:
     provider_name = "openai"
     dimension = 3
+    max_concurrent_requests = 1
+    query_prefix = ""
+    passage_prefix = ""
+    tokenizer_encoding = None
 
     def __init__(self):
         self.init_error = None
@@ -229,3 +234,66 @@ def test_nested_rate_limit_error_preserves_provider_retry_after():
 
     assert unavailable.reason == "quota_exhausted"
     assert unavailable.retry_after_seconds == 75
+
+@pytest.mark.asyncio
+async def test_mixed_split_remote_side_outage_degrades_readiness():
+    local = _RemoteBackend()
+    local.provider_name = "local"
+    remote = _RemoteBackend()
+    remote.init_error = ConnectionRefusedError(111, "remote provider down")
+    backend = SplitEmbeddings(
+        query=local,
+        passage=remote,
+        query_max_input_tokens=None,
+        passage_max_input_tokens=None,
+    )
+    engine = _engine(backend)
+
+    await engine._initialize_embeddings_for_startup(__import__("asyncio").get_running_loop())
+
+    assert engine._embeddings_startup_error == "provider_unavailable"
+    assert local.init_calls == 1
+    assert remote.init_calls == 1
+    assert embedding_utils.is_embeddings_down(backend)
+
+
+@pytest.mark.asyncio
+async def test_mixed_split_local_side_failure_remains_fatal():
+    remote = _RemoteBackend()
+    local = _RemoteBackend()
+    local.provider_name = "local"
+    local.init_error = RuntimeError("local model could not load")
+    backend = SplitEmbeddings(
+        query=remote,
+        passage=local,
+        query_max_input_tokens=None,
+        passage_max_input_tokens=None,
+    )
+    engine = _engine(backend)
+
+    with pytest.raises(RuntimeError, match="Failed to initialize local embeddings"):
+        await engine._initialize_embeddings_for_startup(__import__("asyncio").get_running_loop())
+
+    assert remote.init_calls == 1
+    assert local.init_calls == 1
+    assert not embedding_utils.is_embeddings_down(backend)
+
+
+@pytest.mark.asyncio
+async def test_mixed_split_dimension_mismatch_remains_fatal():
+    query = _RemoteBackend()
+    passage = _RemoteBackend()
+    passage.dimension = 4
+    backend = SplitEmbeddings(
+        query=query,
+        passage=passage,
+        query_max_input_tokens=None,
+        passage_max_input_tokens=None,
+    )
+    engine = _engine(backend)
+
+    with pytest.raises(ValueError, match="both sides must embed into the same vector space"):
+        await engine._initialize_embeddings_for_startup(__import__("asyncio").get_running_loop())
+
+    assert not embedding_utils.is_embeddings_down(backend)
+
