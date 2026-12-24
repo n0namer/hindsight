@@ -1,0 +1,14 @@
+{
+  "permissions": [
+    {
+      "action": "knowledge-manager_knowledge_inventory",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "knowledge-manager_knowledge_search",
+      "resource": "*",
+      "effect": "allow"
+    }
+  ]
+}

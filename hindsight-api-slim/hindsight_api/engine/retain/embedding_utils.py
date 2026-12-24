@@ -6,13 +6,15 @@ import logging
 import math
 import threading
 import weakref
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Literal, Protocol
 
 from ...config import ENV_EMBEDDINGS_MAX_INPUT_TOKENS, get_config
 from ..embeddings import SplitEmbeddings
 from ..llm_interface import ProviderRateLimitResetError
 from ..llm_trace import EMBEDDING_SCOPE_PREFIX, trace_model_call
-from ..remote_retry import is_transient_remote_error
+from ..remote_retry import is_transient_remote_error, status_code_of
 from ..token_encoding import count_tokens, truncate_many_to_tokens
 
 logger = logging.getLogger(__name__)
@@ -127,7 +129,11 @@ async def _encode_with_input_type(
 
 
 async def generate_embeddings_batch(
-    embeddings_backend: EmbeddingsBackend, texts: list[str], input_type: EmbeddingInputType = "document"
+    embeddings_backend: EmbeddingsBackend,
+    texts: list[str],
+    input_type: EmbeddingInputType = "document",
+    *,
+    _skip_preflight: bool = False,
 ) -> list[list[float]]:
     """
     Generate embeddings for multiple texts using the provided embeddings backend.
@@ -143,6 +149,10 @@ async def generate_embeddings_batch(
     Returns:
         List of embeddings in same order as input texts
     """
+    root_backend = embeddings_backend
+    if not _skip_preflight and is_embeddings_down(root_backend):
+        await ensure_embeddings_reachable(root_backend)
+
     # Cap oversized inputs once, here, before they reach any provider's encode(). Kept
     # out of the individual backends so every provider (and every call path — retain,
     # recall queries, consolidation, import) gets identical, model-agnostic truncation.
@@ -167,14 +177,21 @@ async def generate_embeddings_batch(
             lambda: _encode_with_input_type(embeddings_backend, texts, input_type),
             request={"texts": texts},
         )
-    except ProviderRateLimitResetError:
-        # A control signal, not a failure: the worker parks the operation until then.
+    except ProviderRateLimitResetError as e:
+        # Preserve the worker's provider-supplied retry_at control signal, but expose
+        # the dependency outage in readiness until a later probe succeeds.
+        mark_embeddings_unavailable(root_backend, e)
         raise
     except Exception as e:
-        if _is_transient_chain(e):
-            _set_down(embeddings_backend, True)
+        if _failure_policy(e) is not None:
+            unavailable = mark_embeddings_unavailable(root_backend, e)
+            raise EmbeddingsUnavailableError(
+                f"Failed to generate batch embeddings: {str(e)}",
+                reason=unavailable.reason,
+                retry_after_seconds=unavailable.retry_after_seconds,
+            ) from e
         raise Exception(f"Failed to generate batch embeddings: {str(e)}") from e
-    _set_down(embeddings_backend, False)
+    clear_embeddings_unavailable(root_backend)
 
     # Guarantee 1:1 alignment with input texts. A silent length mismatch here
     # propagates downstream as zip() drops items, eventually surfacing as an
@@ -192,7 +209,18 @@ async def generate_embeddings_batch(
 
 
 class EmbeddingsUnavailableError(Exception):
-    """The embeddings backend is failing right now; raised before a retain spends LLM tokens."""
+    """Embeddings dependency is unavailable; durable callers should defer without failing."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        reason: str = "provider_unavailable",
+        retry_after_seconds: int = 60,
+    ) -> None:
+        super().__init__(message)
+        self.reason = reason
+        self.retry_after_seconds = retry_after_seconds
 
 
 # In-memory health note (issue #5999): the backends whose last real embedding call failed
@@ -234,6 +262,128 @@ def _is_transient_chain(exc: BaseException) -> bool:
     return False
 
 
+def _backend_members(backend: object) -> list[object]:
+    """Return a split backend and its concrete sides, without duck-typing mocks."""
+    if isinstance(backend, SplitEmbeddings):
+        return [backend, *_backend_members(backend.query), *_backend_members(backend.passage)]
+    return [backend]
+
+
+def is_remote_embeddings_backend(backend: object) -> bool:
+    """Whether the specific failed backend is remote; aggregate split errors are ambiguous."""
+    if isinstance(backend, SplitEmbeddings):
+        # SplitEmbeddings tags side-specific initialization failures with the concrete backend.
+        # An untagged aggregate error (e.g. incompatible dimensions) is a configuration error.
+        return False
+    return getattr(backend, "provider_name", None) not in {"local", "onnx"}
+
+
+def is_embeddings_down(backend: object) -> bool:
+    return any(_is_down(member) for member in _backend_members(backend))
+
+
+def _bounded_retry_after(seconds: float, default: int) -> int:
+    """Clamp untrusted provider retry metadata to a small, positive retry window."""
+    if not math.isfinite(seconds):
+        return default
+    return max(1, min(900, math.ceil(seconds)))
+
+
+def _provider_retry_after_seconds(exc: BaseException, default: int) -> int:
+    """Read provider reset metadata from wrapped SDK/HTTP errors, with a bounded fallback."""
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+
+        if isinstance(current, ProviderRateLimitResetError):
+            retry_at = current.retry_at
+            if retry_at.tzinfo is None:
+                retry_at = retry_at.replace(tzinfo=UTC)
+            return _bounded_retry_after((retry_at - datetime.now(UTC)).total_seconds(), default)
+
+        headers = getattr(current, "headers", None)
+        if headers:
+            normalized = {str(key).lower(): str(value).strip() for key, value in headers.items()}
+            retry_after = normalized.get("retry-after")
+            if retry_after:
+                try:
+                    return _bounded_retry_after(float(retry_after), default)
+                except ValueError:
+                    try:
+                        retry_at = parsedate_to_datetime(retry_after)
+                        if retry_at.tzinfo is None:
+                            retry_at = retry_at.replace(tzinfo=UTC)
+                        return _bounded_retry_after((retry_at - datetime.now(UTC)).total_seconds(), default)
+                    except (TypeError, ValueError, OverflowError):
+                        pass
+
+            retry_after_ms = normalized.get("retry-after-ms")
+            if retry_after_ms:
+                try:
+                    return _bounded_retry_after(float(retry_after_ms) / 1000, default)
+                except ValueError:
+                    pass
+
+            reset_at = normalized.get("x-ratelimit-reset") or normalized.get("ratelimit-reset")
+            if reset_at:
+                try:
+                    value = float(reset_at)
+                    delay = value - datetime.now(UTC).timestamp() if value > 1_000_000_000 else value
+                    return _bounded_retry_after(delay, default)
+                except ValueError:
+                    pass
+
+        current = current.__cause__ or current.__context__
+    return default
+
+
+def _failure_policy(exc: BaseException) -> tuple[str, int] | None:
+    """Classify provider failures before generic 4xx handling and honor reset metadata."""
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    status: int | None = None
+    has_provider_reset = False
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        has_provider_reset = has_provider_reset or isinstance(current, ProviderRateLimitResetError)
+        status = status_code_of(current)
+        if status is not None:
+            break
+        current = current.__cause__ or current.__context__
+
+    if status == 402 or has_provider_reset:
+        return "quota_exhausted", _provider_retry_after_seconds(exc, 300)
+    if status == 429:
+        return "quota_exhausted", _provider_retry_after_seconds(exc, 300)
+    if status in {408, 425} or (status is not None and status >= 500):
+        return "provider_unavailable", _provider_retry_after_seconds(exc, 60)
+    if _is_transient_chain(exc):
+        return "provider_unavailable", _provider_retry_after_seconds(exc, 60)
+    if status in {401, 403}:
+        return "configuration", 900
+    if status is not None and 400 <= status < 500:
+        return "configuration", 900
+    return None
+
+
+def mark_embeddings_unavailable(backend: object, exc: BaseException) -> EmbeddingsUnavailableError:
+    """Mark a failed startup/real call and return a safe, classified dependency error."""
+    reason, retry_after = _failure_policy(exc) or ("provider_unavailable", 300)
+    for member in _backend_members(backend):
+        _set_down(member, True)
+    return EmbeddingsUnavailableError(
+        "Embeddings provider is unavailable; retry the operation later.",
+        reason=reason,
+        retry_after_seconds=retry_after,
+    )
+
+
+def clear_embeddings_unavailable(backend: object) -> None:
+    for member in _backend_members(backend):
+        _set_down(member, False)
+
+
 async def ensure_embeddings_reachable(embeddings_backend: EmbeddingsBackend) -> None:
     """Fail fast when the embeddings backend is down, before any LLM spend.
 
@@ -245,13 +395,18 @@ async def ensure_embeddings_reachable(embeddings_backend: EmbeddingsBackend) -> 
     failing probe costs nothing to pay for. A single blip therefore never blocks a
     retain: it only makes the next one check with a real call.
     """
-    if not _is_down(embeddings_backend):
+    if not is_embeddings_down(embeddings_backend):
         return
     try:
-        await generate_embeddings_batch(embeddings_backend, ["ping"])
+        # Startup may have failed before the provider created a usable client/dimension.
+        # Re-run its idempotent initializer before the one-word recovery probe.
+        initialize = getattr(embeddings_backend, "initialize", None)
+        if callable(initialize):
+            await initialize()
+        await generate_embeddings_batch(embeddings_backend, ["ping"], _skip_preflight=True)
     except Exception as e:
-        if _is_transient_chain(e):
-            raise EmbeddingsUnavailableError(f"embeddings backend is unreachable: {e}") from e
-        # The backend answered, just not well (bad key, dimension mismatch): not an
-        # outage. Let the retain run and surface that error the usual way.
-        _set_down(embeddings_backend, False)
+        failed_backend = getattr(e, "backend", embeddings_backend)
+        if not is_remote_embeddings_backend(failed_backend):
+            raise
+        raise mark_embeddings_unavailable(embeddings_backend, e) from e
+    clear_embeddings_unavailable(embeddings_backend)

@@ -1,0 +1,66 @@
+# Lessons / errors
+
+Canonical ledger for this project (created 2026-12-17 per Flywheel rule: no prior ERRORS.md / docs/lessons/errors.md / errors.md existed).
+
+## INC-20261217-01 · pilot-stack limit misclassified as portfolio blocker
+
+- Original thread/task: run 20261217-135142-f28f, card main/t_f0fbc6f4 (project isolation P0), QA-bank E2E execution.
+- Source snapshot: no repo SHA applies (process lesson); evidence in `.opencode/teamwork/20261217-135145-f28f/artifacts/qa-bank-availability.md`, `final.md`, card comment 2026-12-17.
+- Observed symptom: `422 price_bound_no_lane` from the pilot Hindsight stack was reported to the owner as a portfolio-level gate ("E2E blocker"), prompting repeated owner asks.
+- Cause (OBSERVED): the failing LLM key belongs to the isolated pilot stack (`/opt/hindsight-project-stargrad`, 127.0.0.1:28888, `maxPriceRub ≤1 ₽`), not to the agent runtime, not to production Manager/API. The agent and every child ran normally on free models; production Manager/API answered (hkm inventory/search 200).
+- Corrective action: classified as a pilot-stack limitation; E2E parked until a ≥2 ₽ key or another stand is provided; owner gate withdrawn from the portfolio list; other work continued.
+- Prevention rule: before escalating any blocker, classify which runtime it affects: (a) my own agent runtime, (b) production services, (c) an isolated test/pilot stand, (d) a card's historical artifact. Only (a)/(b) are portfolio blockers; (c) is a test-stand limitation and (d) is reconciled from the card, not re-asked.
+- One focused regression check: in the next blocker report, each item must carry one of the four classes; anything labelled "owner gate" without class (a) or (b) evidence is a review failure.
+- Outcome: owner confirmed the distinction; no further owner pings for this item. Reviewer: user.
+
+## INC-20261217-02 · batch artifacts failed the required structure twice
+
+- Original thread/task: run 20261217-135145-f28f, sweep artifacts sweep-lab-0.md / sweep-neouniver-0.md / sweep-media-strategy-0.md.
+- Source snapshot: verify/report-board-sweeps.json and -r2.json (FAIL 3/4 both times), repaired later to PASS 6/6 (report-board-sweeps-r3.json).
+- Observed symptom: card sections were compact bullets without explicit CARD GOAL/OBSERVED/VERDICT/LIMITS/NEXT; an explanatory "STRUCTURE REPAIR" note was not accepted as a substitute.
+- Cause (OBSERVED): the brief asked for content but not for the labeled template; the repair was attempted at the wrong level (note instead of per-section rewrite).
+- Corrective action: rewrote each `## t_<ID>` section with the five labeled fields, sourced only from existing text (N/A where unavailable); re-verified PASS 6/6.
+- Prevention rule: every artifact section for a card MUST start from the five-field template; skip-only sections must state SKIPPED-DUPLICATE and the reason. A note explaining missing fields never counts.
+- One focused regression check: grep -c per artifact that every `## t_` block contains all five labels; any block missing one is a FAIL before submission.
+- Outcome: PASS on the third verification. Reviewer: independent verifier.
+
+## INC-20261217-03 · claimed a container "healthy" when it has no healthcheck
+
+- Original thread/task: run 20261217-135145-f28f, config-changes verification for the api container.
+- Source snapshot: verify/report-config-changes.json (FAIL 9/13, fatal on "api container health").
+- Observed symptom: the card comment said the api container was recreated "healthy"; `docker inspect` shows no healthcheck defined (`Health=none`, Status=running).
+- Cause (OBSERVED): "Up" status was read as "healthy"; the container simply has no healthcheck.
+- Corrective action: corrected claim to running/no-healthcheck; re-verified PASS 13/13 (report-config-changes-r2.json) after also recreating knowledge-manager so CURATOR_* env took effect.
+- Prevention rule: never say "healthy" unless `docker inspect` shows a health status; otherwise quote Status and Health=none. Also: an env change in the compose file only takes effect after the specific container is recreated - verify env INSIDE each affected container.
+- One focused regression check: for every container named in a deploy report, the report contains its `Status` and `Health` values verbatim.
+- Outcome: corrected and re-verified. Reviewer: independent verifier.
+
+## INC-20261218-04 · child harness printed pilot container env into its session log
+
+- Original thread/task: run 20261217-135145-f28f, card main/t_50fc8379 (shared-library matrix on the pilot).
+- Source snapshot: pilot stack only (hindsight-project-stargrad); no production secrets involved.
+- Observed symptom: a harness debug step printed the pilot container environment once in the child session log (reported by the child itself; values are NOT reproduced here).
+- Cause (OBSERVED): the brief asked to read tenant keys from env inside the container and a debug print of env slipped into the script output instead of a redacted read.
+- Corrective action: flagged in the card; the pilot tenant keys and Manager token should be ROTATED by the owner (credential change is an owner decision). The pilot can be rebuilt from compose + project.env.
+- Prevention rule: in every brief that touches env, require `sed 's/=.*/=<redacted>/'` and forbid raw `env`/`printenv`/`docker inspect .Config.Env` output; verifiers must grep artifacts for secret-shaped strings.
+- One focused regression check: grep the run artifacts for lines matching `(KEY|TOKEN|SECRET|PASSWORD)=[A-Za-z0-9]` outside the private-store -> must be zero.
+- Outcome: open until the owner rotates the pilot keys. Reviewer: Sentinel.
+
+## 2026-12-22 · run 20261217-135145-f28f final audit/retro (Flywheel)
+
+### INC-20261222-05 · overlay from a different source lineage dropped features (3x)
+- Source: run 20261217-135145-f28f overlay work (summary.md, artifacts/overlay-24-74.md). Symptom: an overlay built from a foreign lineage lost features present in the running image, 3 occurrences. Cause (OBSERVED): files were copied from the other lineage without diffing against the RUNNING image. Prevention: always diff against the running image and copy only feature-carrying files; verify every marker in-image. Regression check: prior + new marker table equal/>0 inside the built image before deploy.
+
+### INC-20261222-06 · static marker verify missed a startup crash (registry trustDomain)
+- Source: registry-tool work in this run. Symptom: static marker checks passed while the container crashed at startup on registry trustDomain data. Cause (OBSERVED): markers prove code presence, not runtime acceptance of the real registry. Prevention: startup smoke with the REAL registry before any deploy. Regression check: docker run with the production registry file must reach ready, not exit.
+
+### INC-20261222-07 · sed with an empty anchor corrupted compose
+- Symptom: compose file corrupted after a sed insertion. Cause (OBSERVED): the anchor was empty, so sed inserted at the wrong place. Prevention: assert the anchor is non-empty and matches exactly once before any sed insertion. Regression check: wrapper test rejecting empty/multi-match anchors plus docker compose config -q after every edit.
+
+### INC-20261222-08 · registry writer emitted fields the reader rejected
+- Symptom: the Manager inventory/archive reader rejected registry entries written by the seed writer (bank field/alias mismatch, duplicate trustDomain). Cause (OBSERVED): writer and reader validate different schemas. Prevention: round-trip test write -> read through the real reader. Regression check: seed a temp registry and assert inventory/archive accepts it with no schema error.
+
+### INC-20261222-09 · subagent dispatches rendered as chat text
+- Symptom: dispatch calls appeared as plain chat text instead of spawning child sessions. Cause (HYPOTHESIS): the dispatch tool was not in the rendered tool catalog, so the model emitted prose. Prevention: re-check the tool catalog, then retry the dispatch exactly once. Regression check: a dispatch smoke must return a child session ID, never prose.
+
+- Dedupe: the env-print lesson is already INC-20261218-04 (child printed container env); its prevention rule (redaction in every env read) stands, no new entry.

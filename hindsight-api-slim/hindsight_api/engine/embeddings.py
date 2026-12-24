@@ -2431,6 +2431,14 @@ class GeminiEmbeddings(Embeddings):
         return [emb.values for emb in embeddings]
 
 
+class EmbeddingsBackendInitializationError(RuntimeError):
+    """Initialization failed for one concrete side of a split embeddings backend."""
+
+    def __init__(self, backend: Embeddings, cause: BaseException) -> None:
+        self.backend = backend
+        super().__init__(f"Failed to initialize {backend.provider_name} embeddings: {cause}")
+
+
 class SplitEmbeddings(Embeddings):
     """Two backends behind one: recall queries embed with one, everything stored with the other.
 
@@ -2494,10 +2502,13 @@ class SplitEmbeddings(Embeddings):
         # a local model on one side does not stall the event loop (memory_engine does the
         # same for a plain `local` backend, but it cannot see inside this wrapper).
         for backend in (self.query, self.passage):
-            if backend.provider_name == "local":
-                await asyncio.to_thread(lambda b=backend: asyncio.run(b.initialize()))
-            else:
-                await backend.initialize()
+            try:
+                if backend.provider_name == "local":
+                    await asyncio.to_thread(lambda b=backend: asyncio.run(b.initialize()))
+                else:
+                    await backend.initialize()
+            except Exception as exc:
+                raise EmbeddingsBackendInitializationError(backend, exc) from exc
         # Only the dimension can be checked: two models of the same size can still map
         # text into unrelated spaces, and that shows up as poor recall, not as an error.
         if self.query.dimension != self.passage.dimension:

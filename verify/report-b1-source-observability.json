@@ -1,0 +1,54 @@
+﻿{
+  "taskId": "b1-source-observability",
+  "verifierAgent": "GPT-6 Luna slate",
+  "verifierModel": "gpt-6-luna:slate (reported assignment; actual first-response runtime model metadata unavailable)",
+  "timestamp": "2026-12-16T12:31:00Z",
+  "status": "FAIL",
+  "checks": [
+    {
+      "name": "Artifact SHA256 matches run receipt",
+      "type": "programmatic",
+      "passed": true,
+      "output": "Get-FileHash SHA256: source e86cb4b8471a4201c4f3426692226024b4b164844726db21def10a62f1b2c9a3; candidate d21c86fff2d891c6fedef6ee7c24189d05fc588d420a6ab4ffe47e15776e50f1; test ddae419a0afa4af303f80d8e1b6bbe23d0e8ff8f2f9e0e52dd2348302c93eea9. All match run card comment #2299."
+    },
+    {
+      "name": "Extracted source AST unittest candidate passes",
+      "type": "programmatic",
+      "passed": true,
+      "output": "In artifact directory, python -m unittest -v test_observability: Ran 1 test in 0.039s; OK; exit 0. Test extracts the functions from candidate source via AST and exercises response_started/elapsed branches and expected log fields."
+    },
+    {
+      "name": "Baseline negative control fails expected assertion",
+      "type": "adversarial",
+      "passed": true,
+      "output": "Created temporary copy replacing candidate's expanded warning with baseline warning, preserving test; python -m unittest -v test_observability failed at assertIn: expected 'interrupt_reason=client_gone provider=example model=test-model'; actual baseline log ends 'consecutive stale attempts=1.'. Exit 1. Temporary files removed with temporary directory; repository artifacts unchanged."
+    },
+    {
+      "name": "Candidate is warning-only relative to exact source artifact",
+      "type": "adversarial",
+      "passed": true,
+      "output": "Inspection of source/candidate around _record_interrupted_provider_wait confirms only the logger.warning format/arguments differ; guard, stale streak increment, and return are unchanged. Candidate uses getattr for optional fields. No runtime source, config, production service, or provider was changed."
+    },
+    {
+      "name": "_interrupt_reason is populated on real runtime object at call site",
+      "type": "adversarial",
+      "passed": false,
+      "output": "Candidate unittest constructs SimpleNamespace(provider='example', model='test-model', _interrupt_reason='client_gone') explicitly, so it proves only formatter behavior with a seeded attribute. Previous accepted evidence in .opencode/teamwork/20261215-232953-cdc3/verify/report-b1-499-503.json and artifact batch2/b1-499-503.md cites a different field, agent._tool_interrupt_reason (interrupt_control.py:216), not _interrupt_reason. Current checkout does not contain the exact Hermes runtime implementation; grep for _record_interrupted_provider_wait in available repository locates only archived artifacts, not executable Hermes source. Thus non-null actual interrupt reason is not established; getattr would safely emit None. Provider/model are cited as runtime fields in historical evidence, but this does not validate the candidate's interrupt-reason attribute name. No deployment/runtime observation was authorized or performed."
+    },
+    {
+      "name": "Assigned spec and exact worker branch/diff available for complete acceptance audit",
+      "type": "programmatic",
+      "passed": false,
+      "output": "No spec.json or summary.md found under .opencode/teamwork/20261216-151850-cc59. Current checkout is detached at dcdc5182f2276c880800d8c042bbe2b140f707cc and git worktree list shows no teamwork/20261216-151850-cc59-agent-N branch/worktree. Worker deliverables are present as untracked artifact files. Therefore cannot verify a branch diff against teamwork/base-20261216-151850-cc59, or exhaustively check original spec checkboxes."
+    }
+  ],
+  "feedbackForWorker": "The hashes in your receipt match and I independently ran your AST-extracted-source unittest: candidate passes. I also ran a baseline negative control, which fails exactly on the expected missing log fields. The code delta shown in the source artifacts is warning-only and leaves the classifier's control flow unchanged. However, the test seeds `_interrupt_reason='client_gone'` itself; it does not demonstrate that Hermes sets that attribute on the live agent. Historical evidence names `_tool_interrupt_reason` instead, so the candidate may silently log None for the reason. Please provide exact source/call-path evidence for the attribute actually set at runtime, or align the candidate to the verified field and test that field. Also reconcile the missing spec.json/summary and missing worker branch/diff so all acceptance criteria can be checked. No VPS/production action or provider call was made. The artifact/test are local evidence only; this is not runtime validation or rollout acceptance.",
+  "fatalFindings": [
+    {
+      "where": "artifacts/b1-source-observability/chat_completion_helpers.candidate.py:574-575",
+      "why": "The new field read is `_interrupt_reason`, but available historical runtime evidence identifies `_tool_interrupt_reason`. The passing fixture injects `_interrupt_reason`, so it cannot prove the real call path supplies a non-null reason; observed live diagnostic behavior is therefore unverified.",
+      "fix": "Verify the exact source revision's interrupt assignment and object identity on the call path, then use that confirmed attribute name and add a test tied to the real assignment/call path rather than manually seeding an unproven field.",
+      "reproduction": "Run `python -m unittest -v test_observability` in `.opencode/teamwork/20261216-151850-cc59/artifacts/b1-source-observability`; it passes with the manually seeded `_interrupt_reason`. Historical source evidence references `_tool_interrupt_reason` at interrupt_control.py:216. The runtime source checkout and runtime observation needed to disambiguate are unavailable, so non-null logging cannot currently be reproduced."
+    }
+  ]
+}
