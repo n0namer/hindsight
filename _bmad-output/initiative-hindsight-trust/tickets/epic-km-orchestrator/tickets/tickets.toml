@@ -1,0 +1,467 @@
+# Stories for epic-km-orchestrator (build order). Tests go in every story.
+# Drafted 2026-12-21 by Sofia (bmad-agent-po) from prd-km-orchestrator.md (D1-D7 + Autopilot).
+# id is permanent, never reused. No status here: the plan carries status.
+# Table order = build order. `after` lists prerequisites only, not sequence.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Registry schema and one routed write (tracer)"
+description = "Defines the registry record (bank name, trust domain, status, allowed identities), loads it at request time, and routes one owner ingest through it end to end: caller identity -> registry lookup -> bank hermes with project:<slug> -> write -> receipt naming bank and tag. Proves the thinnest path through every layer this epic touches; the owner seeds the first registry record and supplies the QA caller key (starter)."
+verify = "An owner ingest with a project slug lands in hermes tagged project:<slug> and the receipt names the derived bank and tag; a lookup for an identity absent from the registry returns no bank (refused, not hermes)."
+covers = ["R1", "R4"]
+after = []
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Registry administration and integrity"
+description = "Owner-only administration of registry records: duplicate bank names and slugs are rejected, a rename requires owner approval and writes a migration record, and a deleted bank leaves a tombstone; every change is read back from the registry."
+verify = "A duplicate record is refused; an approved rename produces one migration record and a tombstone for the old name; a rename without approval is refused; registry readback matches each change."
+covers = ["R4"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Server-derived bank; requested bank ignored"
+description = "Removes caller bank choice: any requested bank name is ignored or rejected and the destination comes from caller identity plus the registry; a call naming a foreign or nonexistent bank changes nothing and creates nothing."
+verify = "Calls naming a foreign bank and a nonexistent bank are routed to the caller's registered bank or refused; the bank list is unchanged afterwards (no bank created) and the receipt shows the server-derived bank. Regression in the same run: the 10 deployed feature markers still grep > 0, and legitimate bank-named paths still work - shared-mem recall returns its records, operator probe identity reads without error, guest per-bank MCP endpoint resolves its own bank."
+covers = ["R1"]
+after = [1]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Project tag routing and unscoped marker"
+description = "Owner project writes carry project:<slug> in hermes; a missing or unknown project is written project:unscoped (or the advisor asks/refuses), never silently global, and a new project slug never creates a bank. Project-scoped recall stays strict in both directions."
+verify = "A-scoped recall returns only A facts (zero B and untagged) and the reverse holds; a write with no project carries project:unscoped; a new project slug leaves the bank list unchanged."
+covers = ["R2"]
+after = [3]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Identity admission and role bank sets"
+description = "Admits only known callers: an unknown or missing key is 401/403 and never hermes; owner, operator and guest resolve server-side to their bank sets (owner all owned banks with unfiltered read, operator read-only probe, guest own guest-* bank via per-bank MCP with no KM admission); the KM upstream Hindsight credential stays owner-only. Consumes the per-caller identity binding from epic-identity-binding."
+verify = "Negative matrix passes: no key 401, bogus key 401, guest to a foreign bank 403/404, guest to KM refused; owner and operator each see their allowed bank set and a guest sees only its own bank."
+covers = ["R3"]
+after = [1]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Guest trust-domain bank creation"
+description = "An owner-confirmed registry entry for a guest trust domain creates guest-<domain-slug> (lowercase, server-assigned, immutable, no caller input) on the first approved write; an ordinary new project creates only a project tag."
+verify = "The first approved write for a registered guest domain creates exactly guest-<slug> and the guest reads it back; a new ordinary project creates no bank and only a project:<slug> tag."
+covers = ["R5"]
+after = [5]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Owner fan-out read with per-fact provenance"
+description = "Owner recall can explicitly span all allowed banks (hermes + shared-mem + owned guest banks when allowed), keeping per-fact source provenance; a guest is single-bank and its fan-out is denied. Uses read-only recall_additional_banks, never a cross-bank reflect."
+verify = "Owner recall over two banks returns facts each tagged with their source bank; the same fan-out as guest is denied; no cross-bank reflect call is made."
+covers = ["R6"]
+after = [5]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Autopilot override with audit receipt"
+description = "Default behavior is autopilot: KM takes the optimal action using best practices without asking, bounded by the registry/policy. An explicit owner instruction overrides autopilot for that request only and is audited; every autopilot action is reversible or audited and reported in a receipt; destructive actions stay owner-gated."
+verify = "An owner override is recorded in the audit trail with its request scope and does not change later requests; an autopilot attempt to create an unregistered bank or delete a bank is refused pending owner approval; each autopilot action has a receipt."
+covers = ["R7"]
+after = [3, 4]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Bank lifecycle: empty flag, archive, delete gate"
+description = "A registered bank with zero documents is flagged in inventory for owner review and never auto-deleted; archive marks it inactive (read-only, writes refused, data retained); delete is owner-only with explicit approval, a verified backup/export and a registry tombstone; a guest bank archives when its trust domain ends."
+verify = "An empty bank appears flagged in inventory and still exists; an archived bank refuses a new write and keeps its data; a delete without a verified backup is refused; an approved delete leaves a tombstone."
+covers = ["R8"]
+after = [2]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Failure modes: KM down, unknown project, conflict hold"
+description = "Fails closed: with KM down the caller gets a retry-safe receipt or a refusal and never a fallback to hermes; an unknown project never goes global; conflicting signals (content/tag vs identity/registry or multi-project) are resolved by identity+registry and held for owner review instead of auto-routed; an unknown caller is 401/403."
+verify = "With KM stopped no write reaches hermes and the caller gets a retry-safe receipt or refusal; a multi-project/conflicting write is held for review, not routed; an unknown caller gets 401/403."
+covers = ["R9"]
+after = [3, 4, 5]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Refactor sweep"
+description = "Cleanup only: dedupe routing helpers, remove dead config and ad-hoc bank defaults, align naming with the repo conventions. Scope set at start from plans and review findings this epic deferred; no behavior change."
+verify = "Build and full suite are green with the same pre-existing failures only; no test assertion changed and the bank-routing scenarios still pass."
+covers = []
+after = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 12
+type = "story"
+title = "E2E acceptance of the five PRD scenarios"
+description = "Runs the five PRD acceptance scenarios as one recorded suite: (1) multi-project isolation both directions; (2) guest denial - an unknown/guest caller to KM or hermes is 401/403 and a guest sees only its guest bank; (3) owner fan-out with per-fact provenance and guest fan-out denied; (4) no caller-chosen bank - a foreign/nonexistent bank is rejected or overridden and no bank is created for a new project slug; (5) trust-domain creation on a registered boundary vs tag-only for an ordinary project. Saves IDs and a SHA per scenario."
+verify = "The suite runs all five scenarios green on the QA stand and stores per-scenario IDs and a SHA of each response; any red scenario stops the run and is reported with its evidence."
+covers = ["R10"]
+after = [11]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 13
+type = "story"
+title = "Pin the per-fact provenance envelope"
+description = "Extends story 7: every fanned-out fact carries a fixed provenance envelope - bank_id, document_id (source.ref), occurred_at (occurred_start), fact_type and source_facts/proof_count - passed through KM unchanged so the owner can trace each fact to its physical bank and source document. A fact missing any envelope field is dropped from the fan-out result and reported, never returned bare."
+verify = "A fan-out over two banks returns every fact with bank_id, document_id, occurred_at, fact_type and source_facts present; a fixture fact with a stripped envelope field is excluded and reported instead of returned."
+covers = ["R6"]
+after = [7]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 14
+type = "story"
+title = "Fan-out allowlist: recall_additional_banks only, additional_banks forbidden"
+description = "Extends story 7: fan-out is restricted to the read-only recall_additional_banks path; any use of the writable additional_banks field - which every bank accepts from any caller - is rejected at KM for every role, owner and autopilot included, and OQ2 (real token/permission name) stays open until confirmed. A request that sets additional_banks changes nothing in any bank."
+verify = "A request setting additional_banks is refused and a before/after bank listing shows no write; the same fan-out through recall_additional_banks still returns the expected facts."
+covers = ["R6"]
+after = [7]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 15
+type = "story"
+title = "Archive is a KM registry state, not a Hindsight bank state"
+description = "Extends story 9: archive is recorded only in the KM registry (inactive, read-only, writes refused, data retained); KM never calls a Hindsight archive switch because Hindsight banks have no archived state (active|deleted only) and delete is physical. The registry readback is the source of truth for archived banks: owner reads still work, every write is refused, and unarchive restores writes without touching Hindsight."
+verify = "Archiving a bank changes only the KM registry record (the Hindsight bank list still shows it active) and a write is refused with the registry state in the receipt; unarchive restores writes with no Hindsight change."
+covers = ["R8"]
+after = [9]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 16
+type = "story"
+title = "KM-level conflict detection without Hindsight invalidation"
+description = "Extends story 10: conflicts are detected and held at KM before routing (content/tag vs identity/registry, multi-project, contradictory facts); KM must not depend on Hindsight memory invalidation because PATCH /memories/{id} is known broken on cloud (#3248). A held conflict creates a review item naming the conflicting signals and routes nothing until the owner decides."
+verify = "A conflicting write is held with a review item naming both signals and no fact reaches any bank; the call log shows zero PATCH /memories/{id} invalidate calls."
+covers = ["R9"]
+after = [10]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 17
+type = "story"
+title = "Disable and audit client local-cache fallback on KM outage"
+description = "Extends story 10: when KM is down (readiness 503) clients must not silently fall back to a local bank cache, which contradicts fail-closed. The call returns a retry-safe refusal instead, and any attempted cache read is audited with cache age and source; only an explicit owner override may read a cache, and the receipt marks the data stale."
+verify = "With KM stopped and a warm local cache present, a call returns the retry-safe refusal plus a cache-fallback audit record and no cached fact is returned as fresh."
+covers = ["R9"]
+after = [10]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 18
+type = "story"
+title = "Audit receipt schema for autopilot and overrides"
+description = "Extends story 8: every autopilot action or owner override writes one structured receipt with scope (request or project), bank_id, decision (action taken or refusal), otel_trace_id linking to the Hindsight/LLM span, and reversal (how to undo it or why it is irreversible); rejected operations are recorded with decision rejected and never counted as success. The schema is fixed so receipts can be queried and replayed."
+verify = "An autopilot action and an owner override each produce a receipt containing scope, bank_id, decision, otel_trace_id and reversal; a rejected operation appears with decision rejected and is not counted as success."
+covers = ["R7"]
+after = [8]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 19
+type = "story"
+title = "Fail-closed client cache policy (generation fence, session reset, TTL)"
+description = "Extends story 17: the client cache must never serve stale or failed data when KM is down. A generation fence invalidates cached answers whenever the authoritative generation changes, a session switch resets the cache (session_id + generation fence), and entries expire after a short bounded single-turn TTL; a prefetched answer from a prior session is never injected into a new one."
+verify = "With KM stopped a cached answer is refused after the fence, and a new session starts empty."
+covers = ["R9"]
+after = [17]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 20
+type = "story"
+title = "Read-only registry MCP tool"
+description = "The live E2E of this epic skipped the isolation and trust-domain scenarios because the Manager MCP surface exposes no registry tool, so registry state can neither be arranged nor read back. Exposes one read-only MCP tool, knowledge_registry, returning the registry entries visible to the authenticated caller (bankId, trustDomain, active): the owner sees every entry, a guest sees only its own bank, and an unknown caller is refused. It takes no input and mutates nothing - creation, rename, archive and delete stay with the registry administration story."
+verify = "The tool is listed beside the other Manager tools and each caller receives only the entries its role allows: an owner call returns every registry entry with bankId, trustDomain and active and no reader/writer fields, a guest call returns only its bank, and a caller absent from the registry is refused with an error and no entries."
+covers = ["R4"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 21
+type = "story"
+title = "Registry redaction policy for bank ids that embed tenant/user"
+description = "knowledge_registry must not leak tenant/user identity embedded in a bank id: a bank id can encode tenant, user and env (for example tenant:acme:user:12345:env:prod), so a guest must never receive it raw. Define a redaction/mapping policy - a display alias or a hash - computed server-side, keep the raw bank id server-side only, and return the redacted display id for the guest's own bank; no tenant, user, schema or path fragment may appear in any registry field."
+verify = "A guest sees only its own bank with a redacted display id and no tenant or user substring appears anywhere in the response; a bank id containing tenant and user is not recoverable from the display id or any other registry field."
+covers = ["R4"]
+after = [20]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 22
+type = "story"
+title = "Document the registry field contract"
+description = "Document the exact knowledge_registry field contract per role (owner, guest, unknown caller) in the epic/tool doc: every returned field, its type, its source and which roles see it - including bankId, trustDomain, active and the redacted display id from story 21. The contract is the checklist for the implementation: no field ships without a contract line and no contract line describes a field the tool does not return."
+verify = "The doc lists every field and its role visibility; the implemented tool response contains no field absent from the doc and the doc contains no field the tool never returns."
+covers = ["R4"]
+after = [20, 21]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 23
+type = "story"
+title = "Owner-only registry upsert MCP tool"
+description = "knowledge_registry_upsert registers/updates a bank entry (id, trustDomain, readers, writers, active) for the OWNER only; guests are refused; every mutation is audited; validation rejects duplicates and unknown fields"
+verify = "owner upsert 200 with readback; guest upsert 403; duplicate rejected"
+covers = ["R4"]
+after = [20]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 24
+type = "story"
+title = "Owner-only bank create/delete MCP tools (for trust-domain E2E and cleanup)"
+description = "knowledge_bank_create and knowledge_bank_delete exposed to the OWNER only, audited, with typed confirmation for delete and refusal for guests; makes S5 (trust-domain creation) and QA-bank cleanup testable through MCP"
+verify = "owner create 200 readback; owner delete with confirm 200; guest create/delete 403; delete without confirmation refused"
+covers = ["R4"]
+after = [23]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 25
+type = "story"
+title = "Bank archive marks registry inactive"
+description = "Defect from the live E2E (S5): knowledge_bank_archive errors 'banks[0]: unknown field 'bank'' on the production registry, so the bank is never marked inactive. The archive path (knowledge_bank_archive -> archiveBankLifecycle -> mutateRegistryFile -> loadRegistryFile -> parseRegistry -> parseRegistryBank) reads the registry with a stricter schema than the routing view: BANK_FIELDS accepts only id/trustDomain/readers/writers/active/kind, while the registry document (and BankRegistry.normalizeEntry) uses the bank/bankId/id aliases. Archive must load the same document the routing path reads, mark the entry inactive, refuse new writes and retain the data."
+verify = "Archive a bank whose registry entry uses the bank alias: registry readback shows active=false; a new write to it is refused; its documents are still present and readable."
+covers = ["R8"]
+after = [9, 15]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 26
+type = "story"
+title = "Autopilot receipt must reflect the actual outcome"
+description = "Defect from the live E2E (S5): knowledge_autopilot(bank_delete, ownerApproval=true) returned a receipt saying executed/audited while the registry was unchanged - a false success receipt. The receipt must derive from the actual post-state: apply the action, re-read the authoritative registry, and report executed only when the target state changed; an unchanged registry yields held/refused with the reason. A self-reported success without a post-state change is never executed."
+verify = "Unchanged registry -> receipt held_for_owner (never executed) with the unchanged-post-state reason, and the audit trail agrees; a real registry change -> receipt executed with post-state verification; no executor -> mutating action held."
+covers = ["R7"]
+after = [8, 18]
+hitl = false
+risk = "high"
+
+# NLM best-practice gaps folded 2026-12-22 from .opencode/teamwork/20261217-135145-f28f/artifacts/nlm-manager-best-practices.md
+# (nb 7b243992, conv 841b5889). Cascading-invalidation integrity and the TCO model are rejected as
+# non-goals: engine QA (story 16 already decouples KM from invalidation, #3248) and an ops/cost report.
+
+[[entry]]
+id = 29
+type = "story"
+title = "Tag-mode conformance: an empty tag list never means all under any_strict"
+description = "Pins the strict tag-mode semantics with one conformance table: any_strict/all_strict exclude untagged facts, an empty or null tag list under a strict mode must NOT silently drop the filter and return every fact (fail-open edge), and exact is the documented mode for global-only reads. Untagged/legacy facts stay visible only where the ADR says so (unfiltered or explicitly global), never through an empty strict filter. Extends story 4."
+verify = "A fixture bank with A-tagged, B-tagged and untagged facts: tags:[] and tags:null under any_strict return no B fact and never the full bank; exact returns only the global/untagged set; every row of the any_strict/all_strict/exact conformance table is recorded PASS/FAIL."
+covers = ["R2"]
+after = [4]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 30
+type = "story"
+title = "Isolation fuzz under parallel load"
+description = "Randomized, concurrent version of story 12 scenario 1: many parallel tenants with interleaved writes and recalls under load, asserting a tenant's query never returns another tenant's fact (zero cross-bank leakage), the bank list and registry files stay uncorrupted, and every failing case keeps its seed and trace for deterministic replay. Complements the fixed E2E matrix; it does not replace it."
+verify = "N parallel tenants with interleaved writes/recalls under load: zero cross-tenant hits over the full run, bank list and registry readback unchanged, and a failing seed replays with the same trace."
+covers = ["R1"]
+after = [5, 7]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 31
+type = "story"
+title = "LLM timeout fallback and circuit breaker"
+description = "The LLM call behind autopilot/curation can fail: on timeout or error the request takes a documented deterministic fallback or fails closed with a retry-safe receipt - never a partial or unvalidated routing decision - and a circuit breaker opens after consecutive failures, half-opens after cooldown and reports its state in the receipt. Extends story 10."
+verify = "An injected LLM timeout produces the documented fallback or a retry-safe refusal within the latency budget, the breaker opens after K consecutive failures and half-opens after cooldown, and no fact is written from a partial decision."
+covers = ["R9"]
+after = [8, 10]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 32
+type = "story"
+title = "Environment suffix in bank naming"
+description = "Bank ids follow the stable architecture scheme tenant:{t}:user:{u}:env:{e}: the environment marker is server-assigned from deployment config (never caller input) so staging and production are physically distinct banks that cannot collide or leak into each other, and env is redacted under story 21's policy. No session id, timestamp or branch name is ever part of a bank id. Extends stories 1 and 21."
+verify = "A staging and a production registry entry for the same tenant/user resolve to distinct bank ids carrying env:staging and env:prod; a recall in one never returns the other's facts; no bank id contains a session id, timestamp or branch name."
+covers = ["R4"]
+after = [1, 2]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 33
+type = "story"
+title = "Owner-config project->bank resolution with audit"
+description = "Adds an owner-only, audited registry/config field mapping a project slug to a preferred bank (project P -> bank X). Routing consults the mapping so an owner write for project P lands in bank X, and every change emits an audit line with actor, project, old bank and new bank. No caller other than the owner can set or alter the mapping, and the mapping is declarative - never inferred from content. This is the identity-free slice of project->bank resolution; per-caller and guest mappings stay owner-gated on epic-identity-binding."
+verify = "config maps project P to bank X, a write routes there, audit line emitted, a guest cannot set it; registry readback matches the config"
+covers = ["R2", "R4"]
+after = [4]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 34
+type = "story"
+title = "Advisor asks and records the owner's project->bank decision"
+description = "When a write names a project with no project->bank mapping, the advisor asks the owner exactly one question naming the project and the candidate banks, and saves the answer to the owner registry from story 33. The next call for that project uses the saved mapping without asking again. An unanswered or declined question leaves the write on the default hermes bank with project:<slug> (or project:unscoped) - never a silent global write and never a new bank."
+verify = "unknown mapping -> exactly one question, the answer is saved to the owner registry, the next call uses it"
+covers = ["R2"]
+after = [33]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 35
+type = "story"
+title = "Explicit response state (resolved|ambiguous|unavailable) on read tools"
+description = "knowledge_search / reflect / assist responses carry a machine-readable state so an agent can distinguish \"nothing found\" from \"ambiguous\" from \"bank unavailable\"."
+verify = "empty result with a foreign-only match reports ambiguous, bank down reports unavailable, normal hit reports resolved"
+covers = ["R4"]
+after = []
+hitl = false
+risk = "medium"
+
+# NLM round-3 gaps folded 2026-12-22 from .opencode/teamwork/20261217-135145-f28f/artifacts/nlm-round3.md
+# (nb 7b243992, conv 841b5889). Gaps 1-4 -> stories 36-39; no D-line needed (each has testable behavior).
+
+[[entry]]
+id = 36
+type = "story"
+title = "Correction is a recorded invalidation transition, not a per-fact delete"
+description = "Extends stories 16 and 18: Hindsight exposes no per-fact delete, so a correction never issues a DELETE /memories call - it supersedes or invalidates the old fact and the receipt records the transition (fact id, from_state active, to_state superseded|invalidated, reason, reversal = re-validate). The authoritative post-state is re-read before the receipt is marked executed, and the old fact stays physically present but is excluded from reads by the KM supersede map."
+verify = "Correcting one fact yields a receipt with the old fact id, from_state=active, to_state=superseded (or invalidated) and a reversal; the call log shows zero DELETE /memories calls and the post-state re-read matches the receipt."
+covers = ["R7"]
+after = [16, 18]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 37
+type = "story"
+title = "Receipt completeness: observed_at, source digest, model snapshot, memory state"
+description = "Extends stories 13 and 18: every write receipt carries the bi-temporal pair (occurred_at from the caller, observed_at/ingested_at server-side with observed_at >= occurred_at), the SHA-256 digest of the source document, the LLM snapshot (provider, model, version, prompt hash) behind any decision, and the resulting memory state (active|superseded|invalidated). A receipt missing any field is schema-invalid, names the missing fields and is never counted as success."
+verify = "A routed write produces a receipt with observed_at >= occurred_at, the source SHA-256, the model provider/model/version snapshot and the post-state; a fixture receipt with any one field stripped fails schema validation and is reported incomplete instead of success."
+covers = ["R7"]
+after = [13, 18]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 38
+type = "story"
+title = "Archive takes the verified export that delete later requires"
+description = "Extends stories 9 and 15: because Hindsight has no archive state, archiving a bank is the export step - it writes a verified export artifact (manifest, document/fact counts, per-item SHA-256) and a registry readback before the bank is marked inactive. A delete is refused unless the bank is archived with a verified export, and the export restores into a scratch bank with matching counts and digests. Archive never deletes data."
+verify = "Archiving a populated bank leaves it active in Hindsight but inactive in the registry with an export manifest whose per-item digests match; a delete without that verified export is refused; restoring the export into a scratch bank reproduces the document count and digests."
+covers = ["R8"]
+after = [9, 15]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 39
+type = "story"
+title = "Exact-query cache key: tags and occurred_at, not TTL alone"
+description = "Extends story 19: a cached recall is keyed by the full query identity - normalized query text, bank_id, tags and occurred_at window - so two calls with the same text but different tags or time window never share an entry. TTL is only an expiry bound, never the identity; a prefetch that exceeds the bounded join timeout returns empty memory and is not stored as a hit, and a stale or foreign key is a miss, never a hit."
+verify = "Same query text with different tags (and with a different occurred_at) produces two distinct cache entries and the second is a miss; an expired or timing-out prefetch returns empty memory and is not served as a hit."
+covers = ["R9"]
+after = [19]
+hitl = false
+risk = "medium"
+
+# NLM production-acceptance gaps folded 2026-12-22 from .opencode/teamwork/20261217-135145-f28f/artifacts/nlm-production-acceptance.md
+# (nb 7b243992, conv 841b5889). G1/G2/G3/G5 -> stories 40-43; no D-line needed (each has testable behavior).
+# G4 (recall benchmark MRR/Precision@5) is already covered by Kanban main/t_606e0423 (reranker A/B benchmark, review);
+# G3 builds on the completed rollback drill t_32bfb30d without repeating it.
+
+[[entry]]
+id = 40
+type = "story"
+title = "Acceptance JSON receipt: one immutable evidence bundle per acceptance run"
+description = "Extends stories 12, 18 and 37: every acceptance run writes ONE immutable JSON receipt - receipt_id, otel trace id, environment, per-item readback hashes, temporal context (query_timestamp and the occurred_at window), the metric snapshot from story 41 and the rollback proof from story 42 - together with the exact commands and queries and their SHA-256 so an independent verifier can replay it. A receipt missing any field is schema-invalid, names the missing fields and is never counted as acceptance; a self-reported pass without a receipt is not acceptance."
+verify = "A full acceptance run produces one JSON receipt with receipt_id, trace id, env, readback hashes, temporal context, the metric snapshot and the rollback proof; a fixture receipt with any one field stripped fails schema validation and is reported incomplete instead of accepted; replaying the receipt reproduces the same hashes."
+covers = ["R10"]
+after = [12, 18, 37]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 41
+type = "story"
+title = "Observation window with baselines and abort thresholds"
+description = "Extends story 12: acceptance metrics are read over an explicit observation window (24-72h of real traffic) against recorded baselines, never from a single run - operation.duration p90/p95, operation.total with success=rejected, retain.documents.total with outcome=no_facts, consolidation.batch_failures with failure_class=fail_fast, llm.tokens input/output by scope and the http 5xx rate. The window has pre-declared abort thresholds (5xx above 0.1% or the consolidation token cap exceeded aborts the canary) and the baseline-vs-canary comparison goes into the acceptance receipt. A metric without its window and baseline is not evidence."
+verify = "An acceptance report shows each metric with its window, baseline and canary value; a canary crossing the 5xx abort threshold is aborted with the reason recorded; a metric reported without a window or baseline is rejected as evidence."
+covers = ["R10"]
+after = [12, 40]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 42
+type = "story"
+title = "Memory/data rollback drill with measured RTO/RPO"
+description = "Extends stories 19, 36 and 38: proves a memory/data change is reversible and measures recovery objectives instead of assuming them. The deploy rollback drill is already done (Kanban t_32bfb30d: compose restore, DB dump, image retention, health 200) - this story does not repeat it: it restores from the verified export/snapshot, records measured RTO (time to healthy readback) and the stated RPO with the actual data-loss window, and checks the memory semantics - an invalidated fact is excluded from recall but kept for audit, and a bank or session switch bumps the generation fence so no pre-switch answer is served."
+verify = "A drill restores from the snapshot/export and records measured RTO plus the stated RPO and data-loss window; readback matches the pre-drill hashes; an invalidated fact is absent from recall but present in audit; after the switch no pre-switch cached answer is served."
+covers = ["R8", "R10"]
+after = [19, 36, 38]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 43
+type = "story"
+title = "Temporal-window QA checks: relative dates and bi-temporal anchoring"
+description = "Extends stories 12 and 37: QA checks that retrieval honours time, not only text - a relative date (last week, yesterday) resolves against the request query_timestamp, not the wall clock; a fact outside the requested temporal window is excluded; occurred_at (event time) and observed_at (ingestion time) are never swapped; boundary cases (DST change, year boundary) stay correct; and with out-of-order arrival (an older-dated message after a newer one) current retrieval still returns the newer valid fact while a historical read returns the older one. Each case is recorded PASS/FAIL in the acceptance receipt."
+verify = "A fixture set with relative dates, a DST boundary, a year boundary and an out-of-order arrival: window filtering returns only facts inside the window, relative dates resolve against query_timestamp, arrival order never decides which fact is current, and every case is recorded PASS/FAIL."
+covers = ["R2", "R10"]
+after = [37]
+hitl = false
+risk = "medium"

@@ -1,0 +1,83 @@
+# Stories for epic-ops-observability (build order). Tests go in every story.
+# Drafted 2026-12-24 by Sofia (bmad-agent-po) from epic-ops-observability.md
+# (Requirements R1-R4; Sources: queue-observability-readback, memory-cap-plan,
+# rollback-drill-plan). DRAFT - awaiting approval.
+# id is permanent, never reused. No status here: the plan carries status.
+# Table order = build order. `after` lists prerequisites only, not sequence.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Queue gauges in /metrics, read back from the deployed service"
+description = "Expose one gauge per queue (memory/consolidation/documents as available) on /metrics and read the values back from the deployed container, matching them to a timestamped snapshot of the real queue."
+verify = "curl /metrics on the deployed service shows the queue gauges; each value matches a same-minute snapshot from the queue API; the readback is recorded in the artifact (the 8/8 evidence refreshed, not reused)."
+covers = ["R1"]
+after = []
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Apply the memory cap with a documented rollback"
+description = "Apply the planned memory cap and worker reduction (memory-cap-plan) to the running services, capture the compose and container config before the change, and verify the cap in HostConfig after."
+verify = "docker inspect shows the configured memory limit (not 0); a baseline of oom_kill and usage is recorded before and after; the rollback command is written and tested once; the plan's numbers match what is applied."
+covers = ["R2"]
+after = []
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Compose backups captured for every touched service"
+description = "Take and store a timestamped backup of every compose file and env this project can change (Manager, API, Hermes), with a restore instruction and a sha256 manifest."
+verify = "Each backup restores byte-identical (sha256 before/after) in a scratch directory; the manifest lists every file; no secret value is printed in the artifact."
+covers = ["R3"]
+after = [2]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Rehearse the rollback to a recorded result"
+description = "Execute the rollback plan (5/5) on the pilot: from the current state back to the previous image/config and forward again, measuring the time to restore service and the data gap."
+verify = "The rehearsal runs end to end with a recorded RTO and RPO; the service is healthy after rollback and after re-deploy; every command used comes from the runbook (no ad-hoc commands)."
+covers = ["R3"]
+after = [3]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Runbook: exact deploy, rollback and incident-recovery commands"
+description = "Consolidate the runbook so each phase (deploy, rollback, incident recovery) is a copy-pasteable command block with its expected output, verified at least once against the real environment."
+verify = "Every command block in the runbook was executed at least once in a dry or pilot run with its output recorded; a reviewer following the runbook reproduces the same state without asking questions."
+covers = ["R4"]
+after = [4]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Alert thresholds from reconciled queue metrics"
+description = "Define the alert thresholds for queue depth, failed operations and readiness, using only the reconciled metrics from epic-durability-recovery entry 6 (one named metric per alert)."
+verify = "Each alert names one metric, its threshold and its source query; a simulated breach produces the alert; no alert combines two predicates."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Refactor sweep"
+description = "Cleanup only: deferred findings from this epic's plans and reviews."
+verify = "The epic's deferred findings are closed or refiled; the suite stays at its baseline."
+covers = []
+after = [1, 2, 3, 4, 5, 6]
+hitl = false
+risk = "low"

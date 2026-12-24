@@ -1,0 +1,60 @@
+# Stories for epic-e2e-acceptance (build order). DRAFT - awaiting approval.
+# Drafted 2026-12-24 by Sofia (bmad-agent-po) from epic-e2e-acceptance.md (R1-R3).
+# Note: production E2E core and isolation script already exist as evidence; this
+# breakdown captures the remaining gaps to a fully PROVEN R6.
+
+[[entry]]
+id = 1
+type = "story"
+title = "One E2E script produces a per-step receipt (ids, sha, verdict)"
+description = "A single runnable script executes health -> retain -> terminal operation -> readback -> recall and emits a JSON receipt with operation IDs, input SHAs and a PASS/FAIL/SKIP verdict per step. Reuses the existing harness where possible."
+verify = "Running the script on the QA stand produces a JSON receipt with all fields populated; a rerun is idempotent (no duplicate bank pollution) and the receipt is diffable."
+covers = ["R1", "R2"]
+after = []
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Isolation E2E (positive+negative, both directions) green in the suite"
+description = "Wire the existing isolation E2E script (hkm-isolation-e2e.ps1) into the suite so it runs as a named leg and records its verdict."
+verify = "The isolation leg passes both directions (A not in B, B not in A) and the negative case; its verdict is recorded in the same receipt."
+covers = ["R3"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Injected embeddings fault leg with recorded verdict"
+description = "Inject an embeddings outage on the production-equivalent stand and record readiness/liveness/queue behavior and recovery in the same receipt (ties to epic-durability-recovery evidence)."
+verify = "Receipt shows /ready 503 with embeddings reason, /live 200 during fault, and clean recovery after restore; no lost operation."
+covers = ["R1"]
+after = [1]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Injected provider fault leg with recorded verdict"
+description = "Inject an LLM provider fault and record that operations queue (not drop) and drain after restore, with verdict."
+verify = "Receipt shows no lost operation and drained queue after restore; counts reconcile by fact."
+covers = ["R1"]
+after = [1]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Refactor sweep"
+description = "Cleanup only."
+verify = "Deferred findings closed or refiled; suite at baseline."
+covers = []
+after = [1, 2, 3, 4]
+hitl = false
+risk = "low"
+

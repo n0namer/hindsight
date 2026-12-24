@@ -1,0 +1,116 @@
+# Stories for epic-durability-recovery (build order). Tests go in every story.
+# Drafted 2026-12-24 by Sofia (bmad-agent-po) from epic-durability-recovery.md
+# (Requirements R1-R5, Sources: fault-injection-dossier, embeddings-fault-injection,
+# consolidation-backlog-recon). DRAFT - awaiting approval.
+# id is permanent, never reused. No status here: the plan carries status.
+# Table order = build order. `after` lists prerequisites only, not sequence.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Deploy embeddings-aware readiness and prove its markers in production"
+description = "Build and deploy the API image carrying PR #6 behavior (embeddings-aware readiness, retry classification) and verify the marker set in the RUNNING production container, not in a pilot. Production /health currently reports database only, so no later check in this epic can be trusted until this lands."
+verify = "The production container's /health/ready reports an embeddings status and /health/live returns 200; the feature markers grep > 0 inside the deployed image; a redeploy keeps the pinned image (Coolify pin verified)."
+covers = ["R2"]
+after = []
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Embeddings outage injection on the deployed image: no lost operation"
+description = "Point embeddings at a dead endpoint on the deployed production (or an owner-approved clone), submit operations, and observe queue retention, readiness 503 with the embeddings reason, liveness 200, then restore and drain."
+verify = "During the fault /health/ready = 503 naming embeddings and /health/live = 200; every submitted operation ends completed or explicitly failed with a receipt after restore; the queue returns to empty with no manual replay; the fault config is reverted byte-identical (sha256 before/after)."
+covers = ["R1", "R2"]
+after = [1]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Warm recovery after a failed embeddings init"
+description = "Make a provider that failed its first init (TEI, Cohere, LiteLLM SDK, Gemini) recover without a process restart: single-flight re-init on the next request, guarded by a reachability ping, and no thundering herd."
+verify = "With the endpoint dead at startup and restored later, the first operation after restore succeeds without restarting the container; concurrent requests trigger exactly one re-init; the flag clears only after a successful ping."
+covers = ["R1"]
+after = [2]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Provider outage injection: durable queue retains and drains"
+description = "Disable the LLM provider (or pin an unaffordable price ceiling) and confirm retain/reflect operations wait in the durable queue with bounded retry and backoff, then drain after the provider returns - the I1/I2 fault shapes from the dossier."
+verify = "During the fault no operation is marked completed and none is dropped (pending count conserved); after restore every operation completes with its receipt; retry attempts stay within the configured bound; no 200 is recorded for an incomplete operation."
+covers = ["R1"]
+after = [1]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Recovery report counts by fact (retry_completed), never by HTTP 200"
+description = "The recovery report derives each count from verified terminal operation states; an operation that answered 200 but never completed is not counted; the report carries the operation ids it counted."
+verify = "A fabricated 200-with-incomplete operation is absent from the report; retry_completed equals the number of operations whose terminal state is verified; each count lists its ids."
+covers = ["R3"]
+after = [4]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Reconcile queue metric predicates: one named metric per gate"
+description = "pending_operations, pending_consolidation and eligible source memories are different predicates (metric conflict #1065 in the recon). Define each in one place with its query, cache age and scope, and make every gate name the single metric it reads."
+verify = "A document lists each metric with its exact predicate and snapshot scope; no gate combines two of them; a check run against a timestamped snapshot reproduces the recorded numbers."
+covers = ["R4"]
+after = []
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Reflect deadline end-to-end with a healthy provider"
+description = "The M1 reflect-deadline fix (330 s default) was never proven end to end because the C2 probe hit a provider 503. Re-probe a real reflect against a healthy provider and record the latency against the deadline."
+verify = "A reflect that previously aborted at ~62 s completes within the configured deadline; the journal shows no client-side abort while the API is still processing; the measured latency is recorded."
+covers = ["R1"]
+after = [4]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Disposition the 37 permanently failed consolidation memories (owner approval)"
+description = "Under explicit owner approval, retry or delete the 37 failed consolidation memories one by one with a recorded reason, never cancelling active consolidation that is processing. Parked until the owner approves."
+verify = "Each of the 37 has a recorded disposition (retried to success, or deleted with the owner's approval and a backup pointer); the failed count is 0 or each remainder is explained; the three active consolidation operations are untouched."
+covers = ["R5"]
+after = [5]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Refactor sweep"
+description = "Cleanup only: deferred findings from this epic's plans and reviews."
+verify = "The epic's deferred findings are closed or refiled; the full suite stays at its baseline."
+covers = []
+after = [1, 2, 3, 4, 5, 6, 7, 8]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Closing fault-injection E2E suite"
+description = "One recorded suite running the provider and embeddings faults together against the deployed image, asserting no lost operation, readiness/liveness separation and truthful recovery counts."
+verify = "The suite runs green against the deployed image with recorded ids and receipts; the report states PROVEN per scenario and keeps any UNKNOWN with its reason."
+covers = ["R1", "R2", "R3"]
+after = [9]
+hitl = false
+risk = "high"

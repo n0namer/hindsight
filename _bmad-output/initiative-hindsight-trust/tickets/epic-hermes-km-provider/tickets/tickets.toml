@@ -1,0 +1,133 @@
+# Stories for epic-hermes-km-provider (build order). Tests go in every story.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Provider skeleton and KM MCP client"
+description = "Registers a third-party Hermes memory provider named km (memory.provider=km), loads its config (KM endpoint + token from env), opens the KM MCP session and performs one knowledge_search; logs a redacted receipt. Proves the plugin is discoverable and the MCP client works from inside Hermes."
+verify = "In a Hermes session with memory.provider=km, one knowledge_search returns bank facts and the log shows the provider name and no token."
+covers = ["R1"]
+after = []
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Read-only tool surface for subagents"
+description = "Declares read_only_tool_names = [knowledge_search] and verifies by a real delegated call that a child can search but cannot ingest/reflect; records the actual tool list of the child."
+verify = "A delegate_task child receives only knowledge_search; calling knowledge_ingest from the child is refused as unknown tool."
+covers = ["R4"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Auto-recall through KM with bounded fallback"
+description = "auto_recall resolves project scope from trusted context and calls knowledge_search; on empty/error it performs one bounded Hindsight fallback tagged km-fallback, never blocking the turn longer than the configured timeout."
+verify = "Turn trace shows KM search first; with KM stopped the same turn completes with a km-fallback recall and the latency stays under the bound."
+covers = ["R3"]
+after = [1, "epic-identity-binding"]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Auto-retain through KM with terminal receipt"
+description = "auto_retain sends the turn to knowledge_ingest with a stable source id and project tag, accepts only a terminal receipt plus readback, and never calls native Hindsight retain in parallel (the native path is disabled or suppressed inside the plugin)."
+verify = "One turn produces exactly one KM operation with terminal status and a readback hit; Hindsight operations count does not increase for that turn."
+covers = ["R2"]
+after = [1]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Built-in memory stays rules-only"
+description = "Keeps MEMORY.md/USER.md for rules by intercepting built-in memory writes (mirror off or redirect) so facts go to KM, and records a before/after diff of the files across a session."
+verify = "After a session with several durable facts, MEMORY.md gained no new facts while KM received them."
+covers = ["R5"]
+after = [4]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Manager write boundary for Hermes"
+description = "Removes the read-only boundary for Hermes in the Manager (ingest + preview allowed under the same policy gates as ChatGPT), with unit tests, a compose backup and an independent verifier."
+verify = "Hermes MCP tools/list includes knowledge_ingest and knowledge_preview; a guest key still cannot ingest a foreign bank (negative test)."
+covers = ["R7"]
+after = ["epic-identity-binding"]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Durable write queue and fallback when KM is down"
+description = "When KM is unreachable, the turn's write is persisted to a durable local queue (or a bounded tagged Hindsight fallback) with the source id, and reconciled on the next successful KM call; no blind retry of an unknown write."
+verify = "With KM stopped a turn is stored and marked; after KM returns the queued write reaches a terminal KM operation with matching source id and no duplicate."
+covers = ["R6"]
+after = [4]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Reflect and agent tool surface"
+description = "Maps the agent-facing tools: knowledge_reflect for explicit synthesis and knowledge_search for lookups; keeps the existing hindsight_* tools available only as read-only fallback."
+verify = "Tools list exposes KM search/reflect; one reflect returns a cited answer; no write tool is exposed to the model beyond the provider's own retain."
+covers = ["R1", "R4"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 9
+type = "story"
+title = "End-to-end acceptance with negative control"
+description = "Runs the full E2E: one Hermes turn -> KM ingest -> terminal operation -> readback -> recall via KM search, plus a negative control that native retain did not fire and a project-isolation check (a foreign project fact is not returned)."
+verify = "E2E report shows the KM operation id, readback hit, zero native retains, and no foreign-project fact; the independent verifier passes it."
+covers = ["R8"]
+after = [3, 4, 5, 6, 7]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Rollback drill and runbook"
+description = "Documents and rehearses the rollback (restore prior memory.provider and Manager image in one command), with health readback and a runbook section."
+verify = "A drill run restores the native provider, health 200, and records the exact commands and output."
+covers = ["R9"]
+after = [9]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Secrets and access hygiene"
+description = "Ensures KM token and tenant keys are read from env/private files only, never logged, and files are ACL-restricted; adds a test that greps outputs for secret-shaped strings."
+verify = "Secret scan over provider logs and artifacts finds zero real secrets; ACL check shows owner-only on key files."
+covers = ["R10"]
+after = [1]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 12
+type = "story"
+title = "Refactor sweep"
+description = "Cleanup only: dedupe provider helpers, remove dead config, align naming with the repo conventions. Scope set at start from plans and review findings."
+verify = "Build and full suite green with the same pre-existing failures only; no behavior change in E2E."
+covers = []
+after = [2, 5, 7, 8, 9, 10, 11]
+hitl = false
+risk = "low"

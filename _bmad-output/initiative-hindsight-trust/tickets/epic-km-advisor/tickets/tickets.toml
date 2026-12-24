@@ -1,0 +1,68 @@
+# Stories for epic-km-advisor (build order). DRAFT - awaiting approval.
+# Drafted 2026-12-24 by Sofia (bmad-agent-po) from epic-km-advisor.md (R1-R7).
+
+[[entry]]
+id = 1
+type = "story"
+title = "Advisor contract + unknown-project fail-closed (tracer)"
+description = "Define the advisor response contract (message/question/warning/checklist, with evidence fields) and implement the first fail-closed behavior: a caller with no project is asked which project it works on and receives no global advice."
+verify = "A request with no project yields a question (not an answer) and no global search; the response carries the evidence fields (requested, returned, why); no write occurs."
+covers = ["R1", "R2", "R3", "R5"]
+after = []
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Inventory/onboarding survey and setup checklist"
+description = "When caller context is missing (project/key/bank), run the short survey (project slug, owner/guests, banks read beyond own, personal bank?) and return an inventory-checked setup checklist with exact key/config steps."
+verify = "An unconfigured caller gets the survey then a checklist; a configured caller gets the checklist verified against inventory; no config/key is written."
+covers = ["R1", "R2", "R4"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Fail-closed aspect behaviors (inventory miss, untagged, wrong bank, not_found)"
+description = "Implement the table-driven fail-closed behaviors: inventory miss, project question without project, empty reflect tags, preview with tags but no project, untagged legacy flagged (not quoted as project fact), repeated source, not_found/long-pending operation, archive on wrong bank/parser."
+verify = "Each named case returns ask/warn/refuse as specified with evidence; none proceeds silently; untagged legacy is flagged, never quoted as project fact."
+covers = ["R1", "R3", "R5", "R7"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Cite KM best-practice document by id (no model memory)"
+description = "Warnings and advice cite the hermes-knowledge best-practice document \"KM-architecture-and-usage\" by document id; the advisor never invents policy from model memory."
+verify = "Each warning includes the cited document id; removing the document makes the advisor state the citation is unavailable rather than guessing."
+covers = ["R6", "R5"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Read-only guarantee and regression tests"
+description = "Prove the advisor performs no writes/ingest/config/key/permission changes across all aspects; add regression tests for the fail-closed table."
+verify = "A run over all aspects produces zero write/ingest calls (asserted by mock); the fail-closed cases from the table each have a passing test."
+covers = ["R4", "R7"]
+after = [2, 3, 4]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Refactor sweep"
+description = "Cleanup only."
+verify = "Deferred findings closed or refiled; suite at baseline."
+covers = []
+after = [1, 2, 3, 4, 5]
+hitl = false
+risk = "low"

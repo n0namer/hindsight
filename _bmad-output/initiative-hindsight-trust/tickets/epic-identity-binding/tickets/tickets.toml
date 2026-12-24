@@ -1,0 +1,74 @@
+# Stories for epic-identity-binding (build order). Tests go in every story.
+# Drafted 2026-12-24 by Sofia (bmad-agent-po) from epic-identity-binding.md
+# (Requirements R1-R3; Sources: c1-production-migration.md, key-issuance-plan.md,
+# caller-inventory.md, c1-pilot-failclosed.md; ADR-0009). DRAFT - awaiting approval.
+# id is permanent, never reused. No status here: the plan carries status.
+# Table order = build order. `after` lists prerequisites only, not sequence.
+# NOTE: epic is OWNER-PARKED (solo mode, 2026-12-19). Stories 1-4 are preparatory
+# (no production change); story 5 is the owner-approved enforce window.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Reproducible pilot fail-closed harness and recorded artifact"
+description = "Package the pilot C1 proof as a rerunnable harness (no secrets printed): two static caller keys mapped to distinct banks, negative matrix (no-key 401, bogus 401, foreign-bank 404/403), and a recorded JSON receipt. Pilot C1 PASS 6/6 already exists as evidence; this story makes it reproducible on demand."
+verify = "The harness runs against a scratch/pilot Hindsight and produces a receipt showing 6/6 PASS with the same matrix; no key value appears in logs or the artifact; rerun yields the same verdict."
+covers = ["R1", "R2"]
+after = []
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Caller inventory and key-issuance record (labels only)"
+description = "Freeze the caller inventory (who calls Manager/API, which env name, read/write scope) and the key-issuance record as labels + env-var homes only. No secret values. Identifies which callers ride the legacy shared key and the cutover order."
+verify = "Inventory lists every caller with auth source name, scope and risk-if-rejected; key registry lists label/scope/env home/issue order; a grep confirms no secret-shaped value is stored in the artifacts."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Audit-mode guard package and readback (no enforce)"
+description = "Build the guard/allowlist package for the personal contour (banks hermes, hermes-knowledge) in audit mode, with a readback that attributes every request to a key id or to 'unknown'. No production flip; runs on scratch/pilot only."
+verify = "In audit mode a real request is attributed (key id recorded) and an unknown key is logged but not denied; the allowlist contains only hermes and hermes-knowledge; the package builds and its unit tests pass."
+covers = ["R1", "R2", "R3"]
+after = [1, 2]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Staged migration + rollback runbook (owner window ready)"
+description = "Write the exact staged sequence (backup hash -> audit -> per-caller identity -> allowlist -> enforce) with a verified rollback command per stage and the owner-approval gate recorded. Prepare-only; no production change."
+verify = "Runbook lists each stage with its command, expected readback and rollback; a dry-run on scratch executes the rollback for each stage back to healthy; the document names the owner-approval gate before enforce."
+covers = ["R3"]
+after = [3]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Production enforce migration in the owner-approved window"
+description = "Execute the staged migration in one owner-approved maintenance window: audit readback clean, then enforce allowlist (hermes, hermes-knowledge), then verify negative 401/403/404 on production. OWNER-GATED - do not start without explicit owner approval and window."
+verify = "Live readback attributes every request; after enforce no-key 401, bogus 401, foreign-bank denied; known callers succeed; rollback rehearsed and available; receipt records the window and the owner approval."
+covers = ["R1", "R2", "R3"]
+after = [4]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Refactor sweep"
+description = "Cleanup only: deferred findings from this epic's plans and reviews."
+verify = "Deferred findings closed or refiled; suite at baseline."
+covers = []
+after = [1, 2, 3, 4, 5]
+hitl = false
+risk = "low"

@@ -1,0 +1,46 @@
+# Stories for epic-p0-closure (build order). DRAFT - awaiting approval.
+# Drafted 2026-12-24 by Sofia (bmad-agent-po) from epic-p0-closure.md (R1-R2).
+
+[[entry]]
+id = 1
+type = "story"
+title = "Build the P0/P1 checklist from Kanban with evidence links"
+description = "Enumerate every P0/P1 card on the hindsight board and map each to: closed with independent acceptance (link verify artifact) OR open with an explicit owner gate, reason and unblock condition. No self-report."
+verify = "The checklist lists every P0/P1 card with its disposition and a link (verify artifact path or owner-gate record); no row is 'open' without a reason."
+covers = ["R1", "R2"]
+after = []
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Independent acceptance pass over remaining closable cards"
+description = "For each card that claims closure but lacks an independent verify link, run or attach the independent verification; do not mark closed on self-report."
+verify = "Every card marked closed in the checklist has an independent verify artifact or an explicitly recorded acceptance; none rely on worker self-report."
+covers = ["R1"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Owner-gate register for the unclosable remainder"
+description = "For cards that cannot be closed (identity, QA token, guest access), record owner, reason, unblock condition and the exact scope blocked - no vague parking."
+verify = "Each remaining open card names owner, reason, unblock condition and blocked scope; the register matches the Kanban card bodies."
+covers = ["R1", "R2"]
+after = [1]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Refactor sweep"
+description = "Cleanup only."
+verify = "Checklist and register committed with links; no orphan rows."
+covers = []
+after = [1, 2, 3]
+hitl = false
+risk = "low"

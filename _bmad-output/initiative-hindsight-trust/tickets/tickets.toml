@@ -1,0 +1,70 @@
+﻿# Initiative: Hindsight production trust. Table order = build order.
+# Generated 2026-12-18 by Sofia (bmad-agent-po) from run 20261217-135145-f28f evidence.
+
+[[epic]]
+id = 1
+slug = "epic-manager-scope"
+title = "Manager strict scope"
+description = "Knowledge Manager in production returns only facts of the requested project: reflect, search (project-scoped and domain-only), assist and curation all use strict matching, empty tags can never silently widen the result, and the Coolify compose pin survives redeploys."
+covers = ["R1", "R3", "R4"]
+
+[[epic]]
+id = 2
+slug = "epic-identity-binding"
+title = "Caller identity binding"
+description = "An unknown or missing caller key is rejected (401/403) instead of falling through to the static hermes bank, and each known key sees only the banks allowed to it; the production migration is executed in one owner-approved window with rollback."
+covers = ["R2"]
+
+[[epic]]
+id = 3
+slug = "epic-durability-recovery"
+title = "Durable operations and truthful recovery"
+description = "No operation is lost on a provider or embeddings outage; readiness degrades while liveness stays up; recovery reports count completed operations by fact, not by HTTP 200; the 37 stuck consolidation memories are dispositioned under owner approval."
+covers = ["R5"]
+
+[[epic]]
+id = 4
+slug = "epic-e2e-acceptance"
+title = "End-to-end acceptance with fault injection"
+description = "One documented E2E scenario (health -> retain -> terminal operation -> readback -> recall, plus injected embeddings and provider faults) runs against the production-equivalent QA stand and records IDs, SHAs and verdicts; the isolation E2E script is part of it."
+covers = ["R6"]
+after = [{ epic = 1, needs = "strict Manager" }, { epic = 2, needs = "bound caller identity" }]
+
+[[epic]]
+id = 5
+slug = "epic-ops-observability"
+title = "Operations, observability and backup"
+description = "Queues are visible in /metrics, memory usage is capped with a documented rollback, backups and rollback are rehearsed, and the runbook holds the exact commands for deploy, rollback and incident recovery."
+covers = ["R7"]
+
+[[epic]]
+id = 6
+slug = "epic-p0-closure"
+title = "P0/P1 closure"
+description = "Every P0/P1 card is either closed by independent acceptance or carries an explicit owner gate with its reason; the P0 DoD checklist shows no open row without evidence."
+covers = ["R8"]
+after = [{ epic = 1, needs = "strict Manager accepted" }, { epic = 2, needs = "identity binding accepted" }, { epic = 3, needs = "durability accepted" }, { epic = 4, needs = "E2E accepted" }, { epic = 5, needs = "ops accepted" }]
+
+[[epic]]
+id = 7
+slug = "epic-km-advisor"
+title = "KM as Advisor"
+description = "Knowledge Manager guides a connecting agent instead of answering blindly: when the caller has no project, key or bank it asks which project the agent works on, runs a short onboarding survey, cites stored best practices, and gives exact key and config steps; it never writes and never advises global by default. Serves parent R2 (identity), R4 (routing) and R3 (no silent fallback)."
+covers = ["R2", "R3", "R4"]
+after = [{ epic = 2, needs = "caller identity binding" }]
+
+[[epic]]
+id = 8
+slug = "epic-hermes-km-provider"
+title = "Hermes KM memory provider"
+description = "Hermes runs on ONE memory provider that writes every turn through the Knowledge Manager (curation, dedupe, project routing, readback) and recalls through it, with Hindsight fallback when KM is unavailable: a thin MemoryProvider plugin `km` over the KM MCP, deterministic auto-recall/auto-retain hooks, read-only tools for subagents, and no duplicate native retain. Serves parent R2 (identity), R4 (routing) and R7 (ops)."
+covers = ["R2", "R4", "R7"]
+after = [{ epic = 2, needs = "caller identity binding" }]
+
+[[epic]]
+id = 9
+slug = "epic-km-orchestrator"
+title = "KM orchestrator (bank routing, registry, autopilot)"
+description = "The Knowledge Manager decides bank and project tag for every write and read from caller identity and a server-owned registry: owner projects stay tags in `hermes`, only a trust-domain boundary (guest domain, shared library) gets a physical bank, requested banks are ignored, owners fan out with per-fact provenance while guests stay single-bank, autopilot acts within policy with audited overrides, and lifecycle and failure paths fail closed or hold for review. Serves parent R1 (isolation), R2 (identity), R3 (no silent fallback), R4 (routing) and R7 (ops)."
+covers = ["R1", "R2", "R3", "R4", "R7"]
+after = []  # identity parked by owner 2026-12-19 (solo mode); registry work proceeds without tenant enforcement

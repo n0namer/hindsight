@@ -1,0 +1,119 @@
+# epic-manager-scope breakdown - planned entries, table order = build order.
+# Drafted 2026-12-18 by Sofia (bmad-agent-po) from the epic and run 20261217-135145-f28f artifacts.
+# id is permanent, never reused. No status here: the plan carries status.
+# next_id = 10
+
+[[entry]]
+id = 1
+type = "story"
+title = "QA bank fixture and strict reflect proof"
+description = "Confirms the isolated QA bank km-qa-20261208-02-memory on the pilot QA transport and its token, seeds two project sentinels plus one untagged legacy-style sentinel through the script's QA-only writes, runs reflect with tags_match all_strict in both project directions against the same tag-matching engine the Manager uses, and saves the returned IDs with a SHA256 of each response."
+verify = "In isolation-e2e-report.json the reflect step returns the stargrad sentinel for the stargrad direction and no neouniver or untagged sentinel in either direction; a rerun is idempotent and the baseline is restored after cleanup."
+covers = ["R1"]
+after = []
+hitl = true
+risk = "high"
+refine = true
+unknown = "Owner creates km-qa-20261208-02-memory on the pilot QA transport and supplies QA_HINDSIGHT_TOKEN?"
+references = [".opencode/teamwork/20261217-135145-f28f/artifacts/qa-bank-owner-request.md", ".opencode/teamwork/20261217-135145-f28f/artifacts/isolation-e2e/README.md"]
+
+[[entry]]
+id = 2
+type = "story"
+title = "Search, domain-only and untagged-policy proof"
+description = "Runs the recall matrix on the QA bank: project-scoped all_strict for exact, semantic, temporal, multi-hop and no-answer queries, the all-vs-all_strict control, domain-only all vs all_strict, the empty-tags control, and the explicit owner/operator unfiltered read; asserts own-only under strict and records the untagged-policy evidence for ADR-0009 section 6."
+verify = "Every project-scoped all_strict recall returns the own sentinel with 0 foreign, untagged or other-bank IDs; the untagged sentinel appears only in the all-mode and unfiltered controls; any deviation from the documented controls stops the run."
+covers = ["R2"]
+after = [1]
+hitl = false
+risk = "high"
+references = [".opencode/teamwork/20261217-135145-f28f/artifacts/isolation-e2e-plan.md"]
+
+[[entry]]
+id = 3
+type = "story"
+title = "Omission guard on every strict path (client and server)"
+description = "Sets up the Manager source copy and the docker node test harness, then makes knowledge_search refuse empty or absent tags when the scope is strict (server-side assertStrictTags honored with a toolError, as reflect already does) while the client guard keeps throwing before any HTTP call for recall, reflect and searchKnowledge; tests prove zero Hindsight calls on refusal."
+verify = "tsc exits 0 and the new tests pass in the docker node harness: an empty-tag strict knowledge_search returns a toolError without calling Hindsight, an empty-tag strict reflect is refused, and the client throws for recall, reflect and searchKnowledge before any request."
+covers = ["R3"]
+after = []
+hitl = false
+risk = "medium"
+references = [".opencode/teamwork/20261217-135145-f28f/artifacts/m4-search-strict-overlay.md", ".opencode/teamwork/20261217-135145-f28f/artifacts/m3-omission-guard.md"]
+
+[[entry]]
+id = 4
+type = "story"
+title = "Assist strict scope"
+description = "Changes knowledge_assist from tagsMatch all to all_strict while passing project and domain through to both of its retrieval calls, adds the empty-tag refusal, and covers both with tests."
+verify = "The assist tests pass: a project-scoped assist sends all_strict with project and domain tags on both calls, and an assist with empty tags under strict intent is refused before any Hindsight call."
+covers = ["R4"]
+after = [3]
+hitl = false
+risk = "medium"
+references = [".opencode/teamwork/20261217-135145-f28f/artifacts/m2-manager-strict-paths.md"]
+
+[[entry]]
+id = 5
+type = "story"
+title = "Curation strict scope and project-less marker"
+description = "Applies the accepted merged curation variant: evidence recall and searchKnowledge use all_strict with project:<slug> plus domain when known, a project-less plan and write is marked project:unscoped instead of silently global, the includeShared path still recognizes existing project:global facts, and the memory policy documents the marker."
+verify = "The curation tests pass: project+domain evidence calls carry both tags with all_strict, a project-less plan writes project:unscoped and never project:global, and a project:global fact is still visible to an includeShared read."
+covers = ["R5"]
+after = [3]
+hitl = false
+risk = "medium"
+refine = true
+unknown = "Keep project:unscoped for project-less writes, or project:global plus scope:global as shared-scope-marker.md proposes, given main.ts treats project:global as shared?"
+references = [".opencode/teamwork/20261217-135145-f28f/artifacts/curation-merged.md", ".opencode/teamwork/20261217-135145-f28f/artifacts/shared-scope-marker.md"]
+
+[[entry]]
+id = 6
+type = "story"
+title = "No-silent-fallback adversarial sweep"
+description = "Adversarially drives every client path - search, reflect, assist and curation - with empty, whitespace and absent tags under strict intent, proves each one either refuses or takes an explicitly documented deliberate-unfiltered path, and writes the untagged/global policy (strict hides untagged; the unfiltered read is an owner/operator privilege) into the memory policy."
+verify = "The adversarial test run passes: no path returns unfiltered results without either a refusal or a recorded deliberate-unfiltered marker, and the policy section lists each path's behavior."
+covers = ["R2", "R3"]
+after = [4, 5]
+hitl = false
+risk = "medium"
+references = [".opencode/teamwork/20261217-135145-f28f/artifacts/k10-e2e-acceptance-matrix.md"]
+
+[[entry]]
+id = 7
+type = "story"
+title = "Merge, build and deploy the strict Manager image"
+description = "Assembles the accepted source (guards, assist, curation) in one candidate, runs tsc and the full test suite in the docker node harness, builds the overlay, backs up compose and the database, retags the compose image ref, recreates the Manager and reads back health, dist markers, hkm inventory/search and the reflect refusal; rollback stays armed until the readback passes."
+verify = "After the recreate the container is healthy, every deployed tagsMatch site is all_strict, assertStrictTags is present on all guarded handlers, hkm inventory exits 0, and the previous image id and compose backup are recorded for rollback."
+covers = ["R1", "R2", "R3", "R4", "R5"]
+after = [6]
+hitl = true
+risk = "high"
+refine = true
+unknown = "Who executes the production Manager recreate, and in which maintenance window?"
+references = [".opencode/teamwork/20261217-135145-f28f/artifacts/m5-combined-deploy-script.md"]
+
+[[entry]]
+id = 8
+type = "story"
+title = "Coolify pin survives a redeploy"
+description = "Captures the current service raw and running image id, triggers one Coolify Redeploy of the hindsight service, and re-reads the DB docker_compose_raw, the compose image line, the running image id and the Manager env (reflect timeout, curator tokens and headers) to prove the strict image and env survive; restores the backup if any value drifted."
+verify = "After one Coolify redeploy, the raw compose still names the same Manager image, the running container's image id equals that tag's id, the reflect-timeout and curator env values are unchanged, and hkm inventory exits 0."
+covers = ["R6"]
+after = [7]
+hitl = true
+risk = "medium"
+refine = true
+unknown = "Who approves the Coolify redeploy that proves the pin survives?"
+references = [".opencode/teamwork/20261217-135145-f28f/artifacts/coolify-overwrite-risk.md", ".opencode/teamwork/20261217-135145-f28f/artifacts/coolify-raw-diff.md"]
+
+[[entry]]
+id = 9
+type = "story"
+title = "Refactor sweep"
+description = "Cleanup only: removes or wires the dead scopeForSearch and shared-publication tagGroups options, folds the repeated conditional strict spreads into one helper, and clears any findings the entries above deferred; no behavior change and the full suite stays green."
+verify = "tsc exits 0 and the full test suite passes with the same behavior assertions as before the sweep; every deferred finding is either fixed or filed as a new story."
+covers = []
+after = [1, 2, 3, 4, 5, 6, 7, 8]
+hitl = false
+risk = "low"
