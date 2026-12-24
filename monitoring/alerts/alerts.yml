@@ -1,0 +1,114 @@
+# Hindsight queue alert thresholds.
+#
+# Rendered from hindsight-api-slim/hindsight_api/alert_thresholds.py — the single
+# source of truth for names, expressions and durations. tests/test_alert_thresholds.py
+# asserts this file stays in lockstep with those definitions.
+#
+# Prerequisites:
+# - The queue gauges (hindsight_async_operations, hindsight_consolidation_backlog,
+#   hindsight_consolidation_failed) are only exported when
+#   HINDSIGHT_API_METRICS_BACKLOG_ENABLED=true (default false); they read a cache
+#   refreshed every 30s (BACKLOG_METRICS_REFRESH_SECONDS).
+# - Readiness is probe-based (blackbox-style probe_success{job="hindsight-readiness"}
+#   against /health/ready): the health endpoints are excluded from HTTP
+#   instrumentation (excluded_urls = health,metrics), so no request metric exists
+#   for them.
+#
+# This file is the operator-facing definition only: no Prometheus/alertmanager
+# installation or wiring is part of it.
+#
+# Metric-distinctness (recon #1065): pending operation rows, pending consolidation
+# (hindsight_consolidation_backlog) and eligible source memories are distinct
+# predicates. Each rule below references exactly ONE metric family and never
+# combines two. Alerts for pending_consolidation / eligible source memories
+# belong to the durability epic, not here.
+groups:
+  - name: hindsight.queue
+    rules:
+      - alert: HindsightQueueDepthHigh
+        expr: sum(hindsight_async_operations{status="pending"}) >= 500
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Hindsight worker queue backlog is high (pending >= 500 for 30m)"
+          metric: hindsight_async_operations
+          predicate: >-
+            Sum of pending operation rows (async_operations.status='pending') across
+            operation_type/tenant series — the worker queue backlog. NOT pending_consolidation
+            (unconsolidated source memories, hindsight_consolidation_backlog) and NOT eligible
+            source memories: those are distinct predicates (#1065) owned by the durability epic.
+          threshold_rationale: >-
+            pending<500 is the recorded healthy bound of the memory-health card gate
+            (consolidation-backlog recon); the 30m window rides out the 30s gauge-refresh
+            cadence and the snapshot drift the recon documents (queue moves between snapshots).
+          source_query: >-
+            PromQL: sum(hindsight_async_operations{status="pending"}). Produced by the
+            backlog-metrics refresh: SELECT operation_type, status, COUNT(*) FROM
+            "<schema>".async_operations WHERE status IN ('pending', 'processing', 'failed')
+            GROUP BY operation_type, status (per provisioned schema), cached and re-read
+            every 30s.
+          scope: >-
+            All tenants/schemas, all operation types (retain, consolidation, ...); per-bank
+            labels stay off by default, so the sum is deployment-wide.
+          cache_age: >-
+            Gauge cache refreshed every 30s (BACKLOG_METRICS_REFRESH_SECONDS); a scrape can be
+            that stale.
+
+      - alert: HindsightFailedOperations
+        expr: sum(hindsight_async_operations{status="failed"}) > 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Hindsight has stranded failed operations (failed > 0 for 10m)"
+          metric: hindsight_async_operations
+          predicate: >-
+            Count of failed operation rows (async_operations.status='failed') — stranded work
+            the #1065/C1-vs-C2 distinction calls C2. NOT failed consolidation memory rows
+            (memory_units.consolidation_failed_at, hindsight_consolidation_failed): a
+            permanently failed memory is a different unit with a different recovery path.
+          threshold_rationale: >-
+            failed=0 is the recorded healthy bound of the memory-health card gate
+            (consolidation-backlog recon); the 10m window filters one-off retries while Dec-11
+            failed rows persisted for days (queue-live-classified), so sustained non-zero is
+            always meaningful.
+          source_query: >-
+            PromQL: sum(hindsight_async_operations{status="failed"}). Produced by the
+            backlog-metrics refresh: SELECT operation_type, status, COUNT(*) FROM
+            "<schema>".async_operations WHERE status IN ('pending', 'processing', 'failed')
+            GROUP BY operation_type, status (per provisioned schema), cached and re-read
+            every 30s.
+          scope: >-
+            All tenants/schemas, all operation types; failed rows persist and never
+            self-clear, so any sustained non-zero count is actionable.
+          cache_age: >-
+            Gauge cache refreshed every 30s (BACKLOG_METRICS_REFRESH_SECONDS); a scrape can be
+            that stale.
+
+      - alert: HindsightReadinessFiring
+        expr: min(probe_success{job="hindsight-readiness"}) < 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Hindsight readiness probe failing (any probe < 1 for 5m)"
+          metric: probe_success
+          predicate: >-
+            Min probe_success across readiness probes hitting /health/ready — 1 when the API
+            returns 200 (database reachable), 0 on 503. Probe-based because the health endpoints
+            are excluded from HTTP instrumentation (excluded_urls = health,metrics), so no
+            request-duration metric exists for them.
+          threshold_rationale: >-
+            R2 readiness semantics: /health/ready returns 200 only when the database is
+            reachable, and a 503 must gate traffic; 5m distinguishes a sustained outage from a
+            single missed probe cycle.
+          source_query: >-
+            PromQL: min(probe_success{job="hindsight-readiness"}). Produced by an HTTP probe
+            of GET /health/ready: 200 -> probe_success 1, any other status (503 not ready) -> 0.
+          scope: >-
+            Every readiness probe instance for the hindsight API; min means any failing probe
+            keeps the breach true.
+          cache_age: >-
+            No server-side cache: a probe result is one scrape/probe interval old (30s assumed;
+            must match the deployment's probe interval).
