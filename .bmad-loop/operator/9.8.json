@@ -1,0 +1,17 @@
+{
+  "actions": [
+    "On vps190, with docker access to hindsight-project-stargrad-knowledge-manager-1 and the owner-gated QA token, extend or reuse artifacts/qa-bank-runner/run-qa-e2e.sh to drive one routed owner write through the deployed KM and assert the terminal receipt names the derived bank and project tag.",
+    "Issue one explicit owner override on that single request (e.g. an owner-directive field or header on the request) and assert it is recorded in the KM audit trail WITH its request scope (request id, not a global flag) and that the NEXT request without an override takes the autopilot path unchanged \u2014 the override must not change later requests.",
+    "Attempt an autopilot write naming an unregistered bank (or a project slug with no bank) and assert the KM refuses it pending owner approval (receipt/refusal returned, no bank created, bank list unchanged).",
+    "Attempt an autopilot bank DELETE on the QA bank and assert it is refused pending owner approval (no delete happens without an explicit owner-gated approval and a verified backup).",
+    "Assert every autopilot action returns a receipt; navigate the KM audit log and confirm each autopilot action and each owner override has an entry, and that the D8 receipt fields (who, what action+bank, why autopilot-or-override, when, result/status, source request id) are present on every receipt.",
+    "Save the run report (e.g. /var/tmp/km-qa-e2e/report-*.json) with a step per assertion and return it to the orchestrator as the acceptance evidence."
+  ],
+  "followup_review_recommended": false,
+  "parked_at": "2026-12-26",
+  "ref": "9.8",
+  "run_id": "20261225-212703-20eb",
+  "source": "tickets",
+  "spec_file": "_bmad-output/initiative-hindsight-trust/tickets/epic-km-orchestrator/tickets/story-autopilot-override-with-audit-receipt-plan.md",
+  "story_key": "9.8"
+}
