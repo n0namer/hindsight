@@ -1,0 +1,17 @@
+{
+  "actions": [
+    "On vps190, with docker access to hindsight-project-stargrad-knowledge-manager-1 and the owner-gated QA token, extend or reuse artifacts/qa-bank-runner/run-qa-e2e.sh to register a fresh km-qa-* bank via an owner-confirmed registry entry, leave it with zero documents, and assert it appears flagged in the KM inventory as empty for owner review and STILL EXISTS after an observation window (never auto-deleted); record the exact inventory field/flag the deployed KM reports.",
+    "Seed the QA bank with at least one sentinel fact, then archive it through the KM registry/administration surface and assert a new write is refused with a receipt that names the registry state (inactive/read-only); assert owner reads still return the seeded data (data retained); assert the Hindsight bank list still reports the bank active (archive changes the KM registry record only and never calls a Hindsight archive switch, since Hindsight banks have no archived state).",
+    "Attempt a bank DELETE with no verified backup/export and assert it is refused - no delete happens, the Hindsight bank and its data stay intact, and the registry entry (active or archived) is unchanged (a delete without a verified backup is refused).",
+    "Produce the verified export a delete requires (manifest with document/fact counts and per-item SHA-256), obtain the explicit owner approval, then run the approved delete and assert it leaves a registry tombstone (the deleted bank is recorded, not silently gone) and the Hindsight bank is physically gone; restore the export into a scratch bank and assert the document count and per-item digests match (the export is verified, per stories 15 and 38).",
+    "End a guest trust domain (per story 6/7 semantics) and assert the guest-* bank archives automatically - the registry records it inactive/read-only and a subsequent write is refused; the guest data is retained and never deleted.",
+    "Save a run report (e.g. /var/tmp/km-qa-e2e/lifecycle/report-*.json) with one step per assertion (empty flag + still exists, archive refusal + data retained, delete-without-backup refusal, approved delete tombstone + verified export restore, guest-bank archive on trust-domain end) and return it to the orchestrator as the acceptance evidence."
+  ],
+  "followup_review_recommended": false,
+  "parked_at": "2026-12-26",
+  "ref": "9.9",
+  "run_id": "20261226-090122-85d3",
+  "source": "tickets",
+  "spec_file": "_bmad-output/initiative-hindsight-trust/tickets/epic-km-orchestrator/tickets/story-bank-lifecycle-empty-flag-archive-delete-gate-plan.md",
+  "story_key": "9.9"
+}
