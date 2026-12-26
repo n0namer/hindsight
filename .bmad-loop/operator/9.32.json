@@ -1,0 +1,17 @@
+{
+  "actions": [
+    "On the deployed KM stack (staging app and production app on vps190, docker/coolify access), confirm each instance's deployment config server-assigns its environment marker (e.g. the env part of the bank id, or an `env:` delegation in the registry/deployment env) for staging and production respectively; assert a caller request that supplies an env/bank-name is ignored or rejected, never honored.",
+    "Seed a staging-registry entry and a production-registry entry for the SAME tenant/user, and assert each resolves to a DISTINCT bank id carrying `env:staging` and `env:prod` respectively (e.g. `tenant:<t>:user:<u>:env:staging` vs `tenant:<t>:user:<u>:env:prod`); save both resolved ids.",
+    "Write one sentinel fact through each environment's bank, then recall from the other environment; assert the recall in one never returns the other environment's facts (cross-env isolation in both directions).",
+    "Enumerate the bank ids returned by the registry/list tool across both environments and assert none contains a session id, timestamp (e.g. a `20YYMMDD`/`20YY-MM-DD` fragment) or branch name; if one does, flag the derivation and remediate it server-side.",
+    "Confirm the env marker is redacted consistently with story 21's policy: a guest-visible registry field (redacted display id) contains no `env:`/`tenant:`/`user:` substring, while the raw id stays server-side only; record which fields keep the raw id.",
+    "Save a run report (e.g. `/var/tmp/km-qa-e2e/env-suffix/report-*.json`) with one step per assertion and return it to the orchestrator as the acceptance evidence."
+  ],
+  "followup_review_recommended": false,
+  "parked_at": "2026-12-26",
+  "ref": "9.32",
+  "run_id": "20261225-212920-4c02",
+  "source": "tickets",
+  "spec_file": "_bmad-output/initiative-hindsight-trust/tickets/epic-km-orchestrator/tickets/story-environment-suffix-in-bank-naming-plan.md",
+  "story_key": "9.32"
+}
