@@ -1,0 +1,16 @@
+{
+  "actions": [
+    "On vps190 with docker access to hindsight-project-stargrad-knowledge-manager-1 and the owner-gated QA token, stop or drain the deployed KM (docker stop hindsight-project-stargrad-knowledge-manager-1, or assert readiness returns 503) and issue one routed owner write; assert no fact reaches hermes or any other bank, and the caller receives a retry-safe receipt carrying a request id or an explicit refusal - never a silent fallback to hermes.",
+    "With the KM healthy again, drive a write for an unknown project slug (and separately a write whose content/tag conflicts with the identity-resolved project) and assert it never goes global: it is written project:unscoped or refused, no bank is created, and the bank list is unchanged.",
+    "Drive a multi-project/conflicting-signals write (content/tag naming project A while identity+registry resolve to project B, or one request spanning two projects) and assert the conflict is resolved by identity+registry and held for owner review - a review item names both signals and no fact is auto-routed to any bank pending the owner decision.",
+    "Issue a write and a recall with a missing key and with a bogus/unknown key to both the KM and hermes; assert both are refused 401/403, nothing is written or returned, and an unknown caller never defaults to hermes.",
+    "Save the run report (e.g. /var/tmp/km-qa-e2e/report-*.json) with one step per assertion and return it to the orchestrator as the acceptance evidence."
+  ],
+  "followup_review_recommended": false,
+  "parked_at": "2026-12-26",
+  "ref": "9.10",
+  "run_id": "20261226-090125-343a",
+  "source": "tickets",
+  "spec_file": "_bmad-output/initiative-hindsight-trust/tickets/epic-km-orchestrator/tickets/story-failure-modes-km-down-unknown-project-conflict-hold-plan.md",
+  "story_key": "9.10"
+}
