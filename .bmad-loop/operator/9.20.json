@@ -1,0 +1,18 @@
+{
+  "actions": [
+    "On vps190 with docker access to hindsight-project-stargrad-knowledge-manager-1 and the owner-gated QA token, arrange registry state for the QA trust domain: register at least one owner-confirmed entry and one guest-* entry via the owner-only registry upsert tool (knowledge_registry_upsert, story 23) or directly in the registry file inside the container, each with bankId, trustDomain, active (and readers/writers) per the epic's Registry field contract, and read the registry back to capture the baseline state.",
+    "List the Manager MCP tools on the deployed KM and assert knowledge_registry is listed beside the other Manager tools (knowledge_search, knowledge_ingest, etc.) and takes no input arguments.",
+    "Call knowledge_registry as the OWNER identity and assert the response carries the owner role plus one entry per owned bank, each exactly {bankId, trustDomain, active} with inactive entries kept as active:false and no reader/writer fields returned.",
+    "Call knowledge_registry as a GUEST identity on its own guest-* bank and assert the response contains only that guest's bank ({bankId, trustDomain, active}), no foreign bank, and no tenant/user/env/schema/path fragment in any field.",
+    "Call knowledge_registry with a caller absent from the registry (unknown/bogus credential) and assert the call is refused with an error and returns no entries.",
+    "Assert knowledge_registry mutates nothing: capture the registry readback before and after each call and show the registry is unchanged (creation, rename, archive and delete stay with the registry administration stories 23/24/25).",
+    "Save a run report (e.g. /var/tmp/km-qa-e2e/registry-tool/report-*.json) with one step per assertion and return it to the orchestrator as the acceptance evidence for story 9.20."
+  ],
+  "followup_review_recommended": false,
+  "parked_at": "2026-12-26",
+  "ref": "9.20",
+  "run_id": "20261226-090128-a279",
+  "source": "tickets",
+  "spec_file": "_bmad-output/initiative-hindsight-trust/tickets/epic-km-orchestrator/tickets/story-read-only-registry-mcp-tool-plan.md",
+  "story_key": "9.20"
+}
