@@ -1,12 +1,79 @@
 # QA bank runner (prepared only - not executed)
 
-One-command isolation E2E against QA bank `km-qa-20261208-02-memory` on the pilot KM container.
+Two-bank isolation + fan-out E2E against the Q/A banks `km-qa-20261208-02-memory`
+(primary) and `km-qa-20261208-02-b` (recall-additional) on the pilot KM container
+`hindsight-project-stargrad-knowledge-manager-1` (vps190). Verifies that every
+fanned-out fact returned by the deployed Knowledge Manager carries the full
+per-fact provenance envelope: `bank_id`, `document_id`, `occurred_start`, `type`,
+and (`source_facts` or `proof_count`) - and that a fact missing any envelope field
+is excluded and reported, never returned bare.
 
-- Deploy: copy `run-qa-e2e.sh` to `/var/tmp/km-qa-e2e/` on the VPS (vps190); needs docker access to `hindsight-project-stargrad-knowledge-manager-1`.
-- Run: `/var/tmp/km-qa-e2e/run-qa-e2e.sh [--keep]` - `--keep` leaves the bank, default deletes it.
-- Dry run: `run-qa-e2e.sh --dry-run` - prints every docker exec/curl command (token stays as `$HINDSIGHT_API_TENANT_API_KEY`), executes nothing, writes no report, does not arm the cleanup trap, exits 0. Needs only bash: no docker, container or token.
-- Token: read inside the container (`$HINDSIGHT_API_TENANT_API_KEY`), never printed.
-- Writes: bank create, 2 sentinel facts, optional bank delete. Nothing outside the QA bank.
-- Exit 0 only if mandatory checks pass; WARN / EXPECTED-GAP are reported but do not fail.
-- Report: `/var/tmp/km-qa-e2e/report-<ts>.json` plus raw responses in `responses-<ts>/`.
-- Local status: `bash -n` and `--dry-run` verified locally on WDA (Git bash); full run not executed locally, not uploaded.
+## Local modes (any machine, no docker/container/token)
+
+- Syntax: `bash -n run-qa-e2e.sh` - must exit 0.
+- Dry run: `run-qa-e2e.sh --dry-run` - prints every docker exec/curl command for
+  both banks (token shown only as `$HINDSIGHT_API_TENANT_API_KEY`), fan-out +
+  stripped-field steps print `PLAN`, executes nothing, writes no report, does not
+  arm the cleanup trap, exits 0.
+- Pure envelope check: `run-qa-e2e.sh --assert-envelope <body-file.json>` - reads
+  a recall response body and verifies every `results[]` item carries the envelope
+  plus the stripped-field marker rule:
+  - item missing any envelope field -> `ENVELOPE FAIL <id>` (nonzero exit),
+  - marker item missing any envelope field -> also `STRIP FAIL <id>` leaked-bare,
+  - marker absent from results -> `STRIP PASS` "excluded and reported",
+  - marker present with a complete envelope -> `STRIP INFO` (informational).
+  One line per verdict; exit 0 only when nothing was FAIL. The same logic is what
+  the live flow runs on `responses-<ts>/fanout.json`.
+
+## Stripped-field fixture marker
+
+The live flow seeds a sentinel containing the documented marker text
+`hindsight-km-qa-strip-marker-20261208` (override: `KM_QA_STRIP_MARKER`, second
+bank override: `KM_QA_BANK2`) into the recall-additional bank, then runs the
+envelope assertion on the fan-out result. Presence-in-results is the surface:
+excluded = PASS (the KM dropped and reported it), present-with-full-envelope =
+informational WARN, present-bare = leaked FAIL.
+
+## Step ids
+
+- `BANK`, `BANK2` - bank ensure (2 Q/A banks, never production).
+- `SEED:*` - sentinels (SG in primary, NU + marker in additional), each per bank.
+- `OP:*`, `READBACK`, `R1-untagged`..`R5-domain` - existing single-bank checks,
+  now parametrized per bank where relevant.
+- `FANOUT` - fan-out recall naming `recall_additional_banks: ["<additional>"]`.
+  The exact request field name is OQ2 (operator-owned); a rejected request shape
+  records `MANUAL` with the body saved, never a fabricated `PASS`.
+- `ENV-ALL` - envelope completeness on every `results[]` item; any bare item names
+  its id and FAILs.
+- `STRIP-1` - stripped-field marker rule on the same fan-out result.
+- `CLEANUP`, `CLEANUP2` - delete + post-delete probe for both banks.
+
+## Writes
+
+Bank create (both Q/A banks), 3 sentinel facts, optional bank delete. Nothing
+outside `km-qa-*`. Token: read inside the container (`$HINDSIGHT_API_TENANT_API_KEY`),
+never printed.
+
+## Operator run on the VPS (vps190) - live, owner-gated
+
+1. Copy `run-qa-e2e.sh` to `/var/tmp/km-qa-e2e/` on the VPS.
+2. Ensure docker access to `hindsight-project-stargrad-knowledge-manager-1` and an
+   owner-gated token present inside the container as `$HINDSIGHT_API_TENANT_API_KEY`.
+3. Run `/var/tmp/km-qa-e2e/run-qa-e2e.sh [--keep]` (`--keep` leaves both banks).
+4. Return the report `/var/tmp/km-qa-e2e/report-<ts>.json` plus
+   `responses-<ts>/` (especially `fanout.json`) as evidence. A fan-out item missing
+   any envelope field is reported `ENV-ALL FAIL` with its id; a stripped-field
+   marker fact excluded from the result is reported `STRIP-1 PASS`.
+
+## Reporting
+
+Report: `/var/tmp/km-qa-e2e/report-<ts>.json` (schema `run`, `generatedAt`,
+`container`, `api`, `bank`, `bank2`, `keep`, `failures`, `manual`, `steps[]`) plus
+raw responses in `responses-<ts>/`. Exit 0 only if mandatory checks pass; WARN /
+EXPECTED-GAP / MANUAL are reported but MANUAL only blocks the `RESULT PASS` verdict.
+
+## Local status
+
+`bash -n` and `--dry-run` verified locally; `--assert-envelope` verified against
+local complete/leak/absent fixtures. Full live run not executed locally, not
+uploaded - it is the operator's step above.
