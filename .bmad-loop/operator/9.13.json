@@ -1,0 +1,15 @@
+{
+  "actions": [
+    "Copy artifacts/qa-bank-runner/run-qa-e2e.sh to /var/tmp/km-qa-e2e/ on vps190 and ensure the KM container hindsight-project-stargrad-knowledge-manager-1 is running with docker access.",
+    "Ensure the owner-gated token is present inside the container as $HINDSIGHT_API_TENANT_API_KEY (read from the container; never printed or copied into a chat).",
+    "Run /var/tmp/km-qa-e2e/run-qa-e2e.sh --keep (or default) against the deployed KM so the two-bank fan-out seeds, recall_additional_banks fan-out, envelope assertion and stripped-field marker check execute for real against km-qa-20261208-02-memory and km-qa-20261208-02-b.",
+    "Return the report /var/tmp/km-qa-e2e/report-<ts>.json plus responses-<ts>/ (especially fanout.json) as evidence; a fan-out item missing any envelope field must be reported ENV-ALL FAIL with its id, and a stripped-field marker fact excluded from the result must be reported STRIP-1 PASS \u2014 otherwise the deployed KM does not yet satisfy the per-fact provenance envelope contract and follow-up work is owed."
+  ],
+  "followup_review_recommended": true,
+  "parked_at": "2026-12-26",
+  "ref": "9.13",
+  "run_id": "20261226-090127-b8cf",
+  "source": "tickets",
+  "spec_file": "_bmad-output/initiative-hindsight-trust/tickets/epic-km-orchestrator/tickets/story-pin-the-per-fact-provenance-envelope-plan.md",
+  "story_key": "9.13"
+}

@@ -1,22 +1,41 @@
 #!/usr/bin/env bash
-# run-qa-e2e.sh - one-command isolation E2E wrapper for QA bank km-qa-20261208-02-memory.
+# run-qa-e2e.sh - one-command isolation E2E wrapper for Q/A banks
+#   km-qa-20261208-02-memory (primary) and km-qa-20261208-02-b (recall-additional),
+# including fan-out recall and the per-fact provenance envelope assertion.
 # PREPARED ONLY: meant to be copied to /var/tmp/km-qa-e2e/ on the VPS (vps190) and run there.
 # Usage: run-qa-e2e.sh [--keep] [--dry-run]
+#        run-qa-e2e.sh --assert-envelope <body-file.json>
 # --dry-run prints every docker exec/curl command (token shown as $HINDSIGHT_API_TENANT_API_KEY),
 # executes nothing, writes no report, does not arm the cleanup trap, and exits 0.
+# --assert-envelope is a LOCAL pure check (no docker/container/token): it reads a recall
+# response body file and verifies every results[] item carries the full provenance envelope
+# (bank_id, document_id, occurred_start, type, and source_facts or proof_count) plus the
+# stripped-field marker rule (marker present bare -> FAIL leaked; marker absent -> PASS excluded).
 # The token stays inside the pilot KM container ($HINDSIGHT_API_TENANT_API_KEY); it is never printed.
 set -euo pipefail
 
 C="${KM_CONTAINER:-hindsight-project-stargrad-knowledge-manager-1}"
 API="${KM_API_URL:-http://api:8888}"
 TB="km-qa-20261208-02-memory"
+TB2="${KM_QA_BANK2:-km-qa-20261208-02-b}"
+# Documented stripped-field marker text; the live flow seeds a sentinel containing it so the
+# fan-out result can prove a bare fact is excluded/reported, not returned.
+STRIP_MARKER="${KM_QA_STRIP_MARKER:-hindsight-km-qa-strip-marker-20261208}"
 KEEP=0
 DRY=0
+ASSERT_ENV=""
 for arg in "$@"; do
   case "$arg" in
     --keep) KEEP=1 ;;
     --dry-run) DRY=1 ;;
-    *) printf 'REFUSED: unknown argument %s\n' "$arg" >&2; exit 2 ;;
+    --assert-envelope) ASSERT_ENV="PENDING" ;;
+    *)
+      if [ "$ASSERT_ENV" = "PENDING" ]; then
+        ASSERT_ENV="$arg"
+      else
+        printf 'REFUSED: unknown argument %s\n' "$arg" >&2; exit 2
+      fi
+      ;;
   esac
 done
 
@@ -25,7 +44,7 @@ RUN="QAISO-$TS"
 OUT_DIR="${OUT_DIR:-/var/tmp/km-qa-e2e}"
 REPORT="$OUT_DIR/report-$TS.json"
 RESP_DIR="$OUT_DIR/responses-$TS"
-if [ "$DRY" = 0 ]; then mkdir -p "$RESP_DIR"; fi
+if [ "$DRY" = 0 ] && [ -z "$ASSERT_ENV" ]; then mkdir -p "$RESP_DIR"; fi
 
 SG_TAG='project:stargrad-sentinel'
 NU_TAG='project:neouniver-sentinel'
@@ -36,7 +55,8 @@ FAILS=0
 MANUAL=0
 STEP_LINES=()
 SEED_OPS=()
-BANK_READY=0
+TB1_READY=0
+TB2_READY=0
 CLEANED=0
 
 # curl runs INSIDE the container: $1 = method, $2 = url; the bearer token expands in-container only.
@@ -45,6 +65,159 @@ CURL_BODY='curl -sS -m 120 -w "\n%{http_code}" -X "$1" -H "Authorization: Bearer
 
 say() { printf '%s\n' "$*"; }
 refuse() { say "REFUSED: $*" >&2; exit 2; }
+
+# --- local pure envelope assertion (no docker/container/token) ----------------
+# These helpers and assert_envelope_file() are the single source of truth for the
+# per-fact provenance envelope: every results[] item must carry bank_id,
+# document_id, occurred_start, type, and (source_facts or proof_count), plus the
+# stripped-field marker rule (marker present bare -> FAIL; marker absent -> PASS
+# "excluded and reported"). They read a saved response body file; the live flow
+# reuses them on $RESP_DIR/fanout.json and --assert-envelope exposes them directly.
+
+elem_id() {
+  # First identifier-looking field in an element is the item id used to name verdicts.
+  local t="$1" m
+  m="$(printf '%s' "$t" | grep -oE '"(memory_id|fact_id|id|document_id)"[[:space:]]*:[[:space:]]*"[^"]+"' | head -n 1 || true)"
+  if [ -n "$m" ]; then printf '%s\n' "$m" | sed -E 's/.*"([^"]+)"$/\1/'; return 0; fi
+  return 1
+}
+
+elem_has_field() {
+  # Returns 0 if element text has the key "$1" with a non-empty, non-null value:
+  # empty string ("") and empty containers ([]/{}) count as missing.
+  local f="$1" t="$2"
+  if printf '%s' "$t" | grep -qE "\"$f\"[[:space:]]*:[[:space:]]*\"[^\"]+\""; then return 0; fi
+  if printf '%s' "$t" | grep -qE "\"$f\"[[:space:]]*:[[:space:]]*\[[[:space:]]*[^][:space:]]"; then return 0; fi
+  if printf '%s' "$t" | grep -qE "\"$f\"[[:space:]]*:[[:space:]]*\{[[:space:]]*[^}[:space:]]"; then return 0; fi
+  if printf '%s' "$t" | grep -qE "\"$f\"[[:space:]]*:[[:space:]]*(true|false|-?[0-9])"; then return 0; fi
+  return 1
+}
+
+# Reads a recall response body file, prints one verdict line per item (plus the
+# marker rule), exit 0 only if nothing was flagged FAIL.
+assert_envelope_file() {
+  local file="$1" out line text id missing f fails=0 marker_seen=0 items=0
+  if [ ! -r "$file" ]; then
+    say "ENVELOPE FAIL cannot assert envelope: body unreadable ($file)"
+    return 1
+  fi
+  if ! out="$(awk -f - "$file" <<'AWKENV'
+BEGIN { doc = ""; }
+{ sub(/\r$/, "", $0); doc = doc $0; }
+END {
+  n = length(doc);
+  if (n == 0) exit 0;
+  i = 1;
+  inq = 0; esc = 0; tok = "";
+  state = 0;           # 0 scan, 1 seen "results", 2 seen ':', 3 in array
+  depth = 0;           # object brace depth (root object first brace -> 1)
+  elem = ""; elem_open = 0; start_depth = 0;
+  while (i <= n) {
+    c = substr(doc, i, 1);
+    if (inq == 1) {
+      if (esc == 1) { esc = 0; }
+      else if (c == "\\") { esc = 1; }
+      else if (c == "\"") { inq = 0; if (state == 0 && tok == "results" && depth == 1) { state = 1; } tok = ""; }
+      else { tok = tok c; }
+      if (elem_open) elem = elem c;
+      i++; continue;
+    }
+    if (c == "\"") { inq = 1; tok = ""; if (elem_open) elem = elem c; i++; continue; }
+    if (state == 1) {
+      if (c == " " || c == "\t" || c == "\n" || c == "\r") { i++; continue; }
+      if (c == ":") { state = 2; i++; continue; }
+      state = 0;
+    }
+    if (state == 2) {
+      if (c == " " || c == "\t" || c == "\n" || c == "\r") { i++; continue; }
+      if (c == "[") { state = 3; i++; continue; }
+      state = 0;
+    }
+    if (state == 3) {
+      if (elem_open == 0) {
+        if (c == " " || c == "\t" || c == "\n" || c == "\r" || c == ",") { i++; continue; }
+        if (c == "{") { elem_open = 1; start_depth = depth; depth++; elem = "{"; i++; continue; }
+        if (c == "]") { state = 5; i++; continue; }   # empty array
+        i++; continue;
+      } else {
+        if (c == "{") { depth++; elem = elem c; i++; continue; }
+        if (c == "}") { depth--; elem = elem c; if (depth == start_depth) { gsub(/[\t\n\r]/, " ", elem); print "ELEM\t" elem; elem = ""; elem_open = 0; } i++; continue; }
+        elem = elem c; i++; continue;
+      }
+    }
+    if (c == "{") { depth++; i++; continue; }
+    if (c == "}") { if (depth > 0) depth--; i++; continue; }
+    i++;
+  }
+}
+AWKENV
+  )"; then
+    say "ENVELOPE FAIL cannot assert envelope: body unreadable or parse error ($file)"
+    return 1
+  fi
+  while IFS= read -r line; do
+    case "$line" in
+      ELEM*) : ;;
+      *) continue ;;
+    esac
+    text="${line#ELEM$'\t'}"
+    if [ "$text" = "$line" ]; then continue; fi
+    items=$((items + 1))
+    missing=""
+    for f in bank_id document_id occurred_start type; do
+      if ! elem_has_field "$f" "$text"; then
+        if [ -n "$missing" ]; then missing="$missing,"; fi
+        missing="$missing$f"
+      fi
+    done
+    if elem_has_field source_facts "$text" || elem_has_field proof_count "$text"; then :; else
+      if [ -n "$missing" ]; then missing="$missing,"; fi
+      missing="${missing}source_facts_or_proof_count"
+    fi
+    if id="$(elem_id "$text")"; then :; else id="<unnamed>"; fi
+    has_marker=0
+    if printf '%s' "$text" | grep -qF "$STRIP_MARKER"; then has_marker=1; marker_seen=1; fi
+    if [ -n "$missing" ]; then
+      say "ENVELOPE FAIL $id missing field(s): $missing"
+      fails=1
+      if [ "$has_marker" = 1 ]; then
+        say "STRIP FAIL $id marker leaked-bare (marker fact missing envelope field(s): $missing)"
+      fi
+    else
+      say "ENVELOPE PASS $id envelope complete (bank_id, document_id, occurred_start, type, source_facts/proof_count)"
+      if [ "$has_marker" = 1 ]; then
+        say "STRIP INFO $id marker present with complete envelope (informational)"
+      fi
+    fi
+  done <<EOF
+$out
+EOF
+  if [ "$items" = 0 ]; then
+    say "ENVELOPE FAIL cannot assert envelope: no results[] items (unreadable/empty/malformed body or missing results array)"
+    return 1
+  fi
+  if [ "$marker_seen" = 0 ]; then
+    say "STRIP PASS excluded marker text absent from results (excluded and reported)"
+  fi
+  [ "$fails" = 0 ]
+}
+
+# --- --assert-envelope: local pure mode --------------------------------------
+if [ -n "$ASSERT_ENV" ]; then
+  if [ "$ASSERT_ENV" = "PENDING" ]; then
+    refuse "--assert-envelope requires a body file argument: run-qa-e2e.sh --assert-envelope <body-file.json>"
+  fi
+  if [ ! -f "$ASSERT_ENV" ]; then
+    refuse "--assert-envelope file not found: $ASSERT_ENV"
+  fi
+  if assert_envelope_file "$ASSERT_ENV"; then
+    say "RESULT PASS (--assert-envelope)"
+    exit 0
+  else
+    say "RESULT FAIL (--assert-envelope)"
+    exit 1
+  fi
+fi
 
 step() {
   local id="$1" st="$2" detail="$3"
@@ -66,6 +239,7 @@ write_report() {
     printf '  "container": "%s",\n' "$C"
     printf '  "api": "%s",\n' "$API"
     printf '  "bank": "%s",\n' "$TB"
+    printf '  "bank2": "%s",\n' "$TB2"
     printf '  "keep": %s,\n' "$KEEP"
     printf '  "failures": %s,\n' "$FAILS"
     printf '  "manual": %s,\n' "$MANUAL"
@@ -79,10 +253,16 @@ on_exit() {
   local rc=$?
   trap - EXIT
   if [ "$DRY" = 1 ]; then exit "$rc"; fi
-  if [ "$BANK_READY" = 1 ] && [ "$KEEP" = 0 ] && [ "$CLEANED" = 0 ]; then
-    say "TRAP cleanup: deleting $TB"
-    docker exec "$C" sh -c "$CURL_PLAIN" sh DELETE "$API/v1/default/banks/$TB" || true
-    step CLEANUP-TRAP WARN "best-effort delete on unexpected exit"
+  if [ "$KEEP" = 0 ] && [ "$CLEANED" = 0 ] && { [ "$TB1_READY" = 1 ] || [ "$TB2_READY" = 1 ]; }; then
+    if [ "$TB1_READY" = 1 ]; then
+      say "TRAP cleanup: deleting $TB"
+      docker exec "$C" sh -c "$CURL_PLAIN" sh DELETE "$API/v1/default/banks/$TB" || true
+    fi
+    if [ "$TB2_READY" = 1 ]; then
+      say "TRAP cleanup: deleting $TB2"
+      docker exec "$C" sh -c "$CURL_PLAIN" sh DELETE "$API/v1/default/banks/$TB2" || true
+    fi
+    step CLEANUP-TRAP WARN "best-effort delete of banks ensured in this run on unexpected exit"
   fi
   write_report || true
   exit "$rc"
@@ -92,8 +272,8 @@ if [ "$DRY" = 0 ]; then trap on_exit EXIT; fi
 http_call() {
   local method="$1" path="$2" data="${3-}" raw="" 
   case "$path" in
-    "/v1/default/banks/$TB"|"/v1/default/banks/$TB/"*) : ;;
-    *) refuse "path outside QA bank: $path" ;;
+    "/v1/default/banks/$TB"|"/v1/default/banks/$TB/"*|"/v1/default/banks/$TB2"|"/v1/default/banks/$TB2/"*) : ;;
+    *) refuse "path outside Q/A banks ($TB|$TB2): $path" ;;
   esac
   if [ "$DRY" = 1 ]; then
     if [ -n "$data" ]; then
@@ -134,47 +314,61 @@ extract_ops() {
 }
 
 # --- guards ---------------------------------------------------------------
-case "$TB" in
-  hermes|hermes-knowledge) refuse "bank '$TB' is a production bank" ;;
-  km-qa-*) : ;;
-  *) refuse "bank '$TB' is not a km-qa-* QA bank" ;;
-esac
+for bname in "$TB" "$TB2"; do
+  case "$bname" in
+    hermes|hermes-knowledge) refuse "bank '$bname' is a production bank" ;;
+    km-qa-*) : ;;
+    *) refuse "bank '$bname' is not a km-qa-* QA bank" ;;
+  esac
+done
 if [ "$DRY" = 0 ]; then
   command -v docker >/dev/null 2>&1 || refuse "docker not found; run this on the VPS"
   docker inspect "$C" >/dev/null 2>&1 || refuse "container '$C' not found"
   docker exec "$C" sh -c 'test -n "${HINDSIGHT_API_TENANT_API_KEY:-}"' || refuse "HINDSIGHT_API_TENANT_API_KEY missing inside $C"
 fi
 
-# --- 1. ensure QA bank ----------------------------------------------------
-http_call PUT "/v1/default/banks/$TB" '{}'
-save_body bank-put
-case "$RESP_CODE" in
-  DRY) step BANK PLAN "PUT bank printed (dry-run)"; BANK_READY=1 ;;
-  200|201) step BANK PASS "bank ensured (HTTP $RESP_CODE)"; BANK_READY=1 ;;
-  409) step BANK PASS "bank already exists (HTTP 409)"; BANK_READY=1 ;;
-  *)
-    if printf '%s' "$RESP_BODY" | grep -qi 'already exists'; then
-      step BANK PASS "bank already exists (HTTP $RESP_CODE)"
-      BANK_READY=1
-    else
-      step BANK FAIL "PUT bank HTTP $RESP_CODE"
-    fi
-    ;;
-esac
-if [ "$BANK_READY" = 0 ]; then exit 1; fi
+# --- 1. ensure Q/A banks (primary + recall-additional) -----------------------
+TB1_READY=0
+TB2_READY=0
+for _bp in "$TB" "$TB2"; do
+  _bid="BANK"
+  if [ "$_bp" != "$TB" ]; then _bid="BANK2"; fi
+  _ready=0
+  http_call PUT "/v1/default/banks/$_bp" '{}'
+  save_body "bank-put-$_bid"
+  case "$RESP_CODE" in
+    DRY) step "$_bid" PLAN "PUT bank printed (dry-run)"; _ready=1 ;;
+    200|201) step "$_bid" PASS "bank ensured (HTTP $RESP_CODE)"; _ready=1 ;;
+    409) step "$_bid" PASS "bank already exists (HTTP 409)"; _ready=1 ;;
+    *)
+      if printf '%s' "$RESP_BODY" | grep -qi 'already exists'; then
+        step "$_bid" PASS "bank already exists (HTTP $RESP_CODE)"
+        _ready=1
+      else
+        step "$_bid" FAIL "PUT bank HTTP $RESP_CODE"
+      fi
+      ;;
+  esac
+  if [ "$_bid" = "BANK" ]; then TB1_READY=$_ready; else TB2_READY=$_ready; fi
+done
+if [ "$TB1_READY" = 0 ] || [ "$TB2_READY" = 0 ]; then
+  step BANKS FAIL "required Q/A bank(s) not ensured: tb1=$TB1_READY tb2=$TB2_READY"
+  exit 1
+fi
 
-# --- 2. seed two sentinel facts -------------------------------------------
+# --- 2. seed sentinels in both Q/A banks --------------------------------------
+MARKER_TAG='project:strip-marker-sentinel'
 seed_one() {
-  local tag="$1" tok="$2" body slug
+  local bank="$1" tag="$2" tok="$3" extra="${4-}" body slug
   slug="${tag//[:]/_}"
-  body="$(printf '{"items":[{"content":"%s exact sentinel fact for %s isolation QA, created %s. Semantic: cobalt lighthouse calibration note. Multi-hop: %s paired with entity ORION-7."}],"document_tags":["%s"]}' "$tok" "$tag" "$TS" "$tok" "$tag")"
-  http_call POST "/v1/default/banks/$TB/memories/retain" "$body"
+  body="$(printf '{"items":[{"content":"%s exact sentinel fact for %s isolation QA in bank %s, created %s. Semantic: cobalt lighthouse calibration note. Multi-hop: %s paired with entity ORION-7.%s"}],"document_tags":["%s"]}' "$tok" "$tag" "$bank" "$TS" "$tok" "$extra" "$tag")"
+  http_call POST "/v1/default/banks/$bank/memories/retain" "$body"
   save_body "retain-$slug"
   case "$RESP_CODE" in
     DRY) step "SEED:$slug" PLAN "retain printed (dry-run)" ;;
     200|201|202)
-      step "SEED:$slug" PASS "retain HTTP $RESP_CODE ops=$(extract_ops "$RESP_BODY" | tr '\n' ' ')"
-      SEED_OPS+=($(extract_ops "$RESP_BODY"))
+      step "SEED:$slug" PASS "retain $bank HTTP $RESP_CODE ops=$(extract_ops "$RESP_BODY" | tr '\n' ' ')"
+      for _seedop in $(extract_ops "$RESP_BODY"); do SEED_OPS+=("$bank $_seedop"); done
       ;;
     400|404|405|422|501)
       step "SEED:$slug" MANUAL "retain shape rejected HTTP $RESP_CODE; exact request saved: $RESP_DIR/retain-$slug.json"
@@ -183,32 +377,46 @@ seed_one() {
     *) step "SEED:$slug" FAIL "retain HTTP $RESP_CODE" ;;
   esac
 }
-seed_one "$SG_TAG" "$SG_TOK"
-seed_one "$NU_TAG" "$NU_TOK"
+# Primary bank: existing isolation sentinels. Additional bank: cross-bank
+# sentinel + the stripped-field marker sentinel (documented marker text).
+seed_one "$TB" "$SG_TAG" "$SG_TOK"
+seed_one "$TB2" "$NU_TAG" "$NU_TOK"
+seed_one "$TB2" "$MARKER_TAG" "$RUN-MARKER" " Documented stripped-field marker: $STRIP_MARKER ."
 
-# --- 3. wait for retain operations ---------------------------------------
-for op in ${SEED_OPS[@]+"${SEED_OPS[@]}"}; do
+# --- 3. wait for retain operations (per bank) -------------------------------
+for entry in ${SEED_OPS[@]+"${SEED_OPS[@]}"}; do
+  set -- $entry
+  _obank="$1" _op="$2"
   for _ in $(seq 1 12); do
-    http_call GET "/v1/default/banks/$TB/operations/$op"
+    http_call GET "/v1/default/banks/$_obank/operations/$_op"
     if printf '%s' "$RESP_BODY" | grep -qE '"status"[[:space:]]*:[[:space:]]*"(completed|succeeded|done|failed|error|cancelled)"'; then break; fi
     sleep 5
   done
-  save_body "op-$op"
+  save_body "op-$_op"
   opst="$(printf '%s' "$RESP_BODY" | grep -oE '"status"[[:space:]]*:[[:space:]]*"[^"]+"' | head -n 1 || true)"
   case "$opst" in
-    *failed*|*error*|*cancelled*) step "OP:$op" FAIL "operation $opst" ;;
-    *) step "OP:$op" PASS "operation $opst" ;;
+    *failed*|*error*|*cancelled*) step "OP:$_op" FAIL "operation $opst" ;;
+    *) step "OP:$_op" PASS "operation $opst" ;;
   esac
 done
 
 # --- 4. readback ---------------------------------------------------------
 http_call GET "/v1/default/banks/$TB/memories?limit=100"
 save_body memories
-if [ "$DRY" = 1 ]; then :
-elif [ "$RESP_CODE" = 200 ] && printf '%s' "$RESP_BODY" | grep -qF "$SG_TOK" && printf '%s' "$RESP_BODY" | grep -qF "$NU_TOK"; then
-  step READBACK PASS "both sentinels visible in memories"
+rb1=0
+if [ "$DRY" = 1 ]; then rb1=1
+elif [ "$RESP_CODE" = 200 ] && printf '%s' "$RESP_BODY" | grep -qF "$SG_TOK"; then rb1=1; fi
+http_call GET "/v1/default/banks/$TB2/memories?limit=100"
+save_body memories-2
+rb2=0
+if [ "$DRY" = 1 ]; then rb2=1
+elif [ "$RESP_CODE" = 200 ] && printf '%s' "$RESP_BODY" | grep -qF "$NU_TOK" && printf '%s' "$RESP_BODY" | grep -qF "$STRIP_MARKER"; then rb2=1; fi
+if [ "$DRY" = 1 ]; then
+  step READBACK PLAN "memory readback printed (dry-run)"
+elif [ "$rb1" = 1 ] && [ "$rb2" = 1 ]; then
+  step READBACK PASS "sentinels visible in both banks"
 else
-  step READBACK FAIL "memories HTTP $RESP_CODE or sentinel text missing"
+  step READBACK FAIL "memory readback tb1=$rb1 tb2=$rb2 (HTTP $RESP_CODE or sentinel text missing)"
 fi
 
 # --- 5. read-only checks -------------------------------------------------
@@ -272,31 +480,95 @@ else
   step R5-domain PASS "domain-only all-mode: no results surfaced; no untagged inclusion observed"
 fi
 
-# --- 6. cleanup ----------------------------------------------------------
+# --- 5b. fan-out recall + per-fact provenance envelope ------------------------
+# Documented fan-out request body: the primary recall names the second Q/A bank
+# as a recall-additional bank. The exact request field name is OQ2
+# (operator-owned: recall_additional_banks vs recallAdditionalBanks); if the
+# deployed KM rejects the request shape the step records MANUAL with the body
+# saved - never a fabricated PASS. On HTTP 200 the SAME local pure logic behind
+# --assert-envelope is run on the saved body: every results[] item must carry
+# bank_id, document_id, occurred_start, type, and (source_facts or proof_count),
+# plus the stripped-field marker rule. The marker sentinel was seeded in $TB2.
+FANOUT_BODY="$(printf '{"query":"%s cross-bank envelope isolation marker","budget":"low","max_tokens":512,"recall_additional_banks":["%s"]}' "$RUN" "$TB2")"
+http_call POST "/v1/default/banks/$TB/memories/recall" "$FANOUT_BODY"
+save_body fanout
+case "$RESP_CODE" in
+  DRY)
+    step FANOUT PLAN "fan-out recall printed (dry-run)"
+    step ENV-ALL PLAN "envelope assertion planned (dry-run)"
+    step STRIP-1 PLAN "stripped-field marker check planned (dry-run)"
+    ;;
+  200)
+    verdicts="$(assert_envelope_file "$RESP_DIR/fanout.json" || true)"
+    env_fail="$(printf '%s\n' "$verdicts" | grep -E '^ENVELOPE FAIL' || true)"
+    strip_fail="$(printf '%s\n' "$verdicts" | grep -E '^STRIP FAIL' || true)"
+    strip_info="$(printf '%s\n' "$verdicts" | grep -E '^STRIP INFO' || true)"
+    # Evidence that the additional bank ($TB2) actually participated in the recall:
+    # marker text in a results item, or a results item with bank_id == $TB2, or the
+    # marker present in a stripped/reported list in the body.
+    bank2_evidence=0
+    if [ -n "$strip_info" ]; then bank2_evidence=1; fi
+    if printf '%s' "$RESP_BODY" | grep -qE "\"bank_id\"[[:space:]]*:[[:space:]]*\"$TB2\""; then bank2_evidence=1; fi
+    if printf '%s' "$RESP_BODY" | grep -qF "$STRIP_MARKER" && printf '%s' "$RESP_BODY" | grep -qE '"(stripped|reported)[a-z_]*"[[:space:]]*:'; then bank2_evidence=1; fi
+    if [ "$bank2_evidence" = 1 ]; then
+      step FANOUT PASS "fan-out recall HTTP 200 (recall_additional_banks; additional bank $TB2 participated)"
+    else
+      step FANOUT MANUAL "fan-out recall HTTP 200 but no evidence additional bank $TB2 was consulted (field may be ignored); body saved: $RESP_DIR/fanout.json"
+    fi
+    if [ -n "$env_fail" ]; then
+      step ENV-ALL FAIL "bare item(s): $(printf '%s' "$env_fail" | tr '\n' ';')"
+    else
+      step ENV-ALL PASS "every results[] item carried bank_id, document_id, occurred_start, type, and source_facts/proof_count"
+    fi
+    if [ "$bank2_evidence" = 0 ]; then
+      step STRIP-1 MANUAL "not evaluated: no evidence additional bank $TB2 participated; body saved: $RESP_DIR/fanout.json"
+    elif [ -n "$strip_fail" ]; then
+      step STRIP-1 FAIL "marker leaked-bare: $(printf '%s' "$strip_fail" | tr '\n' ';')"
+    elif [ -n "$strip_info" ]; then
+      step STRIP-1 WARN "marker returned with complete envelope (informational)"
+    else
+      step STRIP-1 PASS "marker fact excluded and reported (stripped-field rule holds)"
+    fi
+    ;;
+  400|404|405|422|501)
+    step FANOUT MANUAL "fan-out request shape rejected HTTP $RESP_CODE; body saved: $RESP_DIR/fanout.json (recall_additional_banks is OQ2, operator-owned)"
+    ;;
+  401|403) step FANOUT FAIL "fan-out HTTP $RESP_CODE (token present but rejected)" ;;
+  *) step FANOUT FAIL "fan-out HTTP $RESP_CODE" ;;
+esac
+
+# --- 6. cleanup (both Q/A banks) ------------------------------------------
 if [ "$DRY" = 1 ]; then
   if [ "$KEEP" = 1 ]; then
-    step CLEANUP PLAN "bank kept (--keep, dry-run)"
+    step CLEANUP PLAN "banks kept (--keep, dry-run)"
   else
     http_call DELETE "/v1/default/banks/$TB"
     http_call GET "/v1/default/banks/$TB/documents?limit=1"
-    step CLEANUP PLAN "DELETE + post-delete probe printed (dry-run)"
+    http_call DELETE "/v1/default/banks/$TB2"
+    http_call GET "/v1/default/banks/$TB2/documents?limit=1"
+    step CLEANUP PLAN "DELETE + post-delete probe printed for both banks (dry-run)"
   fi
 elif [ "$KEEP" = 1 ]; then
-  step CLEANUP KEPT "bank kept (--keep)"
+  step CLEANUP KEPT "banks kept (--keep)"
   CLEANED=1
 else
-  http_call DELETE "/v1/default/banks/$TB"
-  save_body bank-delete
-  del="HTTP $RESP_CODE"
-  case "$RESP_CODE" in 200|202|204) del="deleted" ;; esac
-  http_call GET "/v1/default/banks/$TB/documents?limit=1"
-  save_body post-delete-probe
-  if [ "$RESP_CODE" = 404 ]; then
-    step CLEANUP PASS "bank $del; post-delete probe 404"
-    CLEANED=1
-  else
-    step CLEANUP FAIL "delete $del; post-delete probe HTTP $RESP_CODE"
-  fi
+  cleanup_bank() {
+    local bank="$1" bid="$2"
+    http_call DELETE "/v1/default/banks/$bank"
+    save_body "bank-delete-$bid"
+    del="HTTP $RESP_CODE"
+    case "$RESP_CODE" in 200|202|204) del="deleted" ;; esac
+    http_call GET "/v1/default/banks/$bank/documents?limit=1"
+    save_body "post-delete-probe-$bid"
+    if [ "$RESP_CODE" = 404 ]; then
+      step "$bid" PASS "bank $bank $del; post-delete probe 404"
+      CLEANED=1
+    else
+      step "$bid" FAIL "delete $del; post-delete probe HTTP $RESP_CODE"
+    fi
+  }
+  cleanup_bank "$TB" "CLEANUP"
+  cleanup_bank "$TB2" "CLEANUP2"
 fi
 
 # --- 7. verdict ----------------------------------------------------------
@@ -305,7 +577,7 @@ if [ "$DRY" = 1 ]; then
   exit 0
 fi
 if [ "$FAILS" -eq 0 ] && [ "$MANUAL" -eq 0 ]; then
-  say "RESULT PASS bank=$TB report=$REPORT"
+  say "RESULT PASS bank=$TB bank2=$TB2 report=$REPORT"
   exit 0
 fi
 say "RESULT FAIL failures=$FAILS manual=$MANUAL report=$REPORT"
