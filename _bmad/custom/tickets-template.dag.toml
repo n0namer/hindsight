@@ -1,0 +1,14 @@
+# Reference template (DAG/weak-model profile) — additive fields, safe to ignore.
+# ROLLBACK: delete this file. Not used unless referenced by overlay/workflow.
+# Source of truth for schema remains: bmad-agent-po assets/tickets-template.toml
+# Add these OPTIONAL fields per [[entry]] (unknown keys are ignored by tickets.py):
+
+# write_scope = ["path/or/module"]   # files/modules this ticket owns (disjoint => parallel-safe)
+# read_scope  = ["path/or/module"]   # read-only deps
+# barrier     = false                # true => integration/merge/QA barrier ticket after a parallel group
+# role        = "worker"             # worker|verifier|reducer|barrier
+# risk        = "low"                # low|medium|high
+# parallel_hint = "group-A"          # advisory; real grouping is derived from after+write_scope
+
+# Rules: after = real prerequisite only (not ordering). One ticket = one module/write_scope = one weak-model session.
+# Blockers: mark unknown/blocked on the node; do NOT make unrelated modules depend on it.

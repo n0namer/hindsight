@@ -1,0 +1,47 @@
+# Project overlay: DAG/weak-model parallel decomposition for Sofia (bmad-agent-po).
+# ROLLBACK: delete this file (or rename) and re-render skill => original behavior restored.
+# Toggle: presence of this file = "dag-parallel profile" ON; absence = original Sofia behavior.
+
+[workflow]
+
+# Injected before slicing starts. Adds weak-model + max-parallel decomposition rules.
+tickets_before = """
+## DAG / weak-model profile (project overlay — rollback: delete _bmad/custom/bmad-agent-po.toml)
+
+Цель профиля: тикеты решаемы слабой моделью (≤1 agent-сессия, gpt-6-luna-класс) и исполняются с максимальным безопасным параллелизмом; блокер одного узла НЕ останавливает другие изолированные модули.
+
+### Правила декомпозиции (обязательны при этом профиле)
+- **Один тикет = один модуль/один write_scope = одна сессия.** Если setup перевешивает работу — merge (per slice.md). Не дробить на микро-шаги ради дробления.
+- **write_scope / read_scope (явно, в тексте entry):** для каждого entry укажи `write_scope: [<файлы/модули>]` и `read_scope: [...]` (пути/модули). Два тикета с пересекающимся write_scope БЕЗ `after` — запрещены (конфликт merge). write_scope=[] только для read-only задач.
+- **after = только реальная предпосылка (данные/контракт), НЕ порядок.** Минимизируй after-цепочки. Каждый лишний after убивает параллелизм.
+- **Параллельность по умолчанию:** сиблинги одного эпика БЕЗ after-ребра и с раздельным write_scope — параллельны (движок поднимет до max_parallel). НЕ плодить эпики ради параллелизма (epic-barrier держит другие эпики пока есть pending) — правильная форма: один эпик, много независимых сиблингов.
+- **Блокер обходится, не ждётся:** неизвестное/ручной блокер → `unknown`/blocked на КОНКРЕТНОМ тикете; остальные ready-сиблинги продолжают идти. Не вешать `after` на заблокированный тикет с других независимых модулей.
+- **barrier-точки (сведение):** интеграция/сведение после группы параллельных тикетов — отдельный тикет-барьер с `after` на все тикеты группы; он один, после него следующий слой. QA/verify — отдельный тикет (или verify-команда в DoD), не размазан по всем.
+- **DoD/verify:** каждый тикет имеет проверяемую команду/критерий (exit code/тест/файл) без ручного шага; слабая модель должна знать «готово» по факту.
+- **Поля (аддитивные, движок игнорирует unknown keys — безопасно):** `write_scope`, `read_scope`, `barrier` (true/false), `role`, `risk`, `parallel_hint`. Указывать в описании/заметках entry или в leaf frontmatter.
+- **При ре-слайсе:** пересчитать группы параллельности и конфликты write_scope; не перезапускать весь DAG — только затронутые вершины.
+
+Перед утверждением breakdown: назови (1) параллельные группы (какие тикеты пойдут одновременно), (2) барьеры, (3) узлы с блокером и какой изолированный модуль делать вместо ожидания.
+"""
+
+# Reminder after slice/re-slice
+tickets_after = """
+DAG/parallel overlay: убедись, что указаны parallel-группы, write_scope без коллизий у параллельных тикетов, барьер после группы, и что blocked/unknown узел не блокирует независимые ready тикеты. Откат профиля: удалить _bmad/custom/bmad-agent-po.toml.
+"""
+
+# Extra checks appended to Set/Dependencies/Ticket (render_skill merges lists)
+[workflow.checks]
+ticket = [
+  "DAG profile: у тикета есть явный write_scope (файлы/модули), DoD с проверяемой командой/критерием, и размер ≤1 сессии слабой модели; нет скрытой связанности вне after.",
+  "DAG profile: если тикет read-only — write_scope пустой и это отмечено."
+]
+set = [
+  "DAG profile: параллельные сиблинги (без after-пути) имеют непересекающиеся write_scope; пересечение без after/merge запрещено.",
+  "DAG profile: after используется только для реальных предпосылок (данные/контракт), не для порядка; цепочки after минимальны.",
+  "DAG profile: после каждой параллельной группы есть явный barrier/сводящий тикет; независимые модули не зависят от заблокированного узла.",
+  "DAG profile: breakdown содержит пометки parallel-групп и обход блокера (что делать, если узел blocked/unknown)."
+]
+dependencies = [
+  "DAG profile: нет коллизии write_scope у тикетов без dependency path; shared write_scope вынесен в ранний тикет или защищён after.",
+  "DAG profile: blocked/unknown тикет не является after-зависимостью для несвязанных модулей (обход есть)."
+]
