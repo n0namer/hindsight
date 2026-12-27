@@ -48,6 +48,7 @@ For the Hermes memory owner: an outage delays memory work but never loses it, an
 - parent — _bmad-output/initiative-hindsight-trust/initiative-hindsight-trust.md, Requirements R5
 - evidence — .opencode/teamwork/20261217-135145-f28f/artifacts/fault-injection-dossier.md; artifacts/embeddings-fault-injection.md
 - reconcile — .opencode/teamwork/20261217-135145-f28f/artifacts/consolidation-backlog-recon.md
+- metric-predicates — tickets/epic-durability-recovery/metric-predicates/queue-metric-predicates.md (ticket 3.6: authoritative predicates + gate map); check_metric_predicates.py + samples/ reproduce the recorded #1065 numbers.
 
 ## Notes
 

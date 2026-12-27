@@ -1,0 +1,35 @@
+{
+  "captured_at": "2026-12-12T00:00:00Z",
+  "source": "synthetic fixture mirroring the consolidation-backlog-recon #1065 metric-conflict numbers (2706 / 2685 / 1416 at 2026-12-12). Same shape the source queries produce.",
+  "canonical": true,
+  "async_operations": [
+    {"status": "pending", "operation_type": "retain", "_repeat": 2500},
+    {"status": "pending", "operation_type": "consolidation", "_repeat": 200},
+    {"status": "pending", "operation_type": "refresh_mental_model", "_repeat": 6},
+    {"status": "processing", "operation_type": "consolidation", "_repeat": 1},
+    {"status": "failed", "operation_type": "retain", "_repeat": 3},
+    {"status": "completed", "operation_type": "retain", "_repeat": 20}
+  ],
+  "memory_units": [
+    {"bank_id": "hermes", "fact_type": "experience", "tags": ["scope-a", "common"], "consolidated_at": null, "consolidation_failed_at": null, "_repeat": 1416},
+    {"bank_id": "hermes", "fact_type": "world", "tags": ["other-dimension"], "consolidated_at": null, "consolidation_failed_at": null, "_repeat": 1269},
+    {"bank_id": "hermes", "fact_type": "observation", "tags": ["scope-a"], "consolidated_at": null, "consolidation_failed_at": null, "_repeat": 500},
+    {"bank_id": "hermes", "fact_type": "experience", "tags": ["scope-a"], "consolidated_at": "2026-12-10T10:00:00Z", "consolidation_failed_at": null, "_repeat": 400},
+    {"bank_id": "hermes", "fact_type": "experience", "tags": ["scope-a"], "consolidated_at": null, "consolidation_failed_at": "2026-12-11T18:00:00Z", "_repeat": 37}
+  ],
+  "observation_scopes": {
+    "hermes": [["scope-a"], ["scope-b"]]
+  },
+  "gates": [
+    {"name": "HindsightQueueDepthHigh", "metric": "pending_operations"},
+    {"name": "HindsightFailedOperations", "metric": "failed_operations"},
+    {"name": "HindsightReadinessFiring", "metric": "probe_success"},
+    {"name": "consolidation-reconcile-schedule", "metric": "pending_consolidation"},
+    {"name": "consolidator-is-there-work", "metric": "eligible_source_memories"}
+  ],
+  "expected": {
+    "pending_operations": 2706,
+    "pending_consolidation": 2685,
+    "eligible_source_memories": 1416
+  }
+}

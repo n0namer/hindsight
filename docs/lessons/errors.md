@@ -97,3 +97,14 @@ Canonical ledger for this project (created 2026-12-17 per Flywheel rule: no prio
 - Prevention rule: before and during long waves, watch free disk on the host (alert when < 5 GB, stop admitting new units when < 2 GB); treat "Failed to execute statement" / sqlite errors in worker logs as a DISK/STORAGE incident first (check disk before assuming provider faults); after a session-death wave, reclaim wedged workers by killing their processes instead of waiting on a timeout that never fires.
 - One focused regression check: wave preflight asserts `(Get-PSDrive C).Free -gt 5GB` and aborts/parks with a clear cause otherwise; post-wave, assert no worker is left in "running" state with SSE age > 10 min.
 - Outcome: open (disk reclaimed, watch not yet automated). Reviewer: Sentinel.
+
+## INC-20261227-13 — manual subagents dirtied main tree and duplicated bmad-loop dispatch
+
+- Original thread/task: session ses_d5e2a286d (hindsight-engine-qa, WDA), user asked to start work on HKM ready frontier (1.3, 3.6, 9.12, 9.30) "in max parallel".
+- Source snapshot: bmad-loop dry-run showed 4 ready tickets; policy [scm] isolation=worktree, max_parallel=6; commit a286cba1d4 (overlay) was clean at start.
+- Observed symptom: I launched 3 manual software-engineer subagents in the main tree (05/06/07 for 1.3/3.6/9.12) instead of starting bmad-loop. They produced untracked/edited files in the main checkout; subsequent `bmad-loop run` exited immediately with `git worktree is not clean — commit or stash first`. Result: duplicate dispatch (manual agents + bmad-loop would pick same tickets) and bmad-loop blocked from starting.
+- Cause (OBSERVED): operator/agent chose ad-hoc subagent dispatch over the project's single dispatcher (bmad-loop) for tickets that bmad-loop already owned; manual agents wrote to main tree, violating worktree isolation.
+- Corrective action: let manual agents finish, collect/verify their outputs, commit/stash to restore clean tree, then run bmad-loop for remaining frontier (9.30+); recorded this lesson.
+- Prevention rule: when bmad-loop is the dispatcher for a ticket tree, NEVER launch manual subagents on the same ready tickets in the main tree. Use `bmad-loop run` (worktree isolation) as the single dispatcher. If ad-hoc help is needed, run it in an isolated worktree and only on non-overlapping scope, and confirm `git status` is clean before `bmad-loop run`. One dispatcher per project (per AGENTS).
+- One focused regression check: before `bmad-loop run`, assert `git status --porcelain` is empty (or only allowed ignored noise) AND no manual agent is active on a ticket that appears in `bmad-loop run --dry-run` ready set.
+- Outcome: open (manual agents still finishing at time of record; bmad-loop not yet relaunched). Reviewer: Sentinel.

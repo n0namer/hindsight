@@ -1,0 +1,6 @@
+snapshot: samples\sample_snapshot.json
+captured_at: 2026-12-12T00:00:00Z
+  pending_operations       = 2706
+  pending_consolidation    = 2685
+  eligible_source_memories = 1416
+RESULT: PASS тАФ all recorded numbers reproduced; every gate names exactly one metric
