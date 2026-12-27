@@ -108,3 +108,14 @@ Canonical ledger for this project (created 2026-12-17 per Flywheel rule: no prio
 - Prevention rule: when bmad-loop is the dispatcher for a ticket tree, NEVER launch manual subagents on the same ready tickets in the main tree. Use `bmad-loop run` (worktree isolation) as the single dispatcher. If ad-hoc help is needed, run it in an isolated worktree and only on non-overlapping scope, and confirm `git status` is clean before `bmad-loop run`. One dispatcher per project (per AGENTS).
 - One focused regression check: before `bmad-loop run`, assert `git status --porcelain` is empty (or only allowed ignored noise) AND no manual agent is active on a ticket that appears in `bmad-loop run --dry-run` ready set.
 - Outcome: open (manual agents still finishing at time of record; bmad-loop not yet relaunched). Reviewer: Sentinel.
+
+## INC-20261227-14 — bmad-loop worktree-open-failed: Windows "Filename too long"
+
+- Original thread/task: bmad-loop 9.30 (run 20261227-225224-3ad7) in worktree C:\Users\USER\Documents\DEV\.teamwork-worktrees\hkm-bmadloop-930.
+- Source snapshot: worker-outcome.json phase=deferred, reason "unable to create file ... Filename too long".
+- Observed symptom: `git worktree add` failed while checking out long-named ticket files (epic-km-orchestrator tickets), so worker deferred instantly (0 tokens).
+- Cause (OBSERVED): Windows long path support not enabled for git (`core.longpaths` unset).
+- Corrective action: `git config --global core.longpaths true` and `git config core.longpaths true` in repo; restarted 9.30.
+- Prevention rule: on Windows hosts running bmad-loop/worktrees, ensure `git config --global core.longpaths true` (and repo-local) before launching waves. Treat "Filename too long" in worktree-open as env blocker, not ticket failure.
+- One focused regression check: `git config --get core.longpaths` returns `true` before bmad-loop run.
+- Outcome: fixed for this host (global+local set). Reviewer: Sentinel.
