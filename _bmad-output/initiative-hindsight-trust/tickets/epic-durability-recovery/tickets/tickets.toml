@@ -165,13 +165,25 @@ refine = true
 risk = "high"
 
 [[entry]]
+id = 17
+type = "story"
+title = "Prove baseline batch without TenantExtension"
+description = "After 3.14's accepted narrow batch/tenant addendum, use one disposable current-checkout WSL API, uniquely named pg0 and transparent independent Ollama ingress proxy with TenantExtension absent. One synchronous retain sends two distinct synthetic chunks under one document_id and must produce one captured SDK embedding request with at least two ordered inputs. Predeclare and compare exact input and raw body SHA-256, dimensions=1024, source/model/config identity, upstream and API 2xx finite 1024d outputs, and run-owned PID/listener cleanup. Stage a redacted 3.17-baseline-batch.json receipt. 3.14 v2 with extension cannot substitute; no source, shared service, VPS or production change. write_scope: [run-owned WSL scratch API/proxy/pg0 and synthetic bank, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.17-baseline-batch.json]; read_scope: [3.14 v2 verifier addendum, 3.16 plan, current checkout retain and embeddings paths, installed Ollama model identity]; role: Codex BMad Build; risk: high."
+verify = "Within a 5–20 minute owned run, one real Hindsight retain with two distinct chunks of one document_id yields one independently captured upstream /v1/embeddings input_count >= 2. Expected and observed ordered UTF-8 input hashes and exact raw SDK body hash match, model/source/config and dimensions=1024 are recorded, upstream/API return 2xx finite 1024d vectors, and API/proxy/pg0 PIDs and ports are cleaned up with exit codes. Missing batch capture, active extension or identity mismatch is BLOCKED/FAIL, never PASS. The staged receipt is redacted and independently reviewed; local proof does not close 3.1/3.13 or production gates."
+covers = ["R1", "R2"]
+after = [14]
+hitl = false
+refine = true
+risk = "high"
+
+[[entry]]
 id = 12
 type = "story"
 title = "Persist the Qwen3 embedder in Coolify and restore HKM search"
-description = "After 3.11 technical QA, 3.13 stored-vector compatibility, 3.14 synthetic SDK wire proof, 3.16 startup/recovery preflight proof and 3.1 marker checks pass, back up Coolify Compose/settings, pin the API image verified by 3.14 and sidecar from 3.11 by digest, switch embeddings to local endpoint, redeploy, and verify bounded HKM search. Create and stage a redacted repo receipt at _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json. Keep Gonka DeepSeek primary and GLM 5.3 fallback, reranker and stored vectors unchanged. write_scope: [Coolify Hindsight Compose and API embedding settings, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json]; read_scope: [3.1/3.11/3.13/3.14/3.16 repo QA receipts, current production Compose/settings, HKM inventory/search]; role: Codex BMad Build; risk: high."
+description = "After 3.11 technical QA, 3.13 stored-vector compatibility, 3.14 synthetic SDK wire proof, 3.16 startup/recovery preflight proof, 3.17 no-TenantExtension baseline batch proof and 3.1 marker checks pass, back up Coolify Compose/settings, pin the API image verified by 3.14 and sidecar from 3.11 by digest, switch embeddings to local endpoint, redeploy, and verify bounded HKM search. Create and stage a redacted repo receipt at _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json. Keep Gonka DeepSeek primary and GLM 5.3 fallback, reranker and stored vectors unchanged. write_scope: [Coolify Hindsight Compose and API embedding settings, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json]; read_scope: [3.1/3.11/3.13/3.14/3.16/3.17 repo QA receipts, current production Compose/settings, HKM inventory/search]; role: Codex BMad Build; risk: high."
 verify = "The staged redacted repo receipt records 3.11/3.13/3.14/3.1 gates, backup checksum and protected restore pointer, QA API/sidecar digests, readiness/retry marker carryover, Compose/read-back exit codes, two redeploy checks, bounded health/HKM search status and case hashes, zero PlusVibe embedding traffic evidence, rollback result if used, and limits. No private memory text, secrets or raw Compose is committed. A failed gate restores backup and records post-rollback probes."
 covers = ["R1", "R2"]
-after = [1, 11, 13, 14, 16]
+after = [1, 11, 13, 14, 16, 17]
 hitl = false
 refine = true
 risk = "high"
@@ -183,7 +195,7 @@ title = "Refactor sweep"
 description = "Cleanup only: deferred findings from this epic's plans and reviews."
 verify = "The epic's deferred findings are closed or refiled; the full suite stays at its baseline."
 covers = []
-after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 12]
+after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 17, 12]
 hitl = false
 risk = "low"
 

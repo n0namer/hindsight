@@ -3,8 +3,8 @@ title: 'Prove startup and backend recovery embedding preflights'
 type: 'chore'
 ticket: '16'
 created: '2026-12-28'
-status: ready-for-dev
-baseline_revision: 'e830a24440c8f5ca99b26698ee10274e59ac9c46'
+status: done
+baseline_revision: 21406a5399968881d8f95f76b4ca142cdc258647
 route: 'oneshot'
 risk: 'high'
 review: 'thorough'
@@ -59,9 +59,8 @@ deferred: []
 
 - 2026-12-28: 3.14 v2 verifier addendum accepted only `PASS_BATCH_TENANT_NARROW`. Replanned the paused 3.16 attempt against that exact input and a new versioned result; original BLOCKED receipts remain unchanged.
 
-## Auto Run Result
+## Controller acceptance — 2026-12-28
 
-- Status: blocked.
-- Required `../receipts/3.14-batch-tenant.json` is BLOCKED; the separate independently reviewed v2 addendum records PASS_BATCH_TENANT_NARROW, not the required named receipt verdict.
-- No services started, fault injected, or variant decision made. See `../receipts/3.16-embedding-preflights.json`.
-- Resume after the controller resolves the prerequisite and explicitly supplies acceptable evidence.
+- `3.16-embedding-preflights-v2-verifier-addendum.json` records independent PO QA and controller rechecks for startup `['test']` 200/finite1024, five proxy-only 503 responses, API live 200 while ready 503, recovery `['ping']` and normal query 200/finite1024, ready restored to 200 with the same API PID, and run-owned PID/port cleanup. Its source receipt retains `PENDING_INDEPENDENT_REVIEW`; the older `3.16-embedding-preflights.json` remains BLOCKED.
+- The Codex Loop run `20261228-204330-a8b1` stopped after its worker did not execute the experiment. A separate bounded Terra executor produced the v2 receipt under this ticket, and independent PO QA verified it. This manual `done` status accepts only `PASS_A_SCOPED_LOCAL`; it does not claim that the Loop completed or that production Hindsight is working.
+- No-extension baseline batch remains 3.17. Image lineage 3.1, stored-vector compatibility 3.13, protected cutover 3.12 and full HKM acceptance remain open.
