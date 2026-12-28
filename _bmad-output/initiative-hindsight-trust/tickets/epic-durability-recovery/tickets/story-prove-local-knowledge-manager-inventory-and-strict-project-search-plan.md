@@ -3,7 +3,7 @@ title: 'Prove local Knowledge Manager startup, auth and inventory'
 type: 'chore'
 ticket: '19'
 created: '2026-12-28'
-status: ready-for-dev
+status: blocked
 baseline_revision: e1d286c86ff8acbb622f308504fd8feaa368183a
 route: 'oneshot'
 risk: 'medium'
@@ -11,6 +11,8 @@ review: 'thorough'
 context: []
 warnings: []
 deferred: []
+blocked_at: "2026-12-28"
+blocked_reason: "Automatic approval review rejected removal of the owned Windows scratch build; cleanup cannot be verified."
 ---
 
 <intent-contract>
@@ -57,3 +59,11 @@ deferred: []
 ## Plan Change Log
 
 - 2026-12-28: Windows Node/npm and disposable Windows→WSL loopback transport preflight resolved the WSL-native Node gap. Scoped Windows HKM + WSL API plan is ready for a bounded runtime attempt; no HKM integration or receipt result is claimed here.
+
+## Implementation Notes
+
+Pinned HKM Windows scratch build succeeded (entry SHA-256 d4a0a1e342276d4cb220b8c3082f3dfe82e79988df9e19ae06438ff21d070db7). Model digest matched 3.18. Automatic approval review rejected owned scratch removal; no services were launched or banks written. Scratch path and junction warning are in the partial receipt.
+
+## Auto Run Result
+
+Status: blocked. Cleanup cannot be verified because automatic approval review rejected the scratch removal command. Auth and inventory were not run; no PASS is claimed.

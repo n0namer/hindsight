@@ -1,0 +1,20 @@
+{
+  "status": "BLOCKED",
+  "reason": "Automatic approval review rejected the owned scratch cleanup command",
+  "hkm_git_sha": "02a98dd4f068a48deaebdce469f5cca4a1646da8",
+  "windows_node": "v26.13.1",
+  "windows_npm": "11.20.0",
+  "scratch_build_exit": 0,
+  "built_entry_sha256": "d4a0a1e342276d4cb220b8c3082f3dfe82e79988df9e19ae06438ff21d070db7",
+  "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "scratch": "C:\\Users\\USER\\AppData\\Local\\Temp\\hkm319-11984681a094446b98fdc2cbd320d942",
+  "scratch_removed": false,
+  "services_launched": false,
+  "banks_written": false,
+  "auth_inventory": "NOT_RUN",
+  "notebooklm": "UNAVAILABLE: project not registered",
+  "limits": [
+    "Partial preflight only; no HKM integration, inventory or production claim.",
+    "Scratch contains a node_modules junction to the existing HKM dependency tree; remove the junction itself before removing the scratch directory."
+  ]
+}
