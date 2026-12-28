@@ -1,0 +1,42 @@
+{
+  "story": "3.1",
+  "title": "Verify the deployed API readiness and retry markers",
+  "observed_at_utc": "2026-12-28T13:23:23Z",
+  "result": "FAIL_LINEAGE",
+  "marker_result": "PASS",
+  "health_result": "PASS",
+  "repair_dependency": "3.12 remains gated until the API build lineage is demonstrated against accepted PR #6 source or a verified API image is prepared. The live markers themselves match.",
+  "repository_head": "df8858ecbfeebd2210afdac05c2db916ce696905",
+  "expected_pr": {"number": 6, "state": "OPEN", "head": "6d9814a4cd507971e9c82b24d0181f75391b97e3", "merge_commit": null},
+  "running_image": {"id": "sha256:517704dc101d3afcede3b5bd1b74b43284c6d9053494db7a62afd8275f4ebced", "repo_digest": "hindsight-api-local@sha256:517704dc101d3afcede3b5bd1b74b43284c6d9053494db7a62afd8275f4ebced", "revision_label": "eb1bcb4ec862d99aa61d6e748c7df89696a8cf5f", "created_utc": "2026-12-20T22:22:57.479575372Z", "state": "running"},
+  "health": {"live": {"http": 200, "status": "alive", "version": "1.3.1"}, "ready": {"http": 503, "status": "degraded", "database": "connected", "reason": "embeddings_unavailable", "embeddings": {"status": "unavailable", "provider": "openai", "reason": "provider_unavailable"}}},
+  "file_hashes_sha256": {
+    "api/http.py": {"pr6": "c0f7d6be71d44f1b418d454d20b2ac8faa60cb59987f0e16273694b19a9d1009", "running": "0fc51d9514cc1450fe31bcca452528cc053f8e1ac15e940f4bf34b07045cfc51", "label_commit": "2dfc22c3c46a952ea04d982e6fd9ecc141b983578ffde10c4783a4f96a89c0da"},
+    "engine/embeddings.py": {"pr6": "c77df0110431085e1c2aa0781cbcda4d6a4a2b3a3d34af0843e576c814fb7b85", "running": "c77df0110431085e1c2aa0781cbcda4d6a4a2b3a3d34af0843e576c814fb7b85", "label_commit": "8ad8cf5b7caa18e8e55ca77035cd6ae1fad9bb2757784e9421abbb6ee41f3a80"},
+    "engine/memory_engine.py": {"pr6": "b811babf7f44eab4f45fd002b5afa3cebf1cd7db724d29d8233b28d5a6df4dcd", "running": "b47f6ed6db1fb68c5ca7308818332ab2b195690977434f4f8a4dbe72b0a66211", "label_commit": "a77db6ac80e9ef53aedf063604061afa3a3bf0e3a511f65285b176bf60cc83d6"},
+    "engine/retain/embedding_utils.py": {"pr6": "fe169caa4da2b7973bb2faa1c2b869feec6d37fd631412ef5ee609ab92ac3c63", "running": "fe169caa4da2b7973bb2faa1c2b869feec6d37fd631412ef5ee609ab92ac3c63", "label_commit": "d4d3cd2f4825a611a177f2c5e8025b87f8f1a64ec6f146d1e8bca7cfbcf6383a"},
+    "engine/task_backend.py": {"pr6": "1033b68c1eb612bdf1e4982d6dc0621cf658bc0ca7c619d9b0e6266a81a9819f", "running": "1033b68c1eb612bdf1e4982d6dc0621cf658bc0ca7c619d9b0e6266a81a9819f", "label_commit": "1033b68c1eb612bdf1e4982d6dc0621cf658bc0ca7c619d9b0e6266a81a9819f"}
+  },
+  "marker_hashes_sha256_equal_in_pr6_and_running": {
+    "api/http.py:embeddings_unavailable_handler": "5d9eed55e8af976cf3416704835bfe79e244a3799bb9e67cd234e12e75d9f097",
+    "api/http.py:except EmbeddingsUnavailableError": "1344d09862173e3740408954251317db60319133e56ae7422619b0baa2a96a99",
+    "engine/memory_engine.py:_initialize_embeddings_for_startup": "99d91de212030ab97dd134421cc1583cd06cb9c3883eaaa327d24c51ecabce92",
+    "engine/memory_engine.py:health_check": "a492ab1600a6d927d308114199618ed9a27a0484b7c6998c7e2fa8cd7cd1d9a7",
+    "engine/memory_engine.py:except EmbeddingsUnavailableError": "bf914a00f35a34bca2e56089ac2258d3e92666f6b37f9423013a1d16d2ce5612",
+    "engine/retain/embedding_utils.py:EmbeddingsUnavailableError": "f00b12d4172a4c3d988f038fb526e7f1b05551cd5a32bbc1d1a038be9c301d5f",
+    "engine/retain/embedding_utils.py:_failure_policy": "eb87858422d9de67470c443362aae0035f53e05ce68c5583fd309e8563f8cdda"
+  },
+  "source_based_inference": ["HTTP handler returns 503 dependency_unavailable with Retry-After", "Task handler raises DeferOperation with retry_after_seconds; the source says no retry budget consumption", "Classification recognizes quota 402/429, transient 408/425/5xx, and configuration 4xx; retry metadata is bounded", "Source comparison to current PR #6 shows differences beyond bank profile in http.py and memory_engine.py, including query validation, pagination, and memory operation routing"],
+  "limits": ["Live health is observed; no retain, fault injection, retry drain or recovery was executed", "PR #6 is open and its current head is verified; labeled image revision does not account for modified runtime code, so complete build provenance is unverified", "Two PR test files are absent under /app/api/tests; no runtime test execution was attempted", "A previous six-of-seven comparison was not independently reproduced with the current PR head"],
+  "commands": [
+    {"readback": "ssh -o BatchMode=yes vps190-wda 'docker ps --format ...'", "exit": 0},
+    {"readback": "ssh vps190-wda 'docker inspect --format ... api-iimetojv5mvhtoffvtuqirrr'", "exit": 0},
+    {"readback": "ssh vps190-wda 'docker image inspect sha256:517704dc101d3afcede3b5bd1b74b43284c6d9053494db7a62afd8275f4ebced --format ...' (revision, created, RepoDigests only)", "exit": 0},
+    {"readback": "ssh vps190-wda 'docker exec -i api-iimetojv5mvhtoffvtuqirrr python -' with urllib.request GET http://127.0.0.1:8888/health/{live,ready}; pathlib read_bytes under /app/api/hindsight_api; hashlib.sha256", "exit": 0},
+    {"readback": "gh pr view 6 --json mergeCommit,headRefOid,files,state,title", "exit": 0},
+    {"readback": "git show <pr6-head-or-label-commit>:hindsight-api-slim/hindsight_api/<path> with Python hashlib.sha256", "exit": 0},
+    {"readback": "Compare SHA256(ast.get_source_segment(source,node).encode()) for named functions/class and except EmbeddingsUnavailableError in running image and PR #6 source via Python ast.parse/ast.walk", "exit": 0},
+    {"readback": "ssh docker exec cat for two mismatched source files; local difflib.unified_diff against PR #6 HEAD", "exit": 0}
+  ],
+  "production_writes": false
+}
