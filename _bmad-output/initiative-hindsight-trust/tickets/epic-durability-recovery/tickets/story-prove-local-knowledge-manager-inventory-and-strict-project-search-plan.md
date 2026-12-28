@@ -65,3 +65,7 @@ Pinned HKM Windows scratch build succeeded (entry SHA-256 d4a0a1e342276d4cb220b8
 ## Auto Run Result
 
 Status: blocked (historical first attempt). Cleanup could not be verified because automatic approval review rejected the scratch removal command. Auth and inventory were not run; no PASS is claimed. This section remains historical; the v2 result has a new receipt path above.
+
+## V2 Resume Observation
+
+The existing Codex BMAD Loop run `20261228-220904-5766` was rearmed for the v2 plan. Its worker returned an unfinished preflight turn without launching HKM/API or writing `3.19-local-hkm-startup-inventory-v2.json`. The Loop recorded `no-artifact`; its heartbeat later showed two stall nudges sent with zero send failures and no new transcript. After that observation and the owner's request to switch the Loop to Gonka DeepSeek, the operator stopped this run. This is no runtime verdict; the ticket remains ready for a verified executor route. The historical first-attempt receipt is unchanged.
