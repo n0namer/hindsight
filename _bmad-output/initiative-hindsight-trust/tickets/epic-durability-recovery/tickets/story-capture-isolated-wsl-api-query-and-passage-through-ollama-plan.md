@@ -3,7 +3,7 @@ title: "Capture isolated WSL API query and passage through Ollama"
 type: chore
 ticket: 15
 created: "2026-12-28"
-status: ready-for-dev
+status: done
 baseline_revision: b3f6d41c2ffcb2eb1ff01a68eb1d293e92fe4912
 route: full
 route_source: pinned
@@ -87,3 +87,9 @@ The verifier addendum is the only new work product. PASS_NARROW requires all fou
 ## Auto Run Result — historical v2 attempt
 
 Status: blocked. The single v2 run reported retain/list/recall and upstream HTTP 200 with finite 1024d vectors. Its original receipt records BLOCKED because the harness computed an auxiliary identity comparison before saving recall hashes and wrote constant zero passage-prefix counts. The staged v2 receipt and v1 receipt remain unchanged. The new verifier verdict belongs only in the separate addendum; this historical result is not a PASS.
+
+## Controller acceptance — 2026-12-28
+
+- Narrow 3.15 acceptance: `3.15-local-api-wire-v2-verifier-addendum.json` records independent review and `PASS_NARROW`; the original v1/v2 receipts remain `BLOCKED`. The controller re-parsed the addendum and recomputed the fixture/input hashes, list/recall ID and document hash equalities, HTTP/vector predicates, and saved PID/port cleanup predicates without a third API run.
+- Loop run `20261228-184055-6804` was stopped after its worker reported `task_complete` but the controller remained `dev-running`. The task's automated finalization did not complete; this `done` status is a documented manual acceptance of the narrow result, not a claim that the Loop completed or that HKM/VPS is working.
+- The saved post-harness cleanup observations lack their original commands, timestamps and individual exit codes. Story 3.14 still owns batch, startup/preflight, tenant override and other wire checks; stored-vector compatibility, image lineage and production cutover remain separate gates.
