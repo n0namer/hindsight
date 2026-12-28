@@ -3,19 +3,26 @@ title: 'Rebuild the local Qwen3 embedder and prove query/passage parity in QA'
 type: 'feature'
 ticket: '11'
 created: '2026-12-28'
-status: 'in-progress'
+status: 'in-review'
 baseline_revision: 'a04b2e2e6e6eec07798ae23def97ce082c6ec0e8'
 route: 'full'
 route_source: 'auto'
 risk: 'high'
-review: ''
-review_source: ''
-lenses_ran: []
+review: 'thorough'
+review_source: 'pinned'
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 followup_review_recommended: false
 context: []
 warnings: []
-deferred: []
+deferred:
+  - summary: >-
+      Pre-run fingerprints for production Compose and stored bank/vector content were unavailable, so unchanged content cannot be proven from before-and-after hashes.
+    evidence: |-
+      The API container ID and image match the pre-run readback, its provider remains OpenAI at PlusVibe, and the isolated QA commands made no database or deployment calls. No pre-run Compose-file or database content hash was captured; a content comparison would need that earlier evidence.
+    location: >-
+      /opt/data/hindsight-embedder-poc/service/qa-artifacts/verification.json
+    severity: 'high (unverified)'
 ---
 
 <intent-contract>
@@ -47,7 +54,7 @@ deferred: []
 
 - `/opt/data/hindsight-embedder-poc/service/Dockerfile` — currently unpinned `python:3.12-slim` and unpinned pip install; original SHA-256 `6daac2f0e7764cacd26eea043d8c8c27f36c076f74dd80a23d544f8df975492e`.
 - `/opt/data/hindsight-embedder-poc/service/app.py` — current `model.embed()` passage-only endpoint; original SHA-256 `a085b99cdc0036d6ed141288f31d828072b54b53661db674b4583a68c53a593f`.
-- `/opt/data/hindsight-embedder-poc/models--Qdrant--Qwen3-Embedding-0.6B-onnx/snapshots/af95f2c416ffe9379369ad64f9113e865db6112c/` — cached model; ONNX SHA-256 `b39d0623bfc7d2dfc2dcc0d32152c5c5b8d61e9e74679e8222dcce5cf32486b9`, tokenizer SHA-256 `def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb8df8b4b50a` (verified cache digest; story text omits a character).
+- `/opt/data/hindsight-embedder-poc/models--Qdrant--Qwen3-Embedding-0.6B-onnx/snapshots/af95f2c416ffe9379369ad64f9113e865db6112c/` — cached model; ONNX SHA-256 `b39d0623bfc7d2dfc2dcc0d32152c5c5b8d61e9e74679e8222dcce5cf32486b9`, tokenizer SHA-256 `def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a` (verified cache digest; story text omits characters).
 - `hindsight-api-slim/hindsight_api/engine/embeddings.py` — live OpenAI provider request contract; preserve untouched. Query/passage distinction needs an explicit QA sidecar mode.
 - Hermes `main/t_c95b2ea8`, `main/t_ee6684ac` — record missing historical baseline and passage-only POC; no prior digest or lock recovered.
 
@@ -67,9 +74,37 @@ deferred: []
 
 ## Implementation Notes
 
+- The VPS service was not versioned at entry. Original files were committed as `084d682dd93f3dde6163c5af99351f5a27e3d7a8`; the independent reference was committed separately as `2be2b4566fb29c26204c4f1551906b5c23b16262` before candidate work.
+- Candidate source commit: `ab7e7be8a262090c8e14d51f30dc55e8f3445f82`; two clean-checkout run artifacts and production readback: `1874dfde19099d18a71a0699c2b2b5e11b664844` under `/opt/data/hindsight-embedder-poc/service/qa-artifacts/`.
+- Two clean checkout builds produced image digest `sha256:fa8f2f9bee42226f786524d8160d8fd4d1280889848828787f04530a8b14587f`; each parity report passed four explicit mode cases with 1024 finite values. Negative tests passed. Main-session repeat of `./build.sh && ./qa/run-parity.sh && ./qa/test-negative.sh` exited 0 with the same digest and four PASS cases.
+- BuildKit attestation metadata initially made OCI index digests differ despite identical layers. Fixed `SOURCE_DATE_EPOCH` and `--provenance=false` gave matching image digests on the two clean checkouts.
+- Production API container ID and image match pre-run readback; provider remains OpenAI at PlusVibe. No pre-run Compose or database fingerprints were captured, so unchanged bank/vector contents cannot be proven from hashes. QA commands did not use database writes or production deployment commands.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+### 2026-12-28 — Review pass
+- verdicts: 18 findings — high 0, medium 9, low 5, false 2, maybe-false 2
+- findings:
+  - `[medium]` `[patch]` `qa/test-negative.sh` could hide a failed Python check behind `tee` — replaced the pipeline with captured output and propagated the Python exit status; injected exit 7 and negative suite passed.
+  - `[medium]` `[patch]` `qa/reference.py` verified only two of five model files — it now verifies all five against `qa/model.sha256`; corrupt config was rejected before vector output.
+  - `[medium]` `[patch]` `qa/parity.py` accepted digest-valid reference metadata for a different model — it now binds revision and five file hashes to policy and manifest; mismatch tests report BLOCKED.
+  - `[medium]` `[patch]` `qa/run-parity.sh` could attribute an arbitrary `QA_IMAGE` to current source — removed the override and selected the current source-tagged image; absent image fails.
+  - `[low]` `[patch]` `build.sh` could stamp edited build inputs with unchanged HEAD — added a dirty-input check before staging; focused dirty build was rejected.
+  - `[low]` `[reject]` short fixtures do not test 32768-token truncation — the ticket requires parity on fixed inputs, and adding a maximum-length inference would add substantial QA cost without changing the evidenced four-case result.
+  - `[medium]` `[patch]` single-input probes missed the batch query path — added a two-query request with index and vector comparison to reference and single-query results.
+  - `[low]` `[patch]` unsupported model and whitespace-only input branches lacked probes — added both to the candidate HTTP rejection checks.
+  - `[maybe-false]` `[defer]` unchanged production bank/vector contents cannot be proved from hashes — API ID/image matched preflight and QA had no DB writes, but no pre-run content fingerprints exist to settle this claim; recorded in `deferred`.
+  - `[false]` `[reject]` candidate vectors were not archived — the ticket requires reference vectors and candidate per-case measurements, both present; the recorded image digest, source, inputs and reference permit re-execution.
+  - `[medium]` `[patch]` malformed candidate HTTP JSON could escape without machine-readable FAIL — added candidate error handling and an HTTP-shaped array test that failed before the fix and passed afterward.
+  - `[low]` `[patch]` finite values could overflow cosine arithmetic — arithmetic errors and nonfinite cosine now report FAIL; a finite-overflow negative case passed.
+  - `[medium]` `[patch]` duplicate finding on the shell pipeline — the same exit-status repair and injected-exit check settle it.
+  - `[medium]` `[patch]` duplicate finding on arbitrary `QA_IMAGE` attribution — current source-tagged image selection settles it.
+  - `[low]` `[reject]` unbounded request size could exhaust the isolated sidecar — it is not routed to live traffic in this ticket; adding public validation limits would create a new service contract beyond the QA gate.
+  - `[medium]` `[patch]` verification-gap lens found no two-query batch assertion — the added batch probe compares indices and both vectors to the pinned reference and singles.
+  - `[false]` `[reject]` held-out retrieval is absent — the story places that check before production cutover; this ticket's acceptance is the isolated build and parity gate for 3.12.
+  - `[maybe-false]` `[defer]` intent lens also noted missing before-and-after production content evidence — the same pre-run fingerprint gap leaves bank/vector invariance unprovable; one deferred item records the shared cause.
 
 ## Design Notes
 
