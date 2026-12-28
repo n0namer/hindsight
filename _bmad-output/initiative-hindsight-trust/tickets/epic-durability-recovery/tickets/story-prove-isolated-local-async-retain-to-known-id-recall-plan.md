@@ -56,7 +56,7 @@ deferred: []
 ## Plan Change Log
 
 - 2026-12-28: Created a narrow plan after the stopped no-run Loop attempt; no runtime or receipt result is claimed here.
-- 2026-12-28: The second Codex Loop run `20261228-214206-cc97` also ended after preflight without runtime or receipt and was stopped. A bounded Codex executor ran the exact isolated scenario, and independent PO QA accepted its redacted receipt under `PASS_LOCAL_SEARCH_E2E`; the two Loop runs are not marked successful.
+- 2026-12-28: The second Codex Loop worker returned an unfinished final after preflight without runtime or receipt. The operator stopped both Loop runs before their 600-second grace window; why each worker returned early is unknown. A bounded Codex executor ran the exact isolated scenario, and independent PO QA accepted its redacted receipt under `PASS_LOCAL_SEARCH_E2E`; the two Loop runs are not marked successful.
 
 ## Subsequent Bounded Execution and Independent Acceptance
 

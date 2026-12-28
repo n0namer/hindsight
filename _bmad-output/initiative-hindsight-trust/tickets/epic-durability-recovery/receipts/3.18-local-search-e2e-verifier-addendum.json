@@ -22,7 +22,7 @@
   "limits": [
     "One disposable local synthetic source/model/config run only. Existing stored vectors, production API image and VPS readiness are not proven.",
     "Knowledge Manager inventory, project isolation, search and production-equivalent QA acceptance were not exercised.",
-    "Codex BMAD Loop runs 20261228-213554-7ab5 and 20261228-214206-cc97 ended without the test and were stopped. This verifier accepts the subsequent bounded Codex executor evidence, not those runs."
+    "Codex BMAD Loop worker turns 20261228-213554-7ab5 and 20261228-214206-cc97 returned unfinished finals without the test. The operator stopped both runs before their grace window. This verifier accepts the subsequent bounded Codex executor evidence, not those runs."
   ],
   "review": "Independent PO read-only QA recalculated the receipt, harness, prerequisite, source/config, synthetic input and exact SDK body hashes; verified the operation chronology, captured vectors, matching IDs and cleanup. Controller independently checked receipt predicates."
 }
