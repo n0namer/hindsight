@@ -1,0 +1,292 @@
+{
+  "harness_version": "3.18-owned-single-run",
+  "status": "PASS_LOCAL_SEARCH_E2E",
+  "run_id": "1798483575-35313",
+  "bank_sha256": "9d9b225f73e0e861b8f46305e1094673768faee659093722854d396a0e493111",
+  "document_sha256": "5f18d616f9838584b18cf4343f561ca4394157dbce6343b873fd27155da3126e",
+  "source_sha": "c37bad24e16caaa35cf95aab07eeb643c4879f0d",
+  "ports": {
+    "api": 33329,
+    "db": 33241,
+    "proxy": 36115
+  },
+  "pg0_identity": "wire315-1798483575-35313",
+  "model": "qwen3-embedding:0.6b",
+  "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "upstream": "http://172.29.96.1:11434",
+  "captures": [
+    {
+      "window": "operation",
+      "path": "/v1/embeddings",
+      "body_sha256": "882b1ed58c80eb59dc332bd1885d57361dd03369f07edcd3408473227be88cbf",
+      "input_sha256": [
+        "163a6d18d831f314624e86e903c385c605661e566e0cf8cae36eaced41678c39"
+      ],
+      "input_count": 1,
+      "body_keys": [
+        "model",
+        "input",
+        "dimensions",
+        "encoding_format"
+      ],
+      "body_fields": {
+        "model": "qwen3-embedding:0.6b",
+        "dimensions": 1024,
+        "encoding_format": "base64"
+      },
+      "model": "qwen3-embedding:0.6b",
+      "mode_present": false,
+      "query_prefix_occurrences": [
+        0
+      ],
+      "passage_prefix_occurrences": [
+        null
+      ],
+      "real_lf_present": [
+        false
+      ],
+      "literal_backslash_n_present": [
+        false
+      ],
+      "upstream_status": 200,
+      "vector_count": 1,
+      "dimensions": [
+        1024
+      ],
+      "finite1024": true
+    },
+    {
+      "window": "recall",
+      "path": "/v1/embeddings",
+      "body_sha256": "47c4b6e60882d327c724a8b59cb947f43c534b9eb94796aeb6dee7c6bda34d67",
+      "input_sha256": [
+        "663fc0575b72d02986ed8c837da53be7026b1aea744161b1c7e3f21d8393bc77"
+      ],
+      "input_count": 1,
+      "body_keys": [
+        "model",
+        "input",
+        "dimensions",
+        "encoding_format"
+      ],
+      "body_fields": {
+        "model": "qwen3-embedding:0.6b",
+        "dimensions": 1024,
+        "encoding_format": "base64"
+      },
+      "model": "qwen3-embedding:0.6b",
+      "mode_present": false,
+      "query_prefix_occurrences": [
+        1
+      ],
+      "passage_prefix_occurrences": [
+        null
+      ],
+      "real_lf_present": [
+        true
+      ],
+      "literal_backslash_n_present": [
+        false
+      ],
+      "upstream_status": 200,
+      "vector_count": 1,
+      "dimensions": [
+        1024
+      ],
+      "finite1024": true
+    }
+  ],
+  "exit_codes": {
+    "import": 0,
+    "api_shutdown": 0,
+    "proxy_shutdown": 0
+  },
+  "notebooklm": "UNAVAILABLE: repository mapping absent; no upload performed",
+  "config_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b",
+  "case_input_sha256": "163a6d18d831f314624e86e903c385c605661e566e0cf8cae36eaced41678c39",
+  "case_query_sha256": "1df1ba08ed20df41269a8e753a5600a5d53ea1722964db96fe58aaf0222b401c",
+  "source_tree": "2c6196a9e3e639a4e315e05c4fbd67f213f5d338",
+  "tenant_extension_env_present": false,
+  "image_digest": "NOT_APPLICABLE_LOCAL_SOURCE_RUN",
+  "prerequisites": {
+    "3.15_addendum": {
+      "sha256": "6f729b204ee509664e4adf12ea6a02237aed0f45a54fca711b12da38f23c82ec",
+      "verdict": "PASS_NARROW"
+    },
+    "3.16_addendum": {
+      "sha256": "77573dfad36abff05602e1747c624a3f459cfb0404d9956ee36b82b3f3e696e9",
+      "verdict": "PASS_A_SCOPED_LOCAL"
+    },
+    "3.17_addendum": {
+      "sha256": "efa02533dff009a898a185eaa37e9764764ba83877c4da4a41da51ee230d2773",
+      "verdict": "PASS_BASELINE_BATCH_NARROW"
+    },
+    "3.13": "BLOCKED"
+  },
+  "expected": {
+    "retain_input": "163a6d18d831f314624e86e903c385c605661e566e0cf8cae36eaced41678c39",
+    "query_input": "663fc0575b72d02986ed8c837da53be7026b1aea744161b1c7e3f21d8393bc77",
+    "retain_body": "882b1ed58c80eb59dc332bd1885d57361dd03369f07edcd3408473227be88cbf",
+    "query_body": "47c4b6e60882d327c724a8b59cb947f43c534b9eb94796aeb6dee7c6bda34d67"
+  },
+  "steps": {
+    "identity": {
+      "status": "PASS"
+    },
+    "ownership": {
+      "status": "PASS"
+    },
+    "health": {
+      "status": "PASS",
+      "live_http": 200,
+      "ready_http": 200
+    },
+    "async_retain": {
+      "status": "PASS",
+      "http": 200,
+      "success": true,
+      "async": true,
+      "operation_id_sha256": "0bb5d9694a085313ddcc2df22471c96e8dfa5195cdf6116018e315161297aa80"
+    },
+    "operation": {
+      "status": "PASS",
+      "polls": [
+        {
+          "http": 200,
+          "status": "pending"
+        },
+        {
+          "http": 200,
+          "status": "pending"
+        },
+        {
+          "http": 200,
+          "status": "pending"
+        },
+        {
+          "http": 200,
+          "status": "pending"
+        },
+        {
+          "http": 200,
+          "status": "completed"
+        }
+      ],
+      "poll_interval_seconds": 1,
+      "elapsed_seconds": 4.032,
+      "terminal": "completed"
+    },
+    "list": {
+      "status": "PASS",
+      "http": 200,
+      "matching_count": 1,
+      "memory_id_sha256": "a0d8e713b1aa6a80f96ef75931a44193da3e25dca017ad3c9e04172111da351d",
+      "document_id_sha256": "5f18d616f9838584b18cf4343f561ca4394157dbce6343b873fd27155da3126e"
+    },
+    "recall": {
+      "status": "PASS",
+      "http": 200,
+      "matching_count": 1,
+      "memory_id_sha256": "a0d8e713b1aa6a80f96ef75931a44193da3e25dca017ad3c9e04172111da351d",
+      "document_id_sha256": "5f18d616f9838584b18cf4343f561ca4394157dbce6343b873fd27155da3126e"
+    },
+    "embedding_capture": {
+      "status": "PASS",
+      "retain_window": "operation",
+      "recall_window": "recall"
+    }
+  },
+  "model_identity_verified": true,
+  "import_path": "/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa/hindsight-api-slim/hindsight_api/__init__.py",
+  "pre_request_listeners": {
+    "api": {
+      "pid": 35318,
+      "port": 33329,
+      "command": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python -m hindsight_api.main --host 127.0.0.1 --port 33329",
+      "ss_exit_code": 0
+    },
+    "db": {
+      "pid": 35378,
+      "port": 33241,
+      "command": "/tmp/wire315-7janudyx/.pg0/installation/18.7.0/bin/postgres -D /tmp/wire315-7janudyx/.pg0/instances/wire315-1798483575-35313/data -F -p 33241 -c effective_cache_size=1GB -c logging_collector=on -c maintenance_work_mem=512MB -c max_parallel_maintenance_workers=4 -c log_filename=postgresql-%Y-%m-%d.log -c log_rotation_age=1d -c log_rotation_size=100MB -c log_timezone=UTC -c timezone=UTC -c shared_buffers=256MB -c log_directory=log -c work_mem=64MB",
+      "ss_exit_code": 0
+    },
+    "proxy": {
+      "pid": 35313,
+      "port": 36115,
+      "command": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python /tmp/wire318-owned.py",
+      "ss_exit_code": 0
+    }
+  },
+  "pg0_data_directory": "/tmp/wire315-7janudyx/.pg0/instances/wire315-1798483575-35313/data",
+  "runtime_custom_tenant_env_present": false,
+  "cleanup": {
+    "api": {
+      "pid": 35318,
+      "port": 33329,
+      "kill_0_exit_code": 1,
+      "process_absent": true,
+      "ss_exit_code": 0,
+      "port_closed": true
+    },
+    "db": {
+      "pid": 35378,
+      "port": 33241,
+      "kill_0_exit_code": 1,
+      "process_absent": true,
+      "ss_exit_code": 0,
+      "port_closed": true
+    },
+    "proxy": {
+      "pid": 35313,
+      "port": 36115,
+      "kill_0_exit_code": 0,
+      "process_absent": false,
+      "ss_exit_code": 0,
+      "port_closed": true
+    }
+  },
+  "scratch": "/tmp/wire315-7janudyx",
+  "harness_sha256": "ea7c52037cbd977e91f911d0e413ad1f4f1da7ad734c9c0fda5162704c450e5c",
+  "independent_post_exit": {
+    "commands": [
+      "kill -0 35318",
+      "kill -0 35378",
+      "kill -0 35313",
+      "ss -ltnp"
+    ],
+    "kill_0_exit_codes": [
+      1,
+      1,
+      1
+    ],
+    "ss_exit_code": 0,
+    "ports_closed": {
+      "33329": true,
+      "33241": true,
+      "36115": true
+    },
+    "note": "Proxy PID was harness itself; independently checked after exit."
+  },
+  "acceptance": "PENDING_INDEPENDENT_REVIEW",
+  "harness_exit_code": 0,
+  "limits": [
+    "Local synthetic WSL source/model run only; no production image, stored-vector compatibility, HKM or cutover evidence.",
+    "Embedding request for async retain was captured in the operation-poll window, after retain response and before terminal completed.",
+    "ArchSteer snapshot stale and .pytest_cache inaccessible; UNAVAILABLE, not refreshed.",
+    "NotebookLM project mapping UNAVAILABLE; HKM not used."
+  ],
+  "execution_commands": [
+    "wsl python3 syntax check via ast.parse /tmp/wire318-owned.py",
+    "wsl /home/user/hindsight-api-slim-qa-20261211/.venv/bin/python /tmp/wire318-owned.py",
+    "independent post-exit kill -0 and ss -ltnp",
+    "verify exact owned /tmp path then remove scratch after process/port checks"
+  ],
+  "observed_checkout_note": "Story committed at f8d3929ee6079ff86268eaddca3e04e85cb64d49; source checkout at launch c37bad24e16caaa35cf95aab07eeb643c4879f0d; hindsight-api-slim tree identical 2c6196a9e3e639a4e315e05c4fbd67f213f5d338.",
+  "scratch_cleanup": {
+    "target": "/tmp/wire315-7janudyx",
+    "verified_exact_owned_path": true,
+    "removed": true,
+    "method": "shutil.rmtree after all owned processes absent and ports closed"
+  }
+}

@@ -3,7 +3,7 @@ title: 'Prove isolated local async retain to known-id recall'
 type: 'chore'
 ticket: '18'
 created: '2026-12-28'
-status: ready-for-dev
+status: done
 baseline_revision: e4d9c7bdce04ebf1bddbe7c7aa3ab7daa17bc34d
 route: 'oneshot'
 risk: 'medium'
@@ -38,9 +38,9 @@ deferred: []
 
 ## Tasks & Acceptance
 
-- [ ] Check 3.15–3.17 accepted addenda, exact current API route/body in `hindsight_api/api/http.py` and `tests/test_http_api_integration.py`, source/import/model/config identity, venv and owned ports. If they differ, record the mismatch before launch.
-- [ ] Run health → one async retain → bounded completed operation → list readback → recall same ID; record HTTP/status/ID hashes and independent Ollama embedding capture with finite1024 checks.
-- [ ] Clean up owned processes/data and verify ports/PIDs absent; stage a redacted receipt and request independent review. Failed/missing step is not PASS.
+- [x] Check 3.15–3.17 accepted addenda, exact current API route/body in `hindsight_api/api/http.py` and `tests/test_http_api_integration.py`, source/import/model/config identity, venv and owned ports. If they differ, record the mismatch before launch.
+- [x] Run health → one async retain → bounded completed operation → list readback → recall same ID; record HTTP/status/ID hashes and independent Ollama embedding capture with finite1024 checks.
+- [x] Clean up owned processes/data and verify ports/PIDs absent; stage a redacted receipt and request independent review. Failed/missing step is not PASS.
 
 ## Verification
 
@@ -56,3 +56,10 @@ deferred: []
 ## Plan Change Log
 
 - 2026-12-28: Created a narrow plan after the stopped no-run Loop attempt; no runtime or receipt result is claimed here.
+- 2026-12-28: The second Codex Loop run `20261228-214206-cc97` also ended after preflight without runtime or receipt and was stopped. A bounded Codex executor ran the exact isolated scenario, and independent PO QA accepted its redacted receipt under `PASS_LOCAL_SEARCH_E2E`; the two Loop runs are not marked successful.
+
+## Subsequent Bounded Execution and Independent Acceptance
+
+`../receipts/3.18-local-search-e2e.json` (SHA-256 `f5a8d3bc3fcecd96f7e2a120148e644c538ee02c344c539444daa4214d76f219`) records live/ready 200, one async retain 200 with operation ID, five polls ending `completed` in 4.032 seconds, and list/recall 200 with the same memory and document ID hashes. Two real Ollama proxy captures returned finite 1024d vectors. Independent post-exit checks found all three PIDs absent, all three ports closed and the owned scratch directory removed.
+
+Independent PO read-only QA recalculated prerequisite, source/config, input and SDK body hashes and checked operation chronology, ID equality and cleanup. `../receipts/3.18-local-search-e2e-verifier-addendum.json` records `PASS_LOCAL_SEARCH_E2E`. This manually accepted local ticket does not claim that either stopped Loop run completed. It does not accept HKM, production image/vector compatibility, the production-equivalent QA stand or cutover.

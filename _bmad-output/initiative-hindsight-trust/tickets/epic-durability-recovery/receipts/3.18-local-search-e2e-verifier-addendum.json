@@ -1,0 +1,28 @@
+{
+  "verdict": "PASS_LOCAL_SEARCH_E2E",
+  "acceptance": "INDEPENDENT_REVIEW_COMPLETED",
+  "source_receipt": "3.18-local-search-e2e.json",
+  "source_receipt_sha256": "f5a8d3bc3fcecd96f7e2a120148e644c538ee02c344c539444daa4214d76f219",
+  "historical_receipt_acceptance": "PENDING_INDEPENDENT_REVIEW",
+  "harness_sha256": "ea7c52037cbd977e91f911d0e413ad1f4f1da7ad734c9c0fda5162704c450e5c",
+  "source_tree": "2c6196a9e3e639a4e315e05c4fbd67f213f5d338",
+  "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "config_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b",
+  "checks": {
+    "prerequisite_hashes_and_verdicts": true,
+    "source_model_config_and_expected_request_hashes": true,
+    "health_live_and_ready_200": true,
+    "one_async_retain_200_with_operation_id": true,
+    "five_polls_terminal_completed_before_readback": true,
+    "list_and_recall_200_same_memory_and_document_id_hashes": true,
+    "two_real_proxy_embedding_requests_200_finite1024": true,
+    "pre_request_pid_listener_ownership": true,
+    "post_exit_pid_absent_ports_closed_and_owned_scratch_removed": true
+  },
+  "limits": [
+    "One disposable local synthetic source/model/config run only. Existing stored vectors, production API image and VPS readiness are not proven.",
+    "Knowledge Manager inventory, project isolation, search and production-equivalent QA acceptance were not exercised.",
+    "Codex BMAD Loop runs 20261228-213554-7ab5 and 20261228-214206-cc97 ended without the test and were stopped. This verifier accepts the subsequent bounded Codex executor evidence, not those runs."
+  ],
+  "review": "Independent PO read-only QA recalculated the receipt, harness, prerequisite, source/config, synthetic input and exact SDK body hashes; verified the operation chronology, captured vectors, matching IDs and cleanup. Controller independently checked receipt predicates."
+}
