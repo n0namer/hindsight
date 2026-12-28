@@ -1,0 +1,211 @@
+{
+  "verdict": "PASS_NARROW",
+  "acceptance": "INDEPENDENT_REVIEW_COMPLETED",
+  "scope": "Isolated synthetic retain/list/recall tracer for the same source, model and normalized config only.",
+  "receipt_sha256": "0a42c6a5c894fd3d9517877a91b126106d723e06daeba3c63361fd2e25c55c50",
+  "harness_sha256": "2e2f705725c4c675569c6846455272b6a249a4a2d53508f29546327224ebcea0",
+  "source_sha": "b3f6d41c2ffcb2eb1ff01a68eb1d293e92fe4912",
+  "model": "qwen3-embedding:0.6b",
+  "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "normalized_config_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b",
+  "historical_receipts": {
+    "v1_status": "BLOCKED",
+    "v2_status": "BLOCKED",
+    "v2_harness_reported_status": "PASS",
+    "v2_failure_unchanged": true
+  },
+  "identity": {
+    "evidence": "v2 cases.list and cases.recall field paths; harness hashes items[0] and selected results[i] separately, then compares them",
+    "list_id_sha256": "3da8f13be6af5cbe10b6c5e425e1efd32a901841ba20f21c5047e432294a9f8b",
+    "recall_id_sha256": "3da8f13be6af5cbe10b6c5e425e1efd32a901841ba20f21c5047e432294a9f8b",
+    "list_document_sha256": "26d68550c802215995095b28a69bfc6b73e9d5241bb2eedbdece203d5d930a4a",
+    "recall_document_sha256": "26d68550c802215995095b28a69bfc6b73e9d5241bb2eedbdece203d5d930a4a",
+    "recomputed_doc_run_id_sha256": "26d68550c802215995095b28a69bfc6b73e9d5241bb2eedbdece203d5d930a4a",
+    "paths": [
+      "items[0].id",
+      "items[0].document_id",
+      "results[0].id",
+      "results[0].document_id"
+    ],
+    "auxiliary_matching_memory": "Excluded as proof; computed before recall hashes, which are separately derived and compared later.",
+    "verdict": "PASS",
+    "limitations": [
+      "Saved hashes establish equality under SHA-256 collision resistance; original response fields are not retained.",
+      "The earlier matching_memory boolean is excluded."
+    ]
+  },
+  "capture": {
+    "evidence": "v2 replay fixtures, expected_input_sha256, expected_ordered_inputs, expected_body_sha256, captures; harness decoded inbound input",
+    "recomputed_plain_passage_sha256": "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3",
+    "recomputed_prefix_lf_plus_query_sha256": "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5",
+    "retain_body_sha256": "92c10924b049d14e1726d6b18415a0c9270bb84eea952b42008c4ac5f09652a2",
+    "recall_body_sha256": "331f2e3bbe4b76cac19abba204a38f1e6cd4fbe93ad7a8d6bc09632f1f8dc05b",
+    "body_hash_check": "Captured hashes equal predeclared expected hashes; raw bodies unavailable for independent recomputation.",
+    "measured_retain_query_prefix_count": 0,
+    "measured_query_prefix_count": 1,
+    "measured_query_real_lf": true,
+    "measured_query_literal_backslash_n": false,
+    "mode_present": false,
+    "passage_prefix_inference": "Captured full decoded input hash equals exact plain fixture hash; no added prefix or other bytes, assuming SHA-256 collision resistance. Hardcoded passage_prefix_occurrences is excluded.",
+    "verdict": "PASS",
+    "comparisons": {
+      "retain": {
+        "expected_input_sha256": [
+          "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3"
+        ],
+        "observed_input_sha256": [
+          "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3"
+        ],
+        "expected_body_sha256": "92c10924b049d14e1726d6b18415a0c9270bb84eea952b42008c4ac5f09652a2",
+        "observed_body_sha256": "92c10924b049d14e1726d6b18415a0c9270bb84eea952b42008c4ac5f09652a2",
+        "input_equal": true,
+        "body_equal": true
+      },
+      "recall": {
+        "expected_input_sha256": [
+          "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5"
+        ],
+        "observed_input_sha256": [
+          "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5"
+        ],
+        "expected_body_sha256": "331f2e3bbe4b76cac19abba204a38f1e6cd4fbe93ad7a8d6bc09632f1f8dc05b",
+        "observed_body_sha256": "331f2e3bbe4b76cac19abba204a38f1e6cd4fbe93ad7a8d6bc09632f1f8dc05b",
+        "input_equal": true,
+        "body_equal": true
+      }
+    },
+    "limitations": [
+      "Raw bodies are unavailable for independent rehash; observed body hashes are compared to predeclared expected hashes.",
+      "Passage prefix inference assumes SHA-256 collision resistance; the hardcoded passage prefix counter is excluded."
+    ]
+  },
+  "ownership_and_cleanup": {
+    "evidence": "v2 pre_request_listeners, pg0_data_directory, cleanup.independent_post_harness, exit_codes; harness source orders listener collection and ownership assertions before retain window",
+    "listeners": {
+      "api": {
+        "pid": 24458,
+        "port": 43337,
+        "ss_exit_code": 0,
+        "process_role": "hindsight_api.main",
+        "address": "127.0.0.1",
+        "process_command": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python -m hindsight_api.main --host 127.0.0.1 --port 43337",
+        "source_reference": "v2 pre_request_listeners.api"
+      },
+      "db": {
+        "pid": 24517,
+        "port": 50915,
+        "ss_exit_code": 0,
+        "process_role": "postgres with recorded pg0 data directory",
+        "address": "127.0.0.1",
+        "process_command": "/tmp/wire315-1hnd_r8x/.pg0/installation/18.7.0/bin/postgres -D /tmp/wire315-1hnd_r8x/.pg0/instances/wire315-1798475587-24454/data -F -p 50915 -c log_directory=log -c maintenance_work_mem=512MB -c timezone=UTC -c logging_collector=on -c log_timezone=UTC -c shared_buffers=256MB -c log_filename=postgresql-%Y-%m-%d.log -c log_rotation_size=100MB -c effective_cache_size=1GB -c max_parallel_maintenance_workers=4 -c work_mem=64MB -c log_rotation_age=1d",
+        "source_reference": "v2 pre_request_listeners.db"
+      },
+      "proxy": {
+        "pid": 24454,
+        "port": 41839,
+        "ss_exit_code": 0,
+        "process_role": "wire315-harness-v2.py",
+        "address": "127.0.0.1",
+        "process_command": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python /tmp/wire315-harness-v2.py",
+        "source_reference": "v2 pre_request_listeners.proxy"
+      }
+    },
+    "post_harness": {
+      "api": {
+        "pid": 24458,
+        "port": 43337,
+        "process_absent": true,
+        "port_closed": true
+      },
+      "db": {
+        "pid": 24517,
+        "port": 50915,
+        "process_absent": true,
+        "port_closed": true
+      },
+      "proxy": {
+        "pid": 24454,
+        "port": 41839,
+        "process_absent": true,
+        "port_closed": true
+      }
+    },
+    "exit_codes": {
+      "import": 0,
+      "api_shutdown": 0,
+      "proxy_shutdown": 0,
+      "harness": 0
+    },
+    "cleanup_observation_limit": "Saved independent observations report process_absent and port_closed; their individual command exit codes are not recorded.",
+    "pg0_data_directory": "/tmp/wire315-1hnd_r8x/.pg0/instances/wire315-1798475587-24454/data",
+    "pg0_data_directory_source": "v2 pg0_data_directory",
+    "verdict": "PASS",
+    "limitations": [
+      "Saved independent post-harness process and port observations do not record individual command exit codes.",
+      "Process command and listener evidence are saved observations, not live verification."
+    ]
+  },
+  "wire": {
+    "hindsight_http_status": {
+      "retain": 200,
+      "list": 200,
+      "recall": 200
+    },
+    "captures": {
+      "retain": {
+        "path": "/v1/embeddings",
+        "upstream_status": 200,
+        "input_count": 1,
+        "vector_count": 1,
+        "dimensions": [
+          1024
+        ],
+        "finite1024": true,
+        "model": "qwen3-embedding:0.6b",
+        "mode_present": false
+      },
+      "recall": {
+        "path": "/v1/embeddings",
+        "upstream_status": 200,
+        "input_count": 1,
+        "vector_count": 1,
+        "dimensions": [
+          1024
+        ],
+        "finite1024": true,
+        "model": "qwen3-embedding:0.6b",
+        "mode_present": false
+      }
+    },
+    "verdict": "PASS",
+    "evidence": "v2 cases.retain/list/recall.http_status and captures for retain and recall",
+    "limitations": [
+      "Single synthetic input per window; no batch or other excluded gates.",
+      "Vector contents are not retained; finiteness and dimensions are saved harness observations."
+    ]
+  },
+  "exclusions": [
+    "batch",
+    "startup/preflight",
+    "tenant override",
+    "variant selection",
+    "ONNX comparison",
+    "stored-vector compatibility",
+    "image lineage",
+    "production",
+    "3.14 remaining gates"
+  ],
+  "note": "No API or harness rerun; original receipt remains BLOCKED. Independent review confirmed the narrow verdict and documented the limits of saved cleanup observations.",
+  "separate_verdict_check": {
+    "verdict": "PASS_NARROW",
+    "limitations": [
+      "Independent review completed with the cleanup observation limitation recorded below.",
+      "This conclusion does not change original v1 or v2 BLOCKED status."
+    ]
+  },
+  "independent_review": {
+    "verdict": "PASS_NARROW",
+    "scope": "Recomputed fixture and identity hashes; reviewed field provenance, listener order, wire observations, cleanup and corrected addendum.",
+    "limitation": "The saved post-harness observations do not retain commands, timestamps or individual exit codes, so their independence cannot be independently established from the receipt alone."
+  }
+}
