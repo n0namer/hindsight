@@ -14,14 +14,14 @@ risk: high
 
 ## Description
 
-The accepted `../receipts/3.14-batch-tenant-v2-verifier-addendum.json` proves `PASS_BATCH_TENANT_NARROW`; its batch and tenant cases both ran with a scratch TenantExtension. Prove the missing baseline on the current Hindsight checkout with **no TenantExtension loaded**. This 5–20 minute local unit can run independently of 3.16 after 3.14. A result here is a scoped local input to the final configuration decision, not a production image, stored-vector or cutover gate.
+The accepted `../receipts/3.14-batch-tenant-v2-verifier-addendum.json` proves `PASS_BATCH_TENANT_NARROW`; its batch and tenant cases both ran with a scratch TenantExtension. Prove the missing baseline on the current Hindsight checkout with **`HINDSIGHT_API_TENANT_EXTENSION` unset and no scratch/custom subclass configured**. Hindsight's built-in `DefaultTenantExtension` is expected and allowed. This 5–20 minute local unit can run independently of 3.16 after 3.14. A result here is a scoped local input to the final configuration decision, not a production image, stored-vector or cutover gate.
 
 ## Requirements
 
 1. **Identity and isolation** (R1, R2)
    **Given** the exact accepted 3.14 v2 verifier addendum, current checkout, explicit run-owned WSL venv, empty scratch `.env` and sanitized process environment
    **When** Codex starts a disposable API, uniquely named pg0 and transparent independent Ollama ingress proxy on three distinct free loopback ports
-   **Then** it records source tree and import-path identity, qwen3-embedding:0.6b endpoint/digest, full effective baseline config SHA-256, `dimensions=1024`, absent `HINDSIGHT_API_TENANT_EXTENSION` and no imported TenantExtension, plus API/proxy/pg0 PID-to-listener ownership before requests. Match the 3.14 source/model and embedding-relevant baseline fields or report the difference; do not silently reuse 3.14's tenant-context evidence.
+   **Then** it records source tree and import-path identity, qwen3-embedding:0.6b endpoint/digest, full effective baseline config SHA-256, `dimensions=1024`, unset `HINDSIGHT_API_TENANT_EXTENSION`, no scratch/custom subclass, the built-in `DefaultTenantExtension` actually selected, effective `recall_max_tokens=2048` without custom override, and API/proxy/pg0 PID-to-listener ownership before requests. Match the 3.14 source/model and embedding model/prefix fields or report the difference; do not silently reuse 3.14's tenant-context evidence. Importing the `TenantExtension` base class is allowed.
 
 2. **Real baseline batch** (R1, R2)
    **Given** a unique synthetic bank and one document id with two distinct, predeclared synthetic chunks
@@ -36,9 +36,9 @@ The accepted `../receipts/3.14-batch-tenant-v2-verifier-addendum.json` proves `P
 4. **Redacted result and scope** (R1, R2)
    **Given** any run result
    **When** Codex reports to the Loop
-   **Then** it creates and stages `../receipts/3.17-baseline-batch.json` with verdict, exact 3.14 addendum ID and hash, source/import/model/config identifiers, extension-absent evidence, synthetic case hashes, independently captured input count/order/body hashes, HTTP status, vector checks, PID/listener map, cleanup exit codes and limits. Redact raw text, raw bodies, vectors, credentials, private prompts and environment secrets. `PASS_BASELINE_BATCH_NARROW` applies only to the tested local source/model/config; 3.1 image lineage, 3.13 stored-vector compatibility, 3.16 preflights and 3.12 production cutover remain separate gates.
+   **Then** it creates and stages `../receipts/3.17-baseline-batch.json` with verdict, exact 3.14 addendum ID and hash, source/import/model/config identifiers, unset extension variable and built-in default selection, effective `recall_max_tokens=2048` and no custom override, synthetic case hashes, independently captured input count/order/body hashes, HTTP status, vector checks, PID/listener map, cleanup exit codes and limits. Redact raw text, raw bodies, vectors, credentials, private prompts and environment secrets. `PASS_BASELINE_BATCH_NARROW` applies only to the tested local source/model/config; 3.1 image lineage, 3.13 stored-vector compatibility, 3.16 preflights and 3.12 production cutover remain separate gates.
 
-Verify: Parse the staged receipt and have an independent reviewer compare the actual no-extension process configuration, the one retain with two distinct chunks of one document id, the single independently captured `input_count >= 2` request with predeclared hashes, 2xx finite1024 responses and cleanup. Any missing identity, capture or ownership evidence prevents PASS.
+Verify: Parse the staged receipt and have an independent reviewer compare the unset extension variable, built-in default selection and empty tenant override, effective `recall_max_tokens=2048`, unchanged embedding model/prefix, the one retain with two distinct chunks of one document id, the single independently captured `input_count >= 2` request with predeclared hashes, 2xx finite1024 responses and cleanup. Any missing identity, capture or ownership evidence prevents PASS.
 
 ## Boundaries
 
@@ -55,5 +55,5 @@ Verify: Parse the staged receipt and have an independent reviewer compare the ac
 
 ## Notes
 
-- Decision 2026-12-28: 3.14 v2's equal embedding fields do not establish no-extension batch runtime. This story supplies precisely that missing observation.
+- Decision 2026-12-28: 3.14 v2's equal embedding fields do not establish baseline batch runtime without a configured custom TenantExtension. The built-in default returns empty tenant overrides; this story supplies precisely the missing runtime observation.
 - NotebookLM mapping is unavailable; HKM is not used for memory lookup.
