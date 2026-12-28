@@ -1,0 +1,135 @@
+{
+  "status": "PASS_WITH_PRODUCTION_DATA_LIMIT",
+  "poc_head": "fe2dd055b883034eb344f31e70d8900904a68bd5",
+  "tested_source_revision": "01bd3d71ec52f09bb96f05d7f34b7722e78356fa",
+  "source_difference": "Only qa-artifacts changed after tested revision.",
+  "verification_sha256": "7c31a2ab8ba115bf83506a9bff3db6dc26acc26f3b9273c2dba8546cf898973c",
+  "model": "Qdrant/Qwen3-Embedding-0.6B-onnx INT8",
+  "model_revision": "af95f2c416ffe9379369ad64f9113e865db6112c",
+  "model_sha256": {
+    "config.json": "da2b52e46d1469b9f6ff3a45e2bec36b2bb667de5ea9dd5a076e8bfe3b30cc05",
+    "onnx/model_quantized.onnx": "b39d0623bfc7d2dfc2dcc0d32152c5c5b8d61e9e74679e8222dcce5cf32486b9",
+    "special_tokens_map.json": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+    "tokenizer.json": "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a",
+    "tokenizer_config.json": "1c45aaa97b2bec1d2e1ab0df53e1b2ed2f9568b871b25ca56095c0b83a5d4e93"
+  },
+  "requirements_lock_sha256": "c6931c8b062c140377447f50d0d3f696c5dc1174efb41890b881e02f51ffac5f",
+  "reference": {
+    "implementation": "onnxruntime+tokenizers direct",
+    "versions": {
+      "numpy": "2.3.5",
+      "onnxruntime": "1.23.2",
+      "tokenizers": "0.22.1"
+    },
+    "image_digest": "sha256:9dac3dcdff8e4d0dcad3e89198563279d69a4d9284ce9c60ad587d547b3e0d2b",
+    "lock_sha256": "bbc9bd44b650ed57ef297681d45f71c4017e0c775de83e9e69d88534862edcac",
+    "artifact_sha256": "60359b563f2a0a6f4467fe0dae72d4c47a0ef66194dd3d69857c8863c3b58769",
+    "cases_sha256": "8b6ebd300cdd0cfe69c5a9e4601b9b3087757a3e1a1a23bf202366b395d11d4d",
+    "policy_sha256": "22407fda10442327c316cabdd7ceba77b662c5a63b4a15253a062dfbf8d95faf",
+    "preprocessing": "Policy query prefix for query only, identity for passage. Last non-padding token, L2 normalized.",
+    "independence": "Separate direct ONNX reference with the same model weights. Reference artifact includes original inputs and vectors."
+  },
+  "runs": [
+    {
+      "image_digest": "sha256:fa8f2f9bee42226f786524d8160d8fd4d1280889848828787f04530a8b14587f",
+      "offline": true,
+      "report_sha256": "33f3c4ea0a9fb334a908bf0de456c2fc9017bcdd3406013776b4b5a38f24302d",
+      "checkout_commands": [
+        ["git clone -q . qa-artifacts/checkouts/source-01bd-run-1", 0],
+        ["git -C qa-artifacts/checkouts/source-01bd-run-1 checkout -q --detach 01bd3d71ec52f09bb96f05d7f34b7722e78356fa", 0],
+        ["git -C qa-artifacts/checkouts/source-01bd-run-1 rev-parse HEAD", 0],
+        ["git -C qa-artifacts/checkouts/source-01bd-run-1 status --porcelain", 0]
+      ],
+      "working_directory": "qa-artifacts/checkouts/source-01bd-run-1",
+      "qa_commands": [
+        ["MODEL_CACHE_SNAPSHOT=/opt/data/hindsight-embedder-poc/models--Qdrant--Qwen3-Embedding-0.6B-onnx/snapshots/af95f2c416ffe9379369ad64f9113e865db6112c ./build.sh > ../../clean-build-1.log 2>&1", 0],
+        ["./qa/run-parity.sh > ../../clean-parity-1.stdout 2>&1", 0],
+        ["./qa/test-negative.sh > ../../clean-negative-1.stdout 2>&1", 0]
+      ],
+      "negative_status": "PASS",
+      "finite_vectors": true,
+      "cases": [
+        {"cosine":1,"dimension":1024,"id":"en-query","input_sha256":"c9cdd7ca5e296dc4437d4688a1ecb0c113bc93ac0d2979170eb9aea922003a3d","minimum_cosine":0.999,"mode":"query","prepared_sha256":"d69e4d1e23db5fdc28d6f8a9600d43969c42981ec784b8291b421cf883869a5b","status":"PASS"},
+        {"cosine":1.0000000000000002,"dimension":1024,"id":"en-passage","input_sha256":"c9cdd7ca5e296dc4437d4688a1ecb0c113bc93ac0d2979170eb9aea922003a3d","minimum_cosine":0.999,"mode":"passage","prepared_sha256":"c9cdd7ca5e296dc4437d4688a1ecb0c113bc93ac0d2979170eb9aea922003a3d","status":"PASS"},
+        {"cosine":0.9999999999999994,"dimension":1024,"id":"ru-query","input_sha256":"9a8628a98b893ba13ed7524de61963f93dae073b8e106b0b291a66da7f77c37b","minimum_cosine":0.999,"mode":"query","prepared_sha256":"4c807a81f14c250c574c3b7f7eda878a0c0496e5632acde7b13cec2a0546189a","status":"PASS"},
+        {"cosine":1,"dimension":1024,"id":"ru-passage","input_sha256":"9a8628a98b893ba13ed7524de61963f93dae073b8e106b0b291a66da7f77c37b","minimum_cosine":0.999,"mode":"passage","prepared_sha256":"9a8628a98b893ba13ed7524de61963f93dae073b8e106b0b291a66da7f77c37b","status":"PASS"}
+      ],
+      "checkout_head": "01bd3d71ec52f09bb96f05d7f34b7722e78356fa",
+      "checkout_porcelain": "",
+      "checkout_receipt": "qa-artifacts/clean-checkout-run-1.json",
+      "metadata": "qa-artifacts/parity-20261228T124232Z-1370940.meta.json",
+      "report": "qa-artifacts/parity-20261228T124232Z-1370940.json",
+      "negative_report": "qa-artifacts/clean-negative-1.json",
+      "negative_checks_passed": {
+        "finite_overflow": true,
+        "malformed_candidate_json": true,
+        "malformed_http_json_array": true,
+        "missing_reference": true,
+        "nonfinite": true,
+        "wrong_dimension": true,
+        "wrong_mode": true,
+        "wrong_reference_hash": true,
+        "wrong_reference_revision": true,
+        "wrong_vector": true
+      }
+    },
+    {
+      "image_digest": "sha256:fa8f2f9bee42226f786524d8160d8fd4d1280889848828787f04530a8b14587f",
+      "offline": true,
+      "report_sha256": "33f3c4ea0a9fb334a908bf0de456c2fc9017bcdd3406013776b4b5a38f24302d",
+      "checkout_commands": [
+        ["git clone -q . qa-artifacts/checkouts/source-01bd-run-2", 0],
+        ["git -C qa-artifacts/checkouts/source-01bd-run-2 checkout -q --detach 01bd3d71ec52f09bb96f05d7f34b7722e78356fa", 0],
+        ["git -C qa-artifacts/checkouts/source-01bd-run-2 rev-parse HEAD", 0],
+        ["git -C qa-artifacts/checkouts/source-01bd-run-2 status --porcelain", 0]
+      ],
+      "working_directory": "qa-artifacts/checkouts/source-01bd-run-2",
+      "qa_commands": [
+        ["MODEL_CACHE_SNAPSHOT=/opt/data/hindsight-embedder-poc/models--Qdrant--Qwen3-Embedding-0.6B-onnx/snapshots/af95f2c416ffe9379369ad64f9113e865db6112c ./build.sh > ../../clean-build-2.log 2>&1", 0],
+        ["./qa/run-parity.sh > ../../clean-parity-2.stdout 2>&1", 0],
+        ["./qa/test-negative.sh > ../../clean-negative-2.stdout 2>&1", 0]
+      ],
+      "negative_status": "PASS",
+      "finite_vectors": true,
+      "cases": [
+        {"cosine":1,"dimension":1024,"id":"en-query","input_sha256":"c9cdd7ca5e296dc4437d4688a1ecb0c113bc93ac0d2979170eb9aea922003a3d","minimum_cosine":0.999,"mode":"query","prepared_sha256":"d69e4d1e23db5fdc28d6f8a9600d43969c42981ec784b8291b421cf883869a5b","status":"PASS"},
+        {"cosine":1.0000000000000002,"dimension":1024,"id":"en-passage","input_sha256":"c9cdd7ca5e296dc4437d4688a1ecb0c113bc93ac0d2979170eb9aea922003a3d","minimum_cosine":0.999,"mode":"passage","prepared_sha256":"c9cdd7ca5e296dc4437d4688a1ecb0c113bc93ac0d2979170eb9aea922003a3d","status":"PASS"},
+        {"cosine":0.9999999999999994,"dimension":1024,"id":"ru-query","input_sha256":"9a8628a98b893ba13ed7524de61963f93dae073b8e106b0b291a66da7f77c37b","minimum_cosine":0.999,"mode":"query","prepared_sha256":"4c807a81f14c250c574c3b7f7eda878a0c0496e5632acde7b13cec2a0546189a","status":"PASS"},
+        {"cosine":1,"dimension":1024,"id":"ru-passage","input_sha256":"9a8628a98b893ba13ed7524de61963f93dae073b8e106b0b291a66da7f77c37b","minimum_cosine":0.999,"mode":"passage","prepared_sha256":"9a8628a98b893ba13ed7524de61963f93dae073b8e106b0b291a66da7f77c37b","status":"PASS"}
+      ],
+      "checkout_head": "01bd3d71ec52f09bb96f05d7f34b7722e78356fa",
+      "checkout_porcelain": "",
+      "checkout_receipt": "qa-artifacts/clean-checkout-run-2.json",
+      "metadata": "qa-artifacts/parity-20261228T124312Z-1374212.meta.json",
+      "report": "qa-artifacts/parity-20261228T124312Z-1374212.json",
+      "negative_report": "qa-artifacts/clean-negative-2.json",
+      "negative_checks_passed": {
+        "finite_overflow": true,
+        "malformed_candidate_json": true,
+        "malformed_http_json_array": true,
+        "missing_reference": true,
+        "nonfinite": true,
+        "wrong_dimension": true,
+        "wrong_mode": true,
+        "wrong_reference_hash": true,
+        "wrong_reference_revision": true,
+        "wrong_vector": true
+      }
+    }
+  ],
+  "limits": [
+    "Technical QA only. No representative production data comparison. Stored-vector compatibility (3.13) and wire checks (3.14) remain open. No cutover authorization.",
+    "Read-only evidence reuse. No production writes. Historical pre-run Compose and bank/vector fingerprints unavailable.",
+    "Cosine measures directional parity. Candidate vector norms were not separately verified."
+  ],
+  "evidence": {
+    "root": "/opt/data/hindsight-embedder-poc/service",
+    "verification": "qa-artifacts/verification.json",
+    "reference": "qa-artifacts/reference.json",
+    "policy_commit_before_tested_revision": "2be2b4566fb29c26204c4f1551906b5c23b16262",
+    "network": "qa/run-parity.sh runs the candidate with docker run --network none",
+    "mapping": "verification.json runs link checkout receipts (command, exit_code pairs and Git outputs), metadata (offline and image_digest), parity reports (cases) and negative results via commands[2].result. Compare reference cases by id and both hashes. Hash files as raw bytes.",
+    "source_check": "git diff --exit-code 01bd3d71ec52f09bb96f05d7f34b7722e78356fa fe2dd055b883034eb344f31e70d8900904a68bd5 -- . :!qa-artifacts",
+    "source_check_exit_code": 0
+  }
+}
