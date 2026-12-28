@@ -189,6 +189,30 @@ refine = true
 risk = "medium"
 
 [[entry]]
+id = 19
+type = "story"
+title = "Prove local Knowledge Manager startup, auth and inventory"
+description = "After accepted 3.18 local API search, launch run-owned current-source Hindsight API/pg0/Ollama and local Knowledge Manager on loopback with synthetic credentials, distinct nonce memory and knowledge banks, and a rejecting local curator sink. Through local /mcp, prove missing/invalid Bearer 401, valid Bearer inventory of both owned banks, exact HKM/API source/config/auth hashes and PID/port/data cleanup. No documents/search, hkm.cmd, SSH, VPS, shared banks, production provider or source change. Stage a redacted 3.19-local-hkm-startup-inventory.json. write_scope: [run-owned scratch HKM build/process, local API/pg0/proxy/curator sink, empty synthetic banks, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.19-local-hkm-startup-inventory.json]; read_scope: [accepted 3.18 addendum, HKM HEAD 02a98dd4 source and rules, current QA API routes, local Ollama model identity]; role: Codex BMad Build; risk: medium."
+verify = "Within a bounded 5–20 minute local run, verify HKM build/source identity, loopback-only process, synthetic auth negative/positive, inventory of unique owned memory/knowledge banks, zero curator-sink calls and all owned PID/port/data cleanup in one redacted receipt. Missing safe key isolation or inventory is BLOCKED/FAIL, not PASS; no search or production claim."
+covers = ["R1", "R2"]
+after = [18]
+hitl = false
+refine = true
+risk = "medium"
+
+[[entry]]
+id = 20
+type = "story"
+title = "Prove local Knowledge Manager strict project search"
+description = "After accepted 3.19 startup/auth/inventory receipt, start fresh run-owned local HKM/API/pg0/Ollama with new nonce memory and knowledge banks, synthetic credentials and rejecting curator sink. Ingest three synthetic knowledge documents tagged project:A, project:B and untagged, verify terminal/readback, unfiltered positive controls, then local /mcp project-scoped knowledge_search own-ID positives and foreign/untagged zero in both directions. Capture downstream memory and knowledge tags_match=all_strict, source/config/auth hashes and cleanup in redacted 3.20-local-hkm-strict-search.json. Do not reuse 3.19 processes/banks or touch shared services/VPS; no Gonka or production claim. write_scope: [fresh run-owned scratch HKM/API/pg0/proxies/sink, unique synthetic banks, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.20-local-hkm-strict-search.json]; read_scope: [accepted 3.19 receipt, pinned HKM source, current QA knowledge routes]; role: Codex BMad Build; risk: high."
+verify = "A 5–20 minute fresh run shows three searchable/read-back A/B/untagged IDs, each visible in unfiltered positive control, scoped A/B own IDs and zero foreign/untagged IDs, captured all_strict in both downstream calls, zero curator calls, and full owned PID/port/data cleanup. Missing 3.19 accepted receipt, positive control, exact strict filter, source/config match or safe auth is BLOCKED/FAIL; no production or deployed-image claim."
+covers = ["R1", "R2"]
+after = [19]
+hitl = false
+refine = true
+risk = "high"
+
+[[entry]]
 id = 12
 type = "story"
 title = "Persist the Qwen3 embedder in Coolify and restore HKM search"
@@ -207,7 +231,7 @@ title = "Refactor sweep"
 description = "Cleanup only: deferred findings from this epic's plans and reviews."
 verify = "The epic's deferred findings are closed or refiled; the full suite stays at its baseline."
 covers = []
-after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 17, 18, 12]
+after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 17, 18, 19, 20, 12]
 hitl = false
 risk = "low"
 
