@@ -1,0 +1,244 @@
+{
+  "harness_version": "3.14-single-attempt",
+  "status": "BLOCKED",
+  "run_id": "1798478705-27405",
+  "bank_sha256": "c9caa40717a78c5ead841c00ac250fa6fd551c1520d286b7f7d9b4a58ba69701",
+  "source_sha": "16128daeb1a09db00742f30cb073711a331053cb",
+  "ports": {
+    "api": 52609,
+    "db": 38019,
+    "proxy": 58267
+  },
+  "model": "qwen3-embedding:0.6b",
+  "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "upstream": "http://172.29.96.1:11434",
+  "cases": {
+    "batch": {
+      "http_status": 200,
+      "response_sha256": "73567f6e2277691e9a2702e52e653451c2ba15f012dbbffd3a62fa2514eee309"
+    },
+    "tenant": {
+      "http_status": 200,
+      "response_sha256": "9591c4ec4897c487d2323b02a478424f64c6c5c621553a7a7844b189aff3ab35"
+    }
+  },
+  "captures": [
+    {
+      "window": "batch",
+      "path": "/v1/embeddings",
+      "body_sha256": "3b97d1340e2fa28966f1941666219ab6fc8320b4d1548307182c00c2b455ae09",
+      "input_sha256": [
+        "a1736879ecb363446571d20f53d926f91a0dad0260234708e8c01c3e9512cd24"
+      ],
+      "input_count": 1,
+      "model": "qwen3-embedding:0.6b",
+      "mode_present": false,
+      "query_prefix_occurrences": [
+        0
+      ],
+      "passage_prefix_occurrences": [
+        null
+      ],
+      "real_lf_present": [
+        false
+      ],
+      "literal_backslash_n_present": [
+        false
+      ],
+      "upstream_status": 200,
+      "vector_count": 1,
+      "dimensions": [
+        1024
+      ],
+      "finite1024": true
+    },
+    {
+      "window": "batch",
+      "path": "/v1/embeddings",
+      "body_sha256": "92c10924b049d14e1726d6b18415a0c9270bb84eea952b42008c4ac5f09652a2",
+      "input_sha256": [
+        "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3"
+      ],
+      "input_count": 1,
+      "model": "qwen3-embedding:0.6b",
+      "mode_present": false,
+      "query_prefix_occurrences": [
+        0
+      ],
+      "passage_prefix_occurrences": [
+        null
+      ],
+      "real_lf_present": [
+        false
+      ],
+      "literal_backslash_n_present": [
+        false
+      ],
+      "upstream_status": 200,
+      "vector_count": 1,
+      "dimensions": [
+        1024
+      ],
+      "finite1024": true
+    },
+    {
+      "window": "tenant",
+      "path": "/v1/embeddings",
+      "body_sha256": "331f2e3bbe4b76cac19abba204a38f1e6cd4fbe93ad7a8d6bc09632f1f8dc05b",
+      "input_sha256": [
+        "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5"
+      ],
+      "input_count": 1,
+      "model": "qwen3-embedding:0.6b",
+      "mode_present": false,
+      "query_prefix_occurrences": [
+        1
+      ],
+      "passage_prefix_occurrences": [
+        null
+      ],
+      "real_lf_present": [
+        true
+      ],
+      "literal_backslash_n_present": [
+        false
+      ],
+      "upstream_status": 200,
+      "vector_count": 1,
+      "dimensions": [
+        1024
+      ],
+      "finite1024": true
+    }
+  ],
+  "exit_codes": {
+    "import": 0,
+    "api_shutdown": 0,
+    "proxy_shutdown": 0
+  },
+  "notebooklm": "UNAVAILABLE: repository mapping absent; no upload performed",
+  "config_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b",
+  "tenant_config_sha256": "bb4ad4c1e32eda91acbe4cf46f5d96a3b0d32c0205b5be45e03910ff5216b6a1",
+  "embedding_fields_equal": true,
+  "source_tree": "2c6196a9e3e639a4e315e05c4fbd67f213f5d338",
+  "prior_tree": "2c6196a9e3e639a4e315e05c4fbd67f213f5d338",
+  "predeclared": {
+    "batch_inputs": [
+      "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3",
+      "a1736879ecb363446571d20f53d926f91a0dad0260234708e8c01c3e9512cd24"
+    ],
+    "batch_body": "d9edf556cbaf83e1ba1a04b09f5723f4342952a722a52f72752135eae3fd8101",
+    "tenant_inputs": [
+      "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5"
+    ],
+    "tenant_body": "f5e5bb1950284136653b80ef9377a086d4a2984352f2ffb67541d164ffeca610"
+  },
+  "model_identity_verified": true,
+  "import_path": "/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa/hindsight-api-slim/hindsight_api/__init__.py",
+  "pre_request_listeners": {
+    "api": {
+      "pid": 27411,
+      "port": 52609,
+      "command": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python -m hindsight_api.main --host 127.0.0.1 --port 52609",
+      "ss_exit_code": 0
+    },
+    "db": {
+      "pid": 27474,
+      "port": 38019,
+      "command": "/tmp/wire315-bbn64zpx/.pg0/installation/18.7.0/bin/postgres -D /tmp/wire315-bbn64zpx/.pg0/instances/wire315-1798478705-27405/data -F -p 38019 -c log_filename=postgresql-%Y-%m-%d.log -c log_rotation_age=1d -c log_timezone=UTC -c logging_collector=on -c log_directory=log -c work_mem=64MB -c maintenance_work_mem=512MB -c effective_cache_size=1GB -c shared_buffers=256MB -c max_parallel_maintenance_workers=4 -c log_rotation_size=100MB -c timezone=UTC",
+      "ss_exit_code": 0
+    },
+    "proxy": {
+      "pid": 27405,
+      "port": 58267,
+      "command": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python /tmp/wire314-harness.py",
+      "ss_exit_code": 0
+    }
+  },
+  "pg0_data_directory": "/tmp/wire315-bbn64zpx/.pg0/instances/wire315-1798478705-27405/data",
+  "bank_create_status": 200,
+  "tenant_config_check": {
+    "http_status": 200,
+    "effective": 777,
+    "source_default": 2048,
+    "source": "hindsight_api/config.py:2457",
+    "route": "GET /v1/default/banks/{bank_id}/config"
+  },
+  "cleanup": {
+    "api": {
+      "pid": 27411,
+      "port": 52609,
+      "process_absent": true,
+      "kill_0_exit_code": 1,
+      "port_closed": true,
+      "ss_exit_code": 0,
+      "commands": [
+        "kill -0 27411",
+        "ss -ltnp"
+      ]
+    },
+    "db": {
+      "pid": 27474,
+      "port": 38019,
+      "process_absent": true,
+      "kill_0_exit_code": 1,
+      "port_closed": true,
+      "ss_exit_code": 0,
+      "commands": [
+        "kill -0 27474",
+        "ss -ltnp"
+      ]
+    },
+    "proxy": {
+      "pid": 27405,
+      "port": 58267,
+      "process_absent": false,
+      "kill_0_exit_code": 0,
+      "port_closed": true,
+      "ss_exit_code": 0,
+      "commands": [
+        "kill -0 27405",
+        "ss -ltnp"
+      ],
+      "process_absent_after_harness": true,
+      "post_harness_kill_0_exit_code": 1,
+      "self_check_note": "The in-process proxy PID was necessarily alive during its own finalizer; independent post-exit kill -0 returned 1."
+    }
+  },
+  "limits": [
+    "No startup/recovery preflight, variant selection, ONNX comparison, stored-vector compatibility, image lineage or production acceptance.",
+    "Empty passage prefix is not a measurable substring count; exact unprefixed inputs are checked by hashes.",
+    "Attempt duration was under the planned 5\u201330 minute window; it stopped after acceptance failed.",
+    "Observed tenant body hash differs from predeclared tenant body hash; no hash match is claimed.",
+    "Both cases ran with the scratch tenant extension; the baseline configuration hash was computed, not a separate baseline runtime batch."
+  ],
+  "scratch": "/tmp/wire315-bbn64zpx",
+  "harness_sha256": "c537484574361b0f955b8beecd3849d5cc7b35f636cfffc554499802d14d4701",
+  "blocking_condition": "No captured batch ingress had two inputs; the harness also predeclared a tenant request body hash that did not match the observed body. The one authorized attempt was not repeated.",
+  "interpretation": "Two singleton requests are not a batch; this does not establish a config-only provider contract failure. Tenant input hash, HTTP status, prefix and vector observations are recorded, but the body hash requirement did not pass.",
+  "independent_post_exit": {
+    "commands": [
+      "kill -0 27411",
+      "kill -0 27474",
+      "kill -0 27405",
+      "ss -ltnp"
+    ],
+    "kill_0_exit_codes": [
+      1,
+      1,
+      1
+    ],
+    "ss_exit_code": 0,
+    "all_three_ports_closed": true
+  },
+  "independent_review": {
+    "verdict": "BLOCKED",
+    "scope": "Read-only review of staged receipt, original scratch receipt, harness and ticket; no service rerun.",
+    "findings": [
+      "Two singleton batch-window requests, observed in reverse of the predeclared two-input order, do not prove batch.",
+      "Tenant effective value, input hash and prefix predicates match; predeclared and observed body hashes differ.",
+      "No provider contract failure or PASS_BATCH_TENANT established.",
+      "Independently checked the three PIDs absent and ports closed; receipt redaction and staged whitespace check passed."
+    ]
+  }
+}
