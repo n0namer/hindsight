@@ -119,3 +119,14 @@ Canonical ledger for this project (created 2026-12-17 per Flywheel rule: no prio
 - Prevention rule: on Windows hosts running bmad-loop/worktrees, ensure `git config --global core.longpaths true` (and repo-local) before launching waves. Treat "Filename too long" in worktree-open as env blocker, not ticket failure.
 - One focused regression check: `git config --get core.longpaths` returns `true` before bmad-loop run.
 - Outcome: fixed for this host (global+local set). Reviewer: Sentinel.
+
+## INC-20261228-15 — Codex BMAD Loop stayed dev-running after a no-run worker exit
+
+- Original thread/task: local Hindsight story 3.18, Codex BMAD Loop runs `20261228-213554-7ab5` and `20261228-214206-cc97`.
+- Source snapshot: both worker session transcripts end with `task_complete`; the final public messages state that no disposable API, async retain, receipt or plan result was produced. `bmad-loop status` still reported `in-progress` / `dev-running` until the controller stopped each run. Both stopped run IDs remain available for inspection.
+- Observed symptom: the first worker stopped after preflight without a plan; the second stopped after checking the committed `ready-for-dev` plan and WSL/Ollama availability. Neither ran the Hindsight scenario. ArchSteer health also could not read the existing `hindsight-api-slim/.pytest_cache` (`stat` mode 111 in WSL; Windows `icacls` returned Access is denied), so its saved model was not usable.
+- Cause: the controller did not reconcile the worker's `task_complete` with its `dev-running` phase (OBSERVED). Why the Codex worker ended before execution, and why the cache permissions are inaccessible, remain UNKNOWN; do not attribute either to Hindsight runtime.
+- Corrective action: stopped both nonproductive runs, retained their transcripts, created and checked a scoped story/plan, and handed the isolated test to a bounded Codex executor under the same ticket. The runtime result and independent review remain pending at this entry.
+- Prevention rule: a Loop `running` flag is not proof of worker activity or test execution. Check the worker's terminal event and exact staged receipt; if `task_complete` exists without the promised artifact while the controller remains `dev-running`, stop that run before any retry or separate owner dispatch. For no-code QA, record unavailable architecture evidence and inspect current source/routes directly; do not claim a fresh architecture model.
+- One focused regression check: compare the worker terminal event, `bmad-loop status`, and presence of the ticket receipt. The two recorded runs fail this check (`task_complete` + `dev-running` + no 3.18 receipt). Re-run the check on the next Loop execution before accepting DONE.
+- Outcome: Loop controller/worker failure unresolved; local Hindsight E2E delegated for factual runtime verification. Reviewer: controller.
