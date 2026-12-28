@@ -17,43 +17,51 @@ deferred: []
 
 ## Intent
 
-**Problem:** 3.14 can prove only baseline batch and tenant override as `PASS_BATCH_TENANT`; it excludes startup `['test']`, backend-down recovery `['ping']` and final variant selection. The reviewed 3.15 query/passage result is a separate input valid only for matching source/model/config. Production cutover 3.12 needs an independently accepted local variant verdict alongside its 3.1 and 3.13 gates.
+**Problem:** 3.14's original `3.14-batch-tenant.json` is BLOCKED. The exact v2 verifier addendum separately accepts `PASS_BATCH_TENANT_NARROW`: batch and tenant-context query with a scratch TenantExtension active in both cases and embedding fields equal to baseline. It excludes a no-extension baseline batch, startup `['test']`, backend-down recovery `['ping']` and final variant selection. The prior `3.16-embedding-preflights.json` is a BLOCKED no-run receipt and stays unchanged. Production cutover 3.12 still has separate 3.1 and 3.13 gates.
 
-**Approach:** First require an independently accepted 3.14 `PASS_BATCH_TENANT` receipt and compare its source/model/embedding config with 3.15 `PASS_NARROW` and the proposed run. One isolated WSL API/proxy/pg0 run then captures startup, a proxy-only transient failure and same-process recovery in separate windows. Record distinct baseline, tenant and dimensions-unset full-config hashes and the embedding-field comparisons. Select config-only A only when all matching query/passage, batch/tenant, startup and recovery checks pass; on observed A failure return a separate scoped typed-adapter-B decision without implementing it. Preserve all old receipts and every 3.14 file.
+**Approach:** First verify the accepted `../receipts/3.14-batch-tenant-v2-verifier-addendum.json` (`PASS_BATCH_TENANT_NARROW`), file SHA-256 `9febbf2dc1af25c48f91b5073ebd2ed0ace62a2725b5b1d4d508ed7a5bab8ad7`, source receipt SHA-256 `db224ee892cf387dcb98e539b5321e316a6e87f18917f663f1686681a5b42a23`, source tree `2c6196a9e3e639a4e315e05c4fbd67f213f5d338`, model digest `ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d`, baseline config SHA-256 `fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b` and tenant config SHA-256 `bb4ad4c1e32eda91acbe4cf46f5d96a3b0d32c0205b5be45e03910ff5216b6a1`. Match 3.15 `PASS_NARROW` only on source/model/embedding fields. One isolated WSL API/proxy/pg0 run then captures startup, proxy-only transient failure and same-process recovery. A final config-only verdict can be `PASS_A_SCOPED_LOCAL` only for tested local configurations; no-extension batch remains NOT_TESTED. On observed A failure return a scoped typed-adapter-B decision without implementing it. Preserve all old receipts and stage only a new versioned result.
 
 ## Boundaries
 
-**Always:** Require accepted 3.14 `PASS_BATCH_TENANT`; reuse 3.15 query/passage only on matching API source tree/import path, model endpoint/digest and relevant config. Use the explicit existing WSL QA venv (verify its path), current-checkout API import path, scratch empty `.env`, sanitized environment, three distinct available loopback ports, unique pg0 identity/data directory and synthetic bank. Confirm the effective unknown model and dimensions unset for the startup variant. Keep separate baseline, 3.14 tenant and dimensions-unset full-config hashes; explain intended differences and verify unchanged embedding-relevant fields where applicable. Save pre-request API/proxy/pg0 PIDs, commands and listeners. Capture proxy ingress without changing forwarded successful requests. Bound the total run to 5–30 minutes, with a finite transient-failure window and bounded output.
+**Always:** Require the exact 3.14 v2 verifier addendum and its narrow verdict; check source receipt hash, source tree, model and baseline/tenant config hashes before any launch. Reuse 3.15 query/passage only on matching API source tree/import path, model endpoint/digest and embedding fields. Use the explicit existing WSL QA venv, current-checkout API import path, scratch empty `.env`, sanitized environment, three distinct free loopback ports, unique pg0 identity/data directory and synthetic bank. Confirm the unknown model and dimensions unset for the startup variant. Keep separate baseline, 3.14 tenant and dimensions-unset full-config hashes; explain intended differences and check embedding fields. Save pre-request API/proxy/pg0 PIDs, commands and listeners. Capture proxy ingress without changing forwarded successful requests. Bound the total run to 5–30 minutes with a finite failure window.
 
 **Never:** Stop or reconfigure shared Ollama; use a shared pg0/database/bank or default API port; edit source, 3.14/3.15 artifacts, production, VPS or Coolify; infer `['test']` or `['ping']` from liveness, source reading or direct SDK only. Do not select A without all accepted matched cases or implement B without the controller's scoped decision. If proxy-only failure cannot be safely injected, stop before the fault and report BLOCKED.
 
 ## Requirements and acceptance
 
-1. Prerequisite and configuration: accepted 3.14 `PASS_BATCH_TENANT` plus 3.15 `PASS_NARROW` on matching source/model/embedding fields; record the separate baseline, tenant and dimensions-unset config hashes and comparison before requests. An absent or mismatched prerequisite is BLOCKED, never silently reused.
+1. Prerequisite and configuration: exact accepted 3.14 v2 addendum `PASS_BATCH_TENANT_NARROW` with the pinned file/source-receipt SHA-256, source tree, model digest and separate baseline/tenant config hashes above, plus 3.15 `PASS_NARROW` on matching source/model/embedding fields. The scratch TenantExtension was active for both 3.14 cases; its equality of embedding fields does not create an unobserved baseline batch. An absent or mismatched prerequisite is BLOCKED.
 2. Startup: with unknown `qwen3-embedding:0.6b` and dimensions unset, independently capture the actual API-issued `['test']`, predeclared and observed ordered UTF-8 input/body hashes, model/mode, upstream 2xx and finite 1024d response.
 3. Failure and recovery: inject only through the owned proxy into a real synthetic API embedding request; record retry count, transient down-state, readiness reason and liveness. Restore forwarding; the next operation in the same API process must produce independently captured `['ping']` before its work and end in 2xx finite 1024d with recovered readiness. No observed down-state or ping means no PASS.
-4. Final decision and receipt: select config-only A PASS only on all matching accepted 3.15/3.14 evidence plus startup/recovery; on observed failure return the failed case and scoped variant-B decision, no B code. Stage only `../receipts/3.16-embedding-preflights.json` with linked evidence, distinct config hashes, source/import/model digests, independent window IDs and request hashes, response/command exits, PID/listener evidence before work and exact post-stop checks. Keep raw text/bodies/vectors/credentials out of Git. Independent reviewer checks it before 3.12 may consume PASS.
+4. Final decision and receipt: `PASS_A_SCOPED_LOCAL` requires matching accepted 3.15/3.14 evidence plus startup/recovery, limited to tested configurations. If 3.12 proposes a no-extension config, require a minimal no-extension batch with two captured inputs and finite 1024d outputs before generalizing A; do not infer it from equal fields. On observed A failure return the case and scoped B decision, no B code. Preserve original `../receipts/3.16-embedding-preflights.json` BLOCKED and stage only new `../receipts/3.16-embedding-preflights-v2.json` with linked evidence, distinct config hashes, source/import/model digests, capture hashes, response/command exits, PID/listener evidence and cleanup. Keep raw text/bodies/vectors/credentials out of Git. Independent reviewer checks the new result before 3.12 can consume its scoped verdict.
 
 </intent-contract>
 
 ## Tasks & Acceptance
 
-- [ ] Check accepted 3.14 `PASS_BATCH_TENANT`, 3.15 `PASS_NARROW`, current source/model/embedding config matches, venv path, unique ports, pg0 directory and synthetic bank. Predeclare separate config hashes and capture-window boundaries.
+- [ ] Check the exact 3.14 v2 addendum `PASS_BATCH_TENANT_NARROW` with pinned hashes/status and the 3.15 `PASS_NARROW` matching input; record the no-extension batch limit, venv path, unique ports, pg0 directory and synthetic bank. Predeclare separate config hashes and capture windows.
 - [ ] Capture startup `['test']` through the real API and proxy; verify actual model, absent unsupported mode, upstream 2xx and finite 1024d dimension inference.
 - [ ] Use the owned proxy for one finite transient failure window, observe the API down-state and health, then restore forwarding and capture same-PID `['ping']` and the resumed operation.
-- [ ] Stop only owned API/proxy/pg0; record exact commands/exits proving those PIDs absent and ports closed. Stage redacted receipt with final local A PASS or observed failure/scoped B decision and request independent review. Return PASS, FAIL or BLOCKED with per-case evidence and limits.
+- [ ] Stop only owned API/proxy/pg0; record exact commands/exits proving those PIDs absent and ports closed. Keep prior 3.16 blocker receipt unchanged; stage new versioned redacted result with scoped local A PASS or observed failure/scoped B decision and request independent review.
 
 ## Verification
 
-- `python -m json.tool _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.16-embedding-preflights.json` parses; its staged path is visible in `git status --short -- <receipt>` and `git diff --cached --check` passes after redaction review.
-- Independent reviewer verifies accepted 3.14/3.15 receipts, distinct baseline/tenant/dimensions-unset hashes and relevant-field comparisons, startup/failure/recovery window IDs and expected/observed hashes, model/mode, 2xx/finite1024, down-state/readiness, same API PID, final A/B decision and exact cleanup exits. Missing one requirement is not PASS.
+- `python -m json.tool _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.16-embedding-preflights-v2.json` parses; only the new v2 result is staged, and `git diff --cached --check` passes after redaction review. Original `3.16-embedding-preflights.json` stays BLOCKED and unchanged.
+- Independent reviewer verifies exact 3.14 v2 addendum status/hash/source/model/config, 3.15 matching scope, separate config hashes, startup/failure/recovery captures, 2xx finite1024, same API PID, scoped A/B decision, no-extension batch limit and cleanup exits. Missing one requirement is not PASS.
 
 ## References
 
-- 3.14 prerequisite — `story-prove-the-hindsight-to-qwen-query-and-passage-wire-contract.md`; accepted `../receipts/3.14-batch-tenant.json` must say `PASS_BATCH_TENANT`.
+- 3.14 prerequisite — `story-prove-the-hindsight-to-qwen-query-and-passage-wire-contract.md`; `../receipts/3.14-batch-tenant-v2-verifier-addendum.json` says `PASS_BATCH_TENANT_NARROW`. Original `../receipts/3.14-batch-tenant.json` stays BLOCKED.
 - 3.15 matching input — `story-capture-isolated-wsl-api-query-and-passage-through-ollama.md`; `../receipts/3.15-local-api-wire-v2-verifier-addendum.json` proves query/passage only for matching source/model/config.
 - Downstream — 3.12 still requires separate 3.1 API image lineage and 3.13 stored-vector compatibility; this local preflight cannot close either gate.
+- Prior 3.16 attempt — `../receipts/3.16-embedding-preflights.json` is BLOCKED; new attempt writes `../receipts/3.16-embedding-preflights-v2.json`.
 
 ## Plan Change Log
 
-- 2026-12-28: created as an unstarted local preflight gate for 3.12. After PO split, 3.14 `PASS_BATCH_TENANT` is its prerequisite and 3.15 remains a matching query/passage input. Existing evidence remains unchanged.
+- 2026-12-28: 3.14 v2 verifier addendum accepted only `PASS_BATCH_TENANT_NARROW`. Replanned the paused 3.16 attempt against that exact input and a new versioned result; original BLOCKED receipts remain unchanged.
+
+## Auto Run Result
+
+- Status: blocked.
+- Required `../receipts/3.14-batch-tenant.json` is BLOCKED; the separate independently reviewed v2 addendum records PASS_BATCH_TENANT_NARROW, not the required named receipt verdict.
+- No services started, fault injected, or variant decision made. See `../receipts/3.16-embedding-preflights.json`.
+- Resume after the controller resolves the prerequisite and explicitly supplies acceptable evidence.

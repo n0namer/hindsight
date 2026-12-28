@@ -1,0 +1,21 @@
+{
+  "status": "BLOCKED",
+  "blocking_condition": "The specifically required 3.14-batch-tenant.json is BLOCKED, not PASS_BATCH_TENANT. The separately accepted v2 addendum states PASS_BATCH_TENANT_NARROW, with a scratch tenant extension active in both cases; it does not change the original receipt.",
+  "prerequisites": {
+    "3.14-batch-tenant.json": "BLOCKED",
+    "3.14-batch-tenant-v2-verifier-addendum.json": "PASS_BATCH_TENANT_NARROW",
+    "3.15-local-api-wire-v2-verifier-addendum.json": "PASS_NARROW"
+  },
+  "execution": {
+    "services_started": false,
+    "fault_injected": false,
+    "startup_capture": "NOT_RUN",
+    "recovery_capture": "NOT_RUN",
+    "variant_a": "NOT_EVALUATED",
+    "cleanup": "No run-owned processes or ports were created."
+  },
+  "limitations": [
+    "No configuration, source or model equivalence established for a new run.",
+    "No variant B decision is supported without an observed variant A failure."
+  ]
+}
