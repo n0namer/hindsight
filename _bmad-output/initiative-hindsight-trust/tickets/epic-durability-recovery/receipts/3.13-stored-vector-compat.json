@@ -1,0 +1,53 @@
+{
+  "status": "BLOCKED",
+  "observed_at_utc": "2026-12-28T18:30:34.296004+00:00",
+  "prior_receipt": "3.11-qwen-qa.json",
+  "prior_receipt_sha256": "8382f2a410f1d8093772ea14581491947406c98404c3d0d7fd1fb2c43cd358a9",
+  "tested_source_revision": "01bd3d71ec52f09bb96f05d7f34b7722e78356fa",
+  "candidate_image_digest": "sha256:fa8f2f9bee42226f786524d8160d8fd4d1280889848828787f04530a8b14587f",
+  "case_marker_sha256": "dd3b911132d816e3c04a8a1888fbc19b90d8d7eee199fbef27bacc910b6cfc28",
+  "memory_id_sha256": "a7c774aa8c5f0cf4655235dd8dc9b52de7f5238718fc4a8bb307a027139f0ade",
+  "provenance": {
+    "source_model_revision": null,
+    "embedding_mode": null,
+    "preprocessing_prefix": null,
+    "creation_snapshot": null,
+    "dimension": null,
+    "finite": null,
+    "source": "Not established in inspected ticket and 3.11 evidence"
+  },
+  "threshold": {
+    "metric": null,
+    "value": null,
+    "source": null,
+    "precomparison_timestamp": null
+  },
+  "comparison": {
+    "performed": false,
+    "result": null
+  },
+  "query": {
+    "performed": false,
+    "result": null
+  },
+  "read_only_checks": [
+    {
+      "action": "Read ticket and 3.11 receipt",
+      "exit_code": 0
+    },
+    {
+      "action": "SSH strict host-key checked hostname",
+      "exit_code": 0
+    },
+    {
+      "action": "List 3.11 QA artifact filenames on VPS",
+      "exit_code": 0
+    }
+  ],
+  "limits": [
+    "No stored vector or source text was read in this run; provenance and finite 1024d status remain unverified.",
+    "The 3.11 reference threshold applies to its technical parity cases, not established for this stored vector.",
+    "The production canary compatibility and 3.12 cutover gates remain open.",
+    "Evidence search was bounded; unverified does not prove records do not exist."
+  ]
+}
