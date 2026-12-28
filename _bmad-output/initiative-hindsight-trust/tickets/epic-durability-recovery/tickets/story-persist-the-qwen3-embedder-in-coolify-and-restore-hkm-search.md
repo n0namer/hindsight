@@ -4,7 +4,7 @@ type: story
 title: "Persist the Qwen3 embedder in Coolify and restore HKM search"
 parent: epic-durability-recovery
 covers: [R1, R2]
-after: [1, 11]
+after: [1, 11, 13, 14]
 refined: true
 hitl: false
 risk: high
@@ -14,19 +14,19 @@ risk: high
 
 ## Description
 
-After 3.11 proves query and passage parity and 3.1 proves the deployed readiness image, persist the pinned local Qwen3 sidecar in the Hindsight Coolify Compose, switch only API embeddings to it, and restore bounded Knowledge Manager project search. This is the production cutover for Hermes VPS `main/t_8bfd5455`.
+After 3.11 technical QA, 3.13 stored-vector canary compatibility, 3.14 actual SDK wire proof and 3.1 current-image marker verification all pass, pin the API image verified by 3.14 and sidecar from 3.11 by digest in Hindsight Coolify Compose, apply only the proven 3.14 embedding configuration, and restore bounded Knowledge Manager search. This is the production cutover for Hermes VPS `main/t_8bfd5455`.
 
 ## Requirements
 
 1. **Cutover gate and rollback** (R1)
-   **Given** accepted 3.11 PASS evidence and 3.1 production readiness evidence
+   **Given** tracked 3.11 technical QA, 3.13 stored-vector canary PASS, 3.14 isolated SDK and QA API wire PASS, and 3.1 readiness-marker PASS receipts
    **When** Codex captures the live Coolify raw Compose and API embedding settings before edits
    **Then** it stores a protected backup with checksum, exact restore command and a read-back comparison; without these it makes no production change.
 
 2. **Persistent local endpoint** (R1)
-   **Given** the pinned image digest from 3.11
+   **Given** the sidecar digest from 3.11 and tested API image/config digest from 3.14, with 3.1 readiness/retry markers carried forward
    **When** Codex changes and redeploys the Hindsight Coolify application
-   **Then** the saved raw Compose declares the sidecar by digest, the API points embeddings to its local endpoint, and the running container matches the saved control-plane configuration after a second redeploy.
+   **Then** the saved raw Compose declares both images by digest, applies the proven model/mode/prefix contract from 3.14, points embeddings to the local endpoint, and the running containers match the saved control-plane configuration after a second redeploy.
 
 3. **Search and readiness** (R1, R2)
    **Given** a preselected existing bank, known memory id and query, recorded before switching without writing a memory
@@ -38,12 +38,17 @@ After 3.11 proves query and passage parity and 3.1 proves the deployed readiness
    **When** the cutover is observed
    **Then** those settings and stored vectors are unchanged, and API embedding configuration and request evidence show no new PlusVibe embedding traffic. If any gate fails, the worker executes the saved rollback and records the restored Compose checksum and post-rollback health/search results.
 
-Verify: Record the exact Coolify read-back, `docker compose config` or equivalent validation, running image digest, two redeploy checks, health probes and three HKM inventory/search attempts (each with a fixed timeout), with status codes and known memory id. The report must include pre/post redacted config diff, backup SHA-256, rollback command, and zero new PlusVibe embedding requests. Any failed gate is FAIL with rollback evidence, not a success claim.
+5. **Tracked cutover receipt** (R1, R2)
+   **Given** the cutover or a stopped/rolled-back attempt
+   **When** Codex reports 3.12 to the Loop
+   **Then** it creates and stages `_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json` outside the story plan, containing 3.1/3.11/3.13/3.14 gate receipt IDs, backup SHA-256 and protected restore pointer, API and sidecar digests, readiness/retry marker carryover, Compose validation/read-back exit codes, two redeploy observations, bounded health/HKM search codes and hashed cases, PlusVibe embedding traffic evidence, rollback result if used, and limits. No private memory text, secrets or raw Compose appears in the repo.
+
+Verify: Record the Coolify read-back, `docker compose config` or equivalent validation, both running image digests, two redeploy checks, health probes and three bounded HKM inventory/search attempts in the staged repo receipt; `git status --short -- _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json` must show an added/modified path. Keep the executable rollback command and raw backup only in protected VPS storage, referenced by an opaque pointer and checksum in the repo. Any failed gate is FAIL with rollback evidence, not a success claim.
 
 ## Boundaries
 
 - Must not change: LLM routing, Gonka DeepSeek/GLM fallback, reranker, database vectors or bank content; no retain/re-embed operation in this story.
-- write_scope: Hindsight Coolify raw Compose and API embedding settings only; read_scope: 3.11 and 3.1 evidence, current Hindsight deployment, HKM inventory/search.
+- write_scope: Hindsight Coolify raw Compose, API embedding settings, and the redacted repo cutover receipt named above only; read_scope: 3.1, 3.11, 3.13 and 3.14 receipts, current Hindsight deployment, HKM inventory/search.
 
 ## References
 

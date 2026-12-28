@@ -4,21 +4,21 @@
 # consolidation-backlog-recon). DRAFT - awaiting approval.
 # id is permanent, never reused. No status here: the plan carries status.
 # Table order = build order. `after` lists prerequisites only, not sequence.
-# Decision 2026-12-28: split local embedder recovery into isolated build/parity QA
-# (3.11) and production Coolify rollout (3.12). 3.12 waits for 3.11 evidence and
-# existing 3.1 production readiness work; 3.11 can proceed while 3.1 is blocked.
+# Decision 2026-12-28: split local embedder recovery into technical build/QA
+# (3.11), read-only stored-vector compatibility (3.13), and production rollout
+# (3.12). 3.13 waits for 3.11; 3.12 waits for 3.1, 3.11, and 3.13.
 # Current parallel group: 3.11 and independent 3.6; other stories keep their gates.
-# Barrier: 3.12 joins 3.11 and 3.1 before production cutover; 3.9 waits for both.
+# Barrier: 3.12 joins 3.1, 3.11, 3.13, and wire proof 3.14 before cutover.
 
 [[entry]]
 id = 1
 type = "story"
-title = "Deploy embeddings-aware readiness and prove its markers in production"
-description = "Build and deploy the API image carrying PR #6 behavior (embeddings-aware readiness, retry classification) and verify the marker set in the RUNNING production container, not in a pilot. Production /health currently reports database only, so no later check in this epic can be trusted until this lands."
-verify = "The production container's /health/ready reports an embeddings status and /health/live returns 200; the feature markers grep > 0 inside the deployed image; a redeploy keeps the pinned image (Coolify pin verified)."
+title = "Verify the deployed API readiness and retry markers"
+description = "Read-only verification of the current production API image: compare readiness/retry markers and file hashes with accepted PR #6 source, and bind /health/live 200 and /health/ready 503 embeddings_unavailable to its digest. Create and stage a redacted repo receipt at _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.1-api-markers.json, outside the plan. No Compose edit or restart. If markers or lineage fail, report API repair dependency for 3.12. write_scope: [_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.1-api-markers.json]; read_scope: [running API image, accepted PR #6 source, production health evidence]; role: Codex BMad Build; risk: high."
+verify = "Staged redacted receipt records timestamp, running API digest, expected/current source SHA and marker hashes, health status/reason and read-only command exit codes. Missing markers or lineage is FAIL with repair dependency; no production write. Plan-only evidence does not satisfy proof of work."
 covers = ["R2"]
 after = []
-hitl = true
+hitl = false
 risk = "high"
 
 [[entry]]
@@ -102,10 +102,34 @@ risk = "high"
 id = 11
 type = "story"
 title = "Rebuild the local Qwen3 embedder and prove query/passage parity in QA"
-description = "Recover the existing Qwen3-Embedding-0.6B INT8 ONNX POC into a reproducible, pinned 1024d sidecar build, then test query and passage vectors against an independently recorded reference before production traffic changes. Save exact test text, method, vectors or digests, tolerances, and results. The old 2026-12-25 aggregate cosine smoke alone is insufficient. write_scope: [VPS embedder build context, QA parity artifacts]; read_scope: [existing VPS POC source and model cache, stored-vector reference, HKM deployment inventory]; role: Codex BMad Build; risk: high."
-verify = "A clean build from a recorded source commit, dependency lock, model checksum and pinned image digest starts without an unpinned download; an executable QA command prints PASS for separate query and passage cases, 1024 dimensions, finite vectors and documented tolerance against independent references, with input text and output saved. On missing reference or failed parity it prints BLOCKED/FAIL and leaves production unchanged."
+description = "Verify the existing VPS Qwen3 technical QA at POC HEAD fe2dd055b883034eb344f31e70d8900904a68bd5 and saved verification.json SHA256 7c31a2ab8ba115bf83506a9bff3db6dc26acc26f3b9273c2dba8546cf898973c; reuse evidence if hashes match, rebuild only if invalid. Create and stage redacted repo receipt _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.11-qwen-qa.json; VPS-only or plan-only evidence is insufficient. write_scope: [VPS embedder POC build context only if evidence invalid, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.11-qwen-qa.json]; read_scope: [existing VPS POC source/model cache/verification.json, preserved plan ref refs/attempt-preserve-dirty/20261228-143428-7a22-a04b2e2e-1]; role: Codex BMad Build; risk: high."
+verify = "Source HEAD and saved report SHA match expected inputs or a changed source/report is explained and reverified; staged repo receipt records source SHA, lock/model/image digests, query/passage case hashes, independent reference provenance, 1024d, per-case metrics/tolerances, command exit codes and production-data limit. It contains no private text or secrets. PASS_WITH_PRODUCTION_DATA_LIMIT is technical QA only; stored-vector and wire checks belong to 3.13/3.14. Production is unchanged."
 covers = ["R1"]
 after = []
+hitl = false
+refine = true
+risk = "high"
+
+[[entry]]
+id = 13
+type = "story"
+title = "Verify pinned embedder compatibility with existing stored vectors"
+description = "Read only the synthetic canary in Hermes bank, prove stored-vector source/model/preprocessing provenance and predeclare a defensible tolerance before comparing to the pinned 3.11 sidecar; check its known query without retain/re-embed. Create and stage a redacted repo receipt at _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.13-stored-vector-compat.json outside the plan. Missing provenance/tolerance is BLOCKED. write_scope: [_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.13-stored-vector-compat.json]; read_scope: [3.11 receipt and pinned sidecar, Hermes synthetic canary metadata/text/vector, read-only retrieval evidence]; role: Codex BMad Build; risk: high."
+verify = "The staged redacted receipt identifies 3.11 source/image digest, canary bank/project and hashed memory/query/text cases, stored-vector provenance, threshold source fixed before comparison, 1024d finite checks, passage similarity and known-result query outcome, exact read-only commands/exit codes, and PASS/FAIL/BLOCKED with limits. No DB/API writes, raw vectors, private text or secrets. PASS requires proven provenance, predeclared threshold and both passage and query checks; otherwise FAIL or BLOCKED."
+covers = ["R1"]
+after = [11]
+hitl = false
+refine = true
+risk = "high"
+
+[[entry]]
+id = 14
+type = "story"
+title = "Prove the Hindsight-to-Qwen query and passage wire contract"
+description = "Prove the Hindsight-to-sidecar contract with the actual OpenAI SDK and synthetic QA API calls. First test config-only variant A: exact Qwen model, static passage mode and a query-only instruction prefix with real LF; accept only if request-byte, query/passage, batch, startup, tenant override and no-double-prefix checks pass. Otherwise implement and test typed adapter variant B in QA only. Create/stage redacted repo receipt _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.14-wire-contract.json outside plan. write_scope: [QA embedding config or hindsight-api-slim embedding integration/focused tests, QA API image if code changes, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.14-wire-contract.json]; read_scope: [3.11 sidecar contract, Hindsight typed call sites/config, 3.1 markers]; role: Codex BMad Build; risk: high."
+verify = "Actual isolated SDK and QA API probes for query/passage, batch, startup and tenant override return 2xx finite 1024d vectors; captured request-byte hashes prove correct model/mode/prefix with no double prefix or literal backslash-n. Variant A is PASS only on all checks; otherwise variant B must pass the same suite. Staged receipt records chosen variant, source/API-image/sidecar digests, config and request-shape hashes, status/exit codes, marker carryover and limits. No production write."
+covers = ["R1", "R2"]
+after = [11]
 hitl = false
 refine = true
 risk = "high"
@@ -114,10 +138,10 @@ risk = "high"
 id = 12
 type = "story"
 title = "Persist the Qwen3 embedder in Coolify and restore HKM search"
-description = "After 3.11 proves parity and 3.1 delivers the readiness image, back up the live Coolify Compose and API embedding settings, persist the pinned sidecar and local endpoint in the control plane, redeploy, and verify bounded Knowledge Manager search. Keep Gonka DeepSeek primary and GLM 5.3 fallback, reranker and stored vectors unchanged. write_scope: [Coolify Hindsight Compose and API embedding settings]; read_scope: [3.11 QA evidence and image digest, 3.1 readiness evidence, current production Compose and API settings, HKM inventory/search]; role: Codex BMad Build; risk: high."
-verify = "Before switching, 3.11 QA is PASS and the Compose backup has a checksum and rollback command. After redeploy the saved Compose contains the pinned sidecar, API embedding requests reach it at 1024d, /health/live=200 and /health/ready=200, and bounded HKM inventory/search returns a known bank result without new PlusVibe embedding traffic. A redeploy retains the config. A failed gate restores the backup and records the post-rollback probes."
+description = "After 3.11 technical QA, 3.13 stored-vector compatibility, 3.14 synthetic SDK wire proof and 3.1 marker checks pass, back up Coolify Compose/settings, pin the API image verified by 3.14 and sidecar from 3.11 by digest, switch embeddings to local endpoint, redeploy, and verify bounded HKM search. Create and stage a redacted repo receipt at _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json. Keep Gonka DeepSeek primary and GLM 5.3 fallback, reranker and stored vectors unchanged. write_scope: [Coolify Hindsight Compose and API embedding settings, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json]; read_scope: [3.1/3.11/3.13/3.14 repo QA receipts, current production Compose/settings, HKM inventory/search]; role: Codex BMad Build; risk: high."
+verify = "The staged redacted repo receipt records 3.11/3.13/3.14/3.1 gates, backup checksum and protected restore pointer, QA API/sidecar digests, readiness/retry marker carryover, Compose/read-back exit codes, two redeploy checks, bounded health/HKM search status and case hashes, zero PlusVibe embedding traffic evidence, rollback result if used, and limits. No private memory text, secrets or raw Compose is committed. A failed gate restores backup and records post-rollback probes."
 covers = ["R1", "R2"]
-after = [1, 11]
+after = [1, 11, 13, 14]
 hitl = false
 refine = true
 risk = "high"
@@ -129,7 +153,7 @@ title = "Refactor sweep"
 description = "Cleanup only: deferred findings from this epic's plans and reviews."
 verify = "The epic's deferred findings are closed or refiled; the full suite stays at its baseline."
 covers = []
-after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12]
+after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14, 12]
 hitl = false
 risk = "low"
 

@@ -1,7 +1,5 @@
 ---
-title: "Deploy embeddings-aware readiness and prove its markers in production"
+title: "Verify the deployed API readiness and retry markers"
 ticket: 1
-status: blocked
-blocked_at: "2026-12-24"
-blocked_reason: "PERMISSION owner: production deploy (embeddings-aware readiness) needs owner window; unblock: owner window"
+status: ready-for-dev
 ---
