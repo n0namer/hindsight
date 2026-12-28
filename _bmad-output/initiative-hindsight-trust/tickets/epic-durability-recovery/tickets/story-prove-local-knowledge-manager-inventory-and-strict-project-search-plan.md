@@ -3,12 +3,14 @@ title: 'Prove local Knowledge Manager startup, auth and inventory'
 type: 'chore'
 ticket: '19'
 created: '2026-12-28'
-status: in-review
+status: done
 baseline_revision: e1d286c86ff8acbb622f308504fd8feaa368183a
 route: 'oneshot'
 risk: 'medium'
-review: 'quick'
+review: 'none'
 review_source: 'pinned'
+lenses_ran: []
+followup_review_recommended: false
 context: []
 warnings: []
 deferred: []
@@ -80,3 +82,7 @@ Status: blocked (historical first attempt). Cleanup could not be verified becaus
 ## V2 Resume Observation
 
 The existing Codex BMAD Loop run `20261228-220904-5766` was rearmed for the v2 plan. Its worker returned an unfinished preflight turn without launching HKM/API or writing `3.19-local-hkm-startup-inventory-v2.json`. The Loop recorded `no-artifact`; its heartbeat later showed two stall nudges sent with zero send failures and no new transcript. After that observation and the owner's request to switch the Loop to Gonka DeepSeek, the operator stopped this run. This is no runtime verdict; the ticket remains ready for a verified executor route. The historical first-attempt receipt is unchanged.
+
+## V2 Auto Run Result
+
+Status: built. BMAD Loop run `20261228-231622-f1f4` used `opencode-http` with `gonka/deepseek-ai/DeepSeek-V4-Flash-0731` and produced `../receipts/3.19-local-hkm-startup-inventory-v2.json`. The receipt reports `PASS_LOCAL_HKM_STARTUP_INVENTORY`: local HKM Bearer auth and exact empty-bank inventory were exercised; owned processes were stopped. The controller independently parsed the receipt, checked its auth, bank, inventory, cleanup and hash predicates, and verified `git diff --check`. No reviewer lenses ran because the user prohibited subagents; the project-local BMAD customization sets `review = "none"`. A resumed Loop attempt rewound the plan to `ready-for-dev` before invoking a shell command; it was stopped before any repeat service or bank operation, and this result was reconciled from the committed receipt. Local document ingestion and strict project search remain ticket 3.20; VPS behavior is unproven here.
