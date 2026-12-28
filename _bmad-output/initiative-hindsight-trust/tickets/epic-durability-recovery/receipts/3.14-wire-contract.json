@@ -1,0 +1,126 @@
+{
+  "status": "BLOCKED",
+  "selected_variant": null,
+  "candidate": "A",
+  "source_revision": "21581a37fca91efe2bdf201aa184e905257727a6",
+  "sidecar_source_revision": "fe2dd055b883034eb344f31e70d8900904a68bd5",
+  "sidecar_image_id": "sha256:fa8f2f9bee42226f786524d8160d8fd4d1280889848828787f04530a8b14587f",
+  "backend_image_id": "sha256:517704dc101d3afcede3b5bd1b74b43284c6d9053494db7a62afd8275f4ebced",
+  "config": {
+    "model": "Qwen/Qwen3-Embedding-0.6B-Q",
+    "mode": "passage",
+    "query_prefix_sha256": "fd77de4c49aa9c78f3ae4d67429526f9d9e64e10a5bb2123bb2a117a38f369cc",
+    "passage_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "base_url_scope": "isolated loopback"
+  },
+  "config_sha256": "1f61b9794bb566e778f67ac12545e389613c5a7f398bd936ee890de61dfd1ed2",
+  "backend_cases": [
+    {
+      "case": "startup_dimension_probe",
+      "observed_model": "Qwen/Qwen3-Embedding-0.6B-Q",
+      "observed_mode": "passage",
+      "input_sha256": [
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      ],
+      "request_body_sha256": "c8eb004284bcfc44144e2ea0f78ccff47c4a3ba1e277633e9427967138b653e3",
+      "http_status": 200,
+      "finite_1024": null
+    },
+    {
+      "case": "query",
+      "observed_model": "Qwen/Qwen3-Embedding-0.6B-Q",
+      "observed_mode": "passage",
+      "input_sha256": [
+        "6b5c3c58634c7cee717e9afc6075c9e6a67a465f1882e1db6b9e397f52c03b1a"
+      ],
+      "request_body_sha256": "93399c9c30a12e3851bc6cdbc3586e0dd07e9754d9e4daaa9dd4d4603ced3007",
+      "http_status": 200,
+      "finite_1024": true
+    },
+    {
+      "case": "passage",
+      "observed_model": "Qwen/Qwen3-Embedding-0.6B-Q",
+      "observed_mode": "passage",
+      "input_sha256": [
+        "cba3544ff6c39616e903c0617660237f59ec3f5f05f72388c6bdf4a9885af9b9"
+      ],
+      "request_body_sha256": "2500c2d3964f6f25e1bb27e8d6c71b2a250303a7c8a9404db947286c0ac81c98",
+      "http_status": 200,
+      "finite_1024": true
+    },
+    {
+      "case": "batch",
+      "observed_model": "Qwen/Qwen3-Embedding-0.6B-Q",
+      "observed_mode": "passage",
+      "input_sha256": [
+        "cba3544ff6c39616e903c0617660237f59ec3f5f05f72388c6bdf4a9885af9b9",
+        "b74d6d61d9c20dfa2e7ee176bea5dfc52af87a18428ac7eadc2a53697794082b"
+      ],
+      "request_body_sha256": "68d39325984d01edcfa13259a7228e8d76247fda1c95a49ec61b0f65ff9d4725",
+      "http_status": 200,
+      "finite_1024": true
+    }
+  ],
+  "query_native_mode_equivalence": {
+    "finite_1024": true,
+    "exact_vectors_equal": true,
+    "max_absolute_difference": 0.0,
+    "exit_code": 0
+  },
+  "direct_sdk_exit_code": 0,
+  "backend_probe_exit_code": 0,
+  "initial_shell_exit_code": 125,
+  "initial_shell_failure": "CRLF prevented shell setup; specific created isolated container was reconciled and removed.",
+  "api_cases": {
+    "query": "NOT_RUN",
+    "passage": "NOT_RUN",
+    "batch": "NOT_RUN",
+    "startup_preflight": "NOT_RUN",
+    "tenant_override": "NOT_RUN"
+  },
+  "marker_checks": "NOT_RECHECKED; prior 3.1 receipt records matching markers and FAIL_LINEAGE",
+  "build_exit_code": null,
+  "limits": [
+    "Direct SDK and backend probes are not QA API end-to-end proof.",
+    "Startup dimension is 1024; probe vector finiteness was not independently checked.",
+    "Wire hashes are SDK outbound observations, not independent sidecar ingress capture.",
+    "The API image lineage remains unverified as recorded in 3.1.",
+    "The API-level and tenant-override tests and the config-only acceptance suite remain incomplete. No variant is selected.",
+    "2026-12-28: QA API probes not rerun: VPS production API restarting (8 restarts), Knowledge Manager unhealthy, host load 15.77 and swap 7.9/8.0 GiB used; local Docker daemon unavailable. Running additional model/API workloads risks production interference."
+  ],
+  "ollama_direct_sdk_followup": {
+    "model": "qwen3-embedding:0.6b",
+    "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "exit_code": 0,
+    "cases": [
+      {
+        "case": "query",
+        "count": 1,
+        "finite_1024": true,
+        "input_sha256": [
+          "bfa9897a831219067aba1c4ea475026fd7232bc0fe3c989ba80c9da3803e7688"
+        ]
+      },
+      {
+        "case": "passage",
+        "count": 1,
+        "finite_1024": true,
+        "input_sha256": [
+          "2f700a1e53741668269d27af061342fbb1ee756ff93670c800ddbda5de8e0ba1"
+        ]
+      },
+      {
+        "case": "batch",
+        "count": 2,
+        "finite_1024": true,
+        "input_sha256": [
+          "f1b42ae0b6652478622658a991877464e0d62f7126108b25da5231ebe2e4b262",
+          "f5deb3ae90adb424b5b3b1b3ab2f006f259fd99db764330dbfd0e5bf3f1b4e2a"
+        ]
+      }
+    ],
+    "limits": [
+      "Direct SDK only; no independent ingress capture, exact request body hash, HTTP status observation or QA API proof."
+    ]
+  }
+}
