@@ -4,6 +4,11 @@
 # consolidation-backlog-recon). DRAFT - awaiting approval.
 # id is permanent, never reused. No status here: the plan carries status.
 # Table order = build order. `after` lists prerequisites only, not sequence.
+# Decision 2026-12-28: split local embedder recovery into isolated build/parity QA
+# (3.11) and production Coolify rollout (3.12). 3.12 waits for 3.11 evidence and
+# existing 3.1 production readiness work; 3.11 can proceed while 3.1 is blocked.
+# Current parallel group: 3.11 and independent 3.6; other stories keep their gates.
+# Barrier: 3.12 joins 3.11 and 3.1 before production cutover; 3.9 waits for both.
 
 [[entry]]
 id = 1
@@ -94,13 +99,37 @@ hitl = true
 risk = "high"
 
 [[entry]]
+id = 11
+type = "story"
+title = "Rebuild the local Qwen3 embedder and prove query/passage parity in QA"
+description = "Recover the existing Qwen3-Embedding-0.6B INT8 ONNX POC into a reproducible, pinned 1024d sidecar build, then test query and passage vectors against an independently recorded reference before production traffic changes. Save exact test text, method, vectors or digests, tolerances, and results. The old 2026-12-25 aggregate cosine smoke alone is insufficient. write_scope: [VPS embedder build context, QA parity artifacts]; read_scope: [existing VPS POC source and model cache, stored-vector reference, HKM deployment inventory]; role: Codex BMad Build; risk: high."
+verify = "A clean build from a recorded source commit, dependency lock, model checksum and pinned image digest starts without an unpinned download; an executable QA command prints PASS for separate query and passage cases, 1024 dimensions, finite vectors and documented tolerance against independent references, with input text and output saved. On missing reference or failed parity it prints BLOCKED/FAIL and leaves production unchanged."
+covers = ["R1"]
+after = []
+hitl = false
+refine = true
+risk = "high"
+
+[[entry]]
+id = 12
+type = "story"
+title = "Persist the Qwen3 embedder in Coolify and restore HKM search"
+description = "After 3.11 proves parity and 3.1 delivers the readiness image, back up the live Coolify Compose and API embedding settings, persist the pinned sidecar and local endpoint in the control plane, redeploy, and verify bounded Knowledge Manager search. Keep Gonka DeepSeek primary and GLM 5.3 fallback, reranker and stored vectors unchanged. write_scope: [Coolify Hindsight Compose and API embedding settings]; read_scope: [3.11 QA evidence and image digest, 3.1 readiness evidence, current production Compose and API settings, HKM inventory/search]; role: Codex BMad Build; risk: high."
+verify = "Before switching, 3.11 QA is PASS and the Compose backup has a checksum and rollback command. After redeploy the saved Compose contains the pinned sidecar, API embedding requests reach it at 1024d, /health/live=200 and /health/ready=200, and bounded HKM inventory/search returns a known bank result without new PlusVibe embedding traffic. A redeploy retains the config. A failed gate restores the backup and records the post-rollback probes."
+covers = ["R1", "R2"]
+after = [1, 11]
+hitl = false
+refine = true
+risk = "high"
+
+[[entry]]
 id = 9
 type = "story"
 title = "Refactor sweep"
 description = "Cleanup only: deferred findings from this epic's plans and reviews."
 verify = "The epic's deferred findings are closed or refiled; the full suite stays at its baseline."
 covers = []
-after = [1, 2, 3, 4, 5, 6, 7, 8]
+after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12]
 hitl = false
 risk = "low"
 
