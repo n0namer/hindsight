@@ -14,46 +14,45 @@ risk: high
 
 ## Description
 
-Complete the narrow missing tracer in paused 3.14 (run `20261228-181917-f2e5`): two real Hindsight HTTP operations that reach the existing WDA Ollama model through an independent capture point. The 3.14 partial receipt records direct SDK query/passage/batch finite 1024d vectors, an isolated WSL current-checkout API liveness 200 and seven matching source markers. Reuse those observations without re-running infrastructure discovery, direct SDK cases or source-marker comparisons. They are input evidence only.
+Independently verify the existing staged v2 local API tracer evidence for 3.14. Do not start Hindsight, pg0, a proxy, Ollama or the harness again. Keep the original v1 and v2 receipts marked BLOCKED; write a separate verifier addendum with a narrow verdict for 3.15. This changes acceptance interpretation after a capture defect, not the recorded history.
 
 ## Requirements
 
-1. **Run-owned local QA setup** (R2)
-   **Given** the existing WSL venv `/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python`, the current checkout `C:\Users\USER\Documents\DEV\hindsight-engine-qa` (previous source SHA `595fe05472103b67090ddf08d0b0648e9365269f`) and the existing WDA Ollama `/v1` endpoint serving `qwen3-embedding:0.6b` (previous model digest `ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d`)
-   **When** Terra records the actual checkout SHA, imports from `PYTHONPATH=/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa/hindsight-api-slim` (or the corresponding isolated Loop checkout) and confirms the existing host-gateway model identity
-   **Then** it launches the API from a fresh scratch directory with an empty `.env`, a sanitized environment, `HINDSIGHT_API_DATABASE_URL=pg0://wire315-<run-nonce>:<free-db-port>`, and three distinct free loopback ports for API, pg0 and capture proxy. Start the existing venv Python with `-m hindsight_api.main --host 127.0.0.1 --port <free-api-port>`; verify the imported source path, new pg0 identity and listening endpoints before any request. Never assume port 8888 or a default database is free. Do not rely on the previous temporary `hindsight314_boot.py`.
+1. **Immutable inputs and field provenance** (R1, R2)
+   **Given** staged `../receipts/3.15-local-api-wire-v2.json`, preserved `../receipts/3.15-local-api-wire.json`, and `/tmp/wire315-harness-v2.py`
+   **When** the verifier checks the staged v2 receipt and harness SHA-256 `2e2f705725c4c675569c6846455272b6a249a4a2d53508f29546327224ebcea0`
+   **Then** the addendum records their hashes, source SHA `b3f6d41c2ffcb2eb1ff01a68eb1d293e92fe4912`, model digest `ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d`, configuration hash and limits. It confirms from harness code that `list_id_sha256` and `list_document_sha256` come from `items[0]` in the list response and `recall_id_sha256` and `recall_document_sha256` come from `results[i]` in the recall response. The earlier auxiliary `matching_memory` boolean is not the identity proof; separately saved hashes and both equality checks are.
 
-2. **Endpoint-specific configuration and independent ingress** (R1)
-   **Given** one clean synthetic document and one query chosen and hashed before the calls
-   **When** Terra configures `HINDSIGHT_API_EMBEDDINGS_PROVIDER=openai`, `HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL=qwen3-embedding:0.6b`, `HINDSIGHT_API_EMBEDDINGS_OPENAI_DIMENSIONS=1024`, `HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL=http://127.0.0.1:<capture-port>/v1` and an empty passage prefix, with the query prefix `Instruct: Retrieve relevant passages for the given query.` followed by a real LF and `Query: `
-   **Then** a run-owned local transparent HTTP forwarding proxy at the Ollama ingress boundary independently captures the inbound `/v1/embeddings` body bytes before forwarding them unchanged to the verified WDA endpoint. Capture raw body SHA-256, ordered SHA-256 of every decoded UTF-8 input string, observed model and whether `mode` is present, upstream HTTP code and returned vector count/dimensions/finiteness; forward the actual upstream response without synthesizing vectors. The request input hashes must match the predeclared expected strings (including the real LF for query), with exactly one query instruction and no passage prefix or sidecar-only `mode`. Keep raw bodies, vectors and any credential headers out of the repo.
+2. **Captured bytes and prefix inference** (R1)
+   **Given** the synthetic passage, query and query prefix in the v2 replay fixture
+   **When** the verifier recomputes SHA-256 of the exact plain passage and of the real-LF prefix plus query, and compares them with the independently captured decoded input hashes
+   **Then** the retain hash matches the plain passage and the recall hash matches the once-prefixed query; expected and observed body/input hashes, model, mode absence and query real-LF predicates agree. The harness wrote `passage_prefix_occurrences=[0]` as a constant, so that field must not be cited as measured evidence. Equality of the complete captured passage input hash to the exact plain fixture is the no-added-prefix proof, subject to SHA-256 collision assumptions.
 
-3. **Two real API cases** (R1, R2)
-   **Given** a fresh disposable `wire315-<run-nonce>` bank and synthetic one-chunk ASCII content without surrounding whitespace, no external LLM credentials and no production services
-   **When** Terra uses synchronous `POST /v1/default/banks/<qa-bank>/memories` with `items:[{content:<synthetic passage>,document_id:<run-id>}]` and `async:false`, then `POST /v1/default/banks/<qa-bank>/memories/recall` with `query:<synthetic query>`
-   **Then** both Hindsight responses are 2xx, the retain produces a real memory, and recall returns that memory. Use the existing `chunks` extraction mode (`HINDSIGHT_API_RETAIN_EXTRACTION_MODE=chunks`, which skips the LLM) and `HINDSIGHT_API_RERANKER_PROVIDER=rrf` to bound the QA operation. Use only a dummy local LLM configuration as in the earlier liveness harness; any required non-embedding provider call must use a deterministic run-owned local stub, never an external provider. Independently correlate capture events to each API call by running serially and delimiting the capture window; startup probes cannot count as either case. For each case, at least one corresponding real upstream Ollama embedding response is 2xx with the expected input count and one finite 1024d vector per input. The required passage and query are compared to expected hashes computed independently before the call; nonmatching, ambiguous or absent capture is FAIL/BLOCKED. No API-source edit, mocked embedding, direct SDK substitute or raw database seeding passes this story.
+3. **Run ownership, responses and cleanup** (R1, R2)
+   **Given** the v2 receipt and harness source
+   **When** the verifier checks the execution order and recorded observations without executing a new request
+   **Then** API/proxy/pg0 PID-to-listener records with process commands, addresses, ports and pg0 directory precede `window='retain'`; retain, list and recall are HTTP 200; retain and recall embedding captures are upstream HTTP 200 with one finite 1024d vector each; and the same three run-owned PIDs and listener ports are absent/closed after cleanup. Record exact fields, any fresh read-only PID/port check and exit codes. A boolean listener flag alone is insufficient.
 
-4. **Reproducible handoff and cleanup** (R1, R2)
-   **Given** successful or unsuccessful execution
-   **When** Terra stops the run-owned API, proxy and disposable pg0 and rechecks their identities/ports
-   **Then** the receipt records cleanup, exact failing check if any, the source SHA and import path, model digest, normalized relevant configuration hash, run ID and hashed bank/document IDs, predeclared cases and expected/observed input hashes, raw request-body hashes, captured model and prefix/mode predicates, Hindsight and upstream statuses, vector-count/finite1024 checks and actual command exit codes. Include the replay recipe (launch/config/proxy/call order and synthetic fixture generation) sufficient for 3.14 to recreate the run from the checkout without a vanished temporary file. The only tracked deliverable is `_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.15-local-api-wire.json`, created and staged outside the plan. Preserve the existing 3.14 receipt/plan.
+4. **Separate verdict and handoff** (R1, R2)
+   **Given** the two original BLOCKED receipts
+   **When** the verifier finishes the read-only review
+   **Then** it creates and stages only `../receipts/3.15-local-api-wire-v2-verifier-addendum.json`, with each check's source field, recomputation, verdict and limitation. It preserves both original receipts and the harness. `PASS_NARROW` means only the isolated retain/list/recall query/passage tracer is accepted for matching source, model and config; it does not close 3.14 batch/startup/tenant/variant, 3.13 stored-vector compatibility or 3.12 production cutover. Missing evidence is BLOCKED with an exact field, not a third run.
 
-Verify: One bounded attempt using the existing WSL venv and Ollama; parse the staged JSON receipt and verify the two captured API cases against Requirements 1–4. `git status --short -- _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.15-local-api-wire.json` must show an added/modified staged path. Every required check must pass for PASS; return FAIL on a demonstrated contract error or BLOCKED with the exact missing operation/evidence if the setup or test cannot complete. Preserve partial evidence and terminate only resources owned by this run. No retry loop over infrastructure; hand the specific blocker back to the controller. 3.14 reuses the query/passage receipt only for the same source, model/endpoint and relevant config, then completes the remaining cases. 3.12 remains gated on full 3.14 and the other original dependencies.
+Verify: Review the staged v2 blob and matching harness source, recompute fixture and identity hash relations, inspect pre-request PID ownership, upstream finite1024 records and post-stop checks, and parse the staged addendum. `git status --short -- _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.15-local-api-wire-v2-verifier-addendum.json` must show a new staged path. No API/harness execution or modification of v1/v2 receipts passes this story.
 
 ## Boundaries
 
-- write_scope: run-owned WSL scratch harness, ephemeral API/proxy/pg0/QA bank, and the staged 3.15 receipt only. No changes to application source, shared venv, existing local API or database, Ollama model files/settings, Docker, VPS, production, existing banks/vectors, or 3.14 partial evidence. No model transfer or shared system-test helper bank sweep.
-- read_scope: current checkout API/config/pg0/retain code, 3.14 partial receipt and blocked plan, prior local model identity and existing WSL venv.
-- Batch, independently captured startup/preflight, tenant override, full variant decision, ONNX-reference comparison, runtime marker verification and image lineage remain outside 3.15. An actual variant-A failure returns to the controller for reassessment; no adapter implementation in this story.
+- write_scope: `../receipts/3.15-local-api-wire-v2-verifier-addendum.json` only; read_scope: staged v1/v2 receipts, saved harness source, 3.14 partial evidence, optional read-only PID/port state.
+- Must not change: application source, harness, original receipts/plans, shared venv, API/proxy/pg0, Ollama, VPS, production, banks or vectors.
 
 ## References
 
 - parent — `../epic-durability-recovery.md`
-- handoff — `story-prove-the-hindsight-to-qwen-query-and-passage-wire-contract.md` and its blocked plan
-- partial evidence — `../receipts/3.14-wire-contract.json` (`ollama_direct_sdk_followup`, `isolated_api_startup_smoke`, `source_marker_readback_2026_12_28`, `ollama_reachability_readback_2026_12_28`)
-- current source — `hindsight-api-slim/hindsight_api/api/http.py` (retain/recall), `hindsight-api-slim/hindsight_api/config.py` (environment fields), `hindsight-api-slim/hindsight_api/pg0.py` (`pg0://` named instance), `hindsight-api-slim/hindsight_api/engine/retain/fact_extraction.py` (`chunks` mode)
+- prior evidence — `../receipts/3.15-local-api-wire.json` (v1 BLOCKED); `../receipts/3.15-local-api-wire-v2.json` (v2 original BLOCKED)
+- handoff — `story-prove-the-hindsight-to-qwen-query-and-passage-wire-contract.md` and `../receipts/3.14-wire-contract.json`
 
 ## Notes
 
-- Decision 2026-12-28: one bounded tracer for Terra, before the remaining 3.14 acceptance; keep production and stored-vector compatibility gates unchanged.
-- Prior `/health/live` 200 and model listing prove only prior local startup and reachability. If the current source, venv or verified local model is unavailable, record the exact blocker instead of recreating infrastructure.
+- Decision 2026-12-28: one bounded execution per corrected harness version. v1 and v2 have already run; this step reviews saved evidence and must not run a third test.
+- Assumption: complete captured input SHA-256 equality can establish exact synthetic passage bytes despite a constant zero prefix counter; the addendum must state that basis and its limit.
+- NotebookLM mapping is unavailable. HKM is not used for this memory lookup.

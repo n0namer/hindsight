@@ -1,0 +1,516 @@
+{
+  "status": "BLOCKED",
+  "run_id": "1798474665-21030",
+  "bank_sha256": "92bd9c506af8806c7404a2232415fd825faa7f3974fcd3b20d4d90a918385fb7",
+  "document_sha256": "6003a83ab5017af5b1c3eac56cfdb58267e38af8ca66ddc861a453c7b899c003",
+  "source_sha": "b3f6d41c2ffcb2eb1ff01a68eb1d293e92fe4912",
+  "ports": {
+    "api": 59687,
+    "db": 55121,
+    "proxy": 38935
+  },
+  "pg0_identity": "wire315-1798474665-21030",
+  "model": "qwen3-embedding:0.6b",
+  "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "upstream": "http://172.29.96.1:11434",
+  "expected_input_sha256": {
+    "passage": "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3",
+    "user_query": "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5",
+    "secondary_passage_query": "be5dcd777719cd65efc2e077e9707d5daf0c4abd6ff6373bb758800ef86a5e75"
+  },
+  "cases": {
+    "retain": {
+      "http_status": 200,
+      "response_sha256": "2ae73d147e914ea58757a6c6930963be9129280e729da5bb3aaa388a457d9e61"
+    },
+    "list": {
+      "http_status": 200,
+      "memory_count": 1,
+      "memory_id_sha256": "edbb0bef5b0caa9f2c629e11b038b7904c1f1ed3b274783ae7b0d17a4ed2b1e6"
+    },
+    "recall": {
+      "http_status": 200,
+      "response_sha256": "c085d2024089231314084f7234dd330d1d6273a8ab4746ae5d6ea2b80b9a5c42",
+      "returned_passage": true,
+      "response_keys": [
+        "results",
+        "trace",
+        "entities",
+        "chunks",
+        "source_facts",
+        "source_facts_truncated"
+      ],
+      "matching_memory": true
+    }
+  },
+  "captures": [
+    {
+      "window": "retain",
+      "path": "/v1/embeddings",
+      "body_sha256": "92c10924b049d14e1726d6b18415a0c9270bb84eea952b42008c4ac5f09652a2",
+      "input_sha256": [
+        "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3"
+      ],
+      "input_count": 1,
+      "model": "qwen3-embedding:0.6b",
+      "mode_present": false,
+      "query_prefix_occurrences": [
+        0
+      ],
+      "passage_prefix_occurrences": [
+        0
+      ],
+      "upstream_status": 200,
+      "vector_count": 1,
+      "dimensions": [
+        1024
+      ],
+      "finite1024": true,
+      "classification": [
+        "passage"
+      ]
+    },
+    {
+      "window": "recall",
+      "path": "/v1/embeddings",
+      "body_sha256": "331f2e3bbe4b76cac19abba204a38f1e6cd4fbe93ad7a8d6bc09632f1f8dc05b",
+      "input_sha256": [
+        "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5"
+      ],
+      "input_count": 1,
+      "model": "qwen3-embedding:0.6b",
+      "mode_present": false,
+      "query_prefix_occurrences": [
+        1
+      ],
+      "passage_prefix_occurrences": [
+        null
+      ],
+      "upstream_status": 200,
+      "vector_count": 1,
+      "dimensions": [
+        1024
+      ],
+      "finite1024": true,
+      "classification": [
+        "user_query"
+      ]
+    }
+  ],
+  "exit_codes": {
+    "import": 0,
+    "api_shutdown": 0,
+    "proxy_shutdown": 0,
+    "harness": 0,
+    "initial_identity_check": 1,
+    "corrected_identity_check": 0
+  },
+  "notebooklm": "UNAVAILABLE: repository mapping absent; no upload performed",
+  "config_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b",
+  "model_identity_verified": true,
+  "import_path": "/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa/hindsight-api-slim/hindsight_api/__init__.py",
+  "api_pid": 21034,
+  "api_listening": true,
+  "pre_request_listeners": {
+    "api": true,
+    "db": true,
+    "proxy": true
+  },
+  "cleanup": {
+    "api_closed": true,
+    "db_closed": true,
+    "proxy_closed": true,
+    "api_exited": true,
+    "identity_recheck": "API PID 21034 absent; no process command references the exact run-owned scratch pg0 data directory; corrected readback exited 0. Initial check exited 1 because fixed-string grep matched its own command."
+  },
+  "replay": {
+    "python": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python",
+    "checkout": "/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa",
+    "scratch": "fresh temporary directory with empty .env",
+    "ports": "allocate three distinct free loopback ports",
+    "fixture_passage": "A synthetic copper kite rests beside the quiet marble bridge.",
+    "fixture_query": "Where is the synthetic copper kite?",
+    "document": "doc-<nonce>",
+    "bank": "wire315-<nonce>",
+    "config": {
+      "HINDSIGHT_API_DATABASE_URL": "pg0://wire315-<nonce>:<db-port>",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY": "local-qa",
+      "HINDSIGHT_API_EMBEDDINGS_PROVIDER": "openai",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL": "qwen3-embedding:0.6b",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_DIMENSIONS": "1024",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL": "http://127.0.0.1:<proxy-port>/v1",
+      "HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX": "",
+      "HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX": "Instruct: Retrieve relevant passages for the given query.\nQuery: ",
+      "HINDSIGHT_API_LLM_PROVIDER": "none",
+      "HINDSIGHT_API_RETAIN_EXTRACTION_MODE": "chunks",
+      "HINDSIGHT_API_RERANKER_PROVIDER": "rrf"
+    },
+    "proxy": "Capture POST /v1/embeddings bytes and decoded input hashes before forwarding unchanged to host gateway Ollama /v1; decode returned base64 float32 little-endian and verify finite 1024 dimensions. Return upstream bytes unchanged. Preserve request body bytes and path, issue POST to recorded host gateway with JSON content type; record SHA-256 of body and ordered UTF-8 input hashes, model, mode presence and prefix counts before forwarding. Parse upstream JSON data embeddings, decode base64 using little-endian float32 when necessary, count and check all finite values; return status and response bytes unchanged.",
+    "launch": "python -m hindsight_api.main --host 127.0.0.1 --port <api-port> with isolated environment",
+    "calls": "POST /v1/default/banks/<bank>/memories with items content, document_id and timestamp unset, async false; then GET /v1/default/banks/<bank>/memories/list?limit=10 and POST /v1/default/banks/<bank>/memories/recall with query. Separate capture windows.",
+    "cleanup": "Terminate run process group and proxy; check all three ports closed.",
+    "environment": "Use only PATH=/usr/bin:/bin, HOME=<scratch>, LANG=C.UTF-8, PYTHONPATH=<checkout>/hindsight-api-slim, and the listed HINDSIGHT_API settings; empty scratch .env. local-qa is a non-secret placeholder.",
+    "executable_harness": {
+      "language": "Python 3",
+      "source_sha256": "5466a57c905df3c2c1804ea79040035be6b7f7eca2adb6579f8ec953045dc766",
+      "source": "import os,sys,json,hashlib,time,socket,subprocess,tempfile,threading,urllib.request,urllib.error,http.server,base64,struct,math,signal\nH=lambda s:hashlib.sha256(s if isinstance(s,bytes) else s.encode()).hexdigest()\nroot='/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa'; py='/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python'; nonce=str(int(time.time()))+'-'+str(os.getpid()); bank='wire315-'+nonce; doc='doc-'+nonce\npassage='A synthetic copper kite rests beside the quiet marble bridge.'; query='Where is the synthetic copper kite?'; prefix='Instruct: Retrieve relevant passages for the given query.\\nQuery: '\nexpected={'passage':H(passage),'user_query':H(prefix+query),'secondary_passage_query':H(prefix+passage)}\ndef port():\n s=socket.socket();s.bind(('127.0.0.1',0));p=s.getsockname()[1];s.close();return p\nports=[]\nwhile len(ports)<3:\n p=port()\n if p not in ports: ports.append(p)\napi,db,proxy=ports; scratch=tempfile.mkdtemp(prefix='wire315-');open(scratch+'/.env','w').close(); captures=[]; window='startup'; proc=None; server=None\nreceipt={'status':'BLOCKED','run_id':nonce,'bank_sha256':H(bank),'document_sha256':H(doc),'source_sha':subprocess.check_output(['git','-C',root,'rev-parse','HEAD'],text=True).strip(),'ports':{'api':api,'db':db,'proxy':proxy},'pg0_identity':bank,'model':'qwen3-embedding:0.6b','model_digest':'ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d','upstream':'http://172.29.96.1:11434','expected_input_sha256':expected,'cases':{},'captures':captures,'exit_codes':{},'notebooklm':'UNAVAILABLE: repository mapping absent; no upload performed'}\nenv={'PATH':'/usr/bin:/bin','HOME':scratch,'LANG':'C.UTF-8','PYTHONPATH':root+'/hindsight-api-slim','HINDSIGHT_API_DATABASE_URL':f'pg0://{bank}:{db}','HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY':'local-qa','HINDSIGHT_API_EMBEDDINGS_PROVIDER':'openai','HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL':'qwen3-embedding:0.6b','HINDSIGHT_API_EMBEDDINGS_OPENAI_DIMENSIONS':'1024','HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL':f'http://127.0.0.1:{proxy}/v1','HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX':'','HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX':prefix,'HINDSIGHT_API_LLM_PROVIDER':'none','HINDSIGHT_API_RETAIN_EXTRACTION_MODE':'chunks','HINDSIGHT_API_RERANKER_PROVIDER':'rrf'}\nreceipt['config_sha256']=H(json.dumps({k:v.replace(str(proxy),'<proxy>').replace(str(db),'<db>').replace(bank,'<bank>') for k,v in sorted(env.items()) if k.startswith('HINDSIGHT_')},sort_keys=True,separators=(',',':')))\nclass Handler(http.server.BaseHTTPRequestHandler):\n def log_message(self,*a): pass\n def do_POST(self):\n  raw=self.rfile.read(int(self.headers['Content-Length'])); obj=json.loads(raw); inputs=obj.get('input',[]); inputs=[inputs] if isinstance(inputs,str) else inputs\n  cap={'window':window,'path':self.path,'body_sha256':H(raw),'input_sha256':[H(x) for x in inputs], 'input_count':len(inputs),'model':obj.get('model'),'mode_present':'mode' in obj,'query_prefix_occurrences':[x.count(prefix) for x in inputs], 'passage_prefix_occurrences':[0 if x == passage else None for x in inputs]};captures.append(cap)\n  try:\n   req=urllib.request.Request('http://172.29.96.1:11434'+self.path,data=raw,headers={'Content-Type':'application/json'},method='POST')\n   try: resp=urllib.request.urlopen(req,timeout=180)\n   except urllib.error.HTTPError as e: resp=e\n   data=resp.read();cap['upstream_status']=resp.status\n   if resp.status//100==2:\n    vectors=json.loads(data)['data']; cap['vector_count']=len(vectors); dims=[]; finite=[]\n    for item in vectors:\n     v=item['embedding']; v=list(struct.unpack('<'+'f'*(len(base64.b64decode(v))//4),base64.b64decode(v))) if isinstance(v,str) else v; dims.append(len(v));finite.append(all(math.isfinite(x) for x in v))\n    cap['dimensions']=dims;cap['finite1024']=len(vectors)==len(inputs) and all(d==1024 and f for d,f in zip(dims,finite))\n   self.send_response(resp.status);self.send_header('Content-Type',resp.headers.get('Content-Type','application/json'));self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)\n  except Exception as e: cap['error']=str(e);self.send_error(502)\ndef call(path,obj):\n req=urllib.request.Request(f'http://127.0.0.1:{api}'+path,data=json.dumps(obj).encode(),headers={'Content-Type':'application/json'},method='POST')\n try:r=urllib.request.urlopen(req,timeout=240)\n except urllib.error.HTTPError as e:r=e\n return r.status,json.loads(r.read())\ntry:\n tags=json.load(urllib.request.urlopen('http://172.29.96.1:11434/api/tags',timeout=5)); model=next(x for x in tags['models'] if x['name']==receipt['model']); assert model['digest']==receipt['model_digest'];receipt['model_identity_verified']=True\n q=subprocess.run([py,'-c','import hindsight_api; print(hindsight_api.__file__)'],env=env,cwd=scratch,text=True,capture_output=True);receipt['import_path']=q.stdout.strip();receipt['exit_codes']['import']=q.returncode;assert q.returncode==0 and receipt['import_path'].startswith(root+'/hindsight-api-slim/')\n server=http.server.ThreadingHTTPServer(('127.0.0.1',proxy),Handler);threading.Thread(target=server.serve_forever,daemon=True).start()\n log=open(scratch+'/api.log','w');proc=subprocess.Popen([py,'-m','hindsight_api.main','--host','127.0.0.1','--port',str(api)],cwd=scratch,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);receipt['api_pid']=proc.pid\n ready=False\n for i in range(120):\n  if proc.poll() is not None:break\n  try:\n   s=socket.create_connection(('127.0.0.1',api),timeout=1);s.close();ready=True;break\n  except OSError:time.sleep(1)\n receipt['api_listening']=ready;assert ready,'API did not listen within 120s; exit '+str(proc.poll())\n def listening(p):\n  try:s=socket.create_connection(('127.0.0.1',p),timeout=1);s.close();return True\n  except OSError:return False\n receipt['pre_request_listeners']={'api':listening(api),'db':listening(db),'proxy':listening(proxy)};assert all(receipt['pre_request_listeners'].values()),'owned listener missing'\n window='retain';status,body=call(f'/v1/default/banks/{bank}/memories',{'items':[{'content':passage,'document_id':doc,'timestamp':'unset'}],'async':False});receipt['cases']['retain']={'http_status':status,'response_sha256':H(json.dumps(body,sort_keys=True)),'response':body};assert status//100==2,'retain HTTP '+str(status)\n window='list'; r=urllib.request.urlopen(f'http://127.0.0.1:{api}/v1/default/banks/{bank}/memories/list?limit=10',timeout=30); listed=json.load(r); items=listed.get('items',[]); receipt['cases']['list']={'http_status':r.status,'memory_count':len(items)}; assert len(items)==1 and items[0].get('document_id')==doc and passage in json.dumps(items[0]), 'list identity or fixture mismatch'; memory_hash=H(items[0]['id']); receipt['cases']['list']['memory_id_sha256']=memory_hash\n window='recall';status,body=call(f'/v1/default/banks/{bank}/memories/recall',{'query':query});receipt['cases']['recall']={'http_status':status,'response_sha256':H(json.dumps(body,sort_keys=True)),'returned_passage':passage in json.dumps(body),'response_keys':list(body),'matching_memory':any(H(x.get('id',''))==memory_hash and x.get('document_id')==doc for x in body.get('results',[]))};assert status//100==2,'recall HTTP '+str(status)\n for c in captures:\n  c['classification']=[next((k for k,v in expected.items() if v==h),'UNCLASSIFIED') for h in c['input_sha256']]\n relevant=[c for c in captures if c['window'] in ('retain','recall')];valid=lambda c:c.get('upstream_status',0)//100==2 and c.get('finite1024') and c['model']==receipt['model'] and not c['mode_present'] and 'UNCLASSIFIED' not in c['classification']\n assert relevant and all(valid(c) for c in relevant),'capture validation failed';assert any(c['window']=='retain' and 'passage' in c['classification'] for c in relevant),'passage capture absent';assert any(c['window']=='recall' and 'user_query' in c['classification'] for c in relevant),'query capture absent';assert receipt['cases']['recall']['returned_passage'] and receipt['cases']['recall']['matching_memory'],'memory identity not recalled'; assert all(c['query_prefix_occurrences']==[1] for c in relevant if 'user_query' in c['classification']),'query prefix count'; assert all(c['passage_prefix_occurrences']==[0] for c in relevant if 'passage' in c['classification']),'passage prefix count'\n receipt['status']='PASS'\nexcept Exception as e:receipt['failure']=str(e)\nfinally:\n if proc:\n  try:os.killpg(proc.pid,signal.SIGTERM);proc.wait(timeout=30);receipt['exit_codes']['api_shutdown']=proc.returncode\n  except Exception as e:receipt['cleanup_error']=str(e)\n if server:server.shutdown();server.server_close();receipt['exit_codes']['proxy_shutdown']=0\n def closed(p):\n  try:s=socket.create_connection(('127.0.0.1',p),timeout=1);s.close();return False\n  except OSError:return True\n time.sleep(2);receipt['cleanup']={'api_closed':closed(api),'db_closed':closed(db),'proxy_closed':closed(proxy),'api_exited':proc is None or proc.poll() is not None};\n if not all(receipt['cleanup'].values()):receipt['status']='BLOCKED';receipt['failure']='owned resources did not shut down cleanly'\n receipt['replay']={'python':py,'checkout':root,'scratch':'fresh temporary directory with empty .env','ports':'allocate three distinct free loopback ports','fixture_passage':passage,'fixture_query':query,'document':'doc-<nonce>','bank':'wire315-<nonce>','config':{k:v.replace(str(proxy),'<proxy-port>').replace(str(db),'<db-port>').replace(bank,'wire315-<nonce>') for k,v in env.items() if k.startswith('HINDSIGHT_') },'proxy':'Capture POST /v1/embeddings bytes and decoded input hashes before forwarding unchanged to host gateway Ollama /v1; decode returned base64 float32 little-endian and verify finite 1024 dimensions. Return upstream bytes unchanged.','launch':'python -m hindsight_api.main --host 127.0.0.1 --port <api-port> with isolated environment','calls':'POST /v1/default/banks/<bank>/memories with items content, document_id and timestamp unset, async false; then GET /v1/default/banks/<bank>/memories/list?limit=10 and POST /v1/default/banks/<bank>/memories/recall with query. Separate capture windows.','cleanup':'Terminate run process group and proxy; check all three ports closed.'}\n # Never store response content or raw bodies.\n for c in receipt['cases'].values():c.pop('response',None)\n out=scratch+'/receipt.json';open(out,'w').write(json.dumps(receipt,indent=2)+'\\n');print(out);print(json.dumps({'status':receipt['status'],'failure':receipt.get('failure'),'cleanup':receipt['cleanup']}))\n",
+      "instructions": "Save this exact source to a new temporary .py file outside the repository and invoke with WSL python3 from the checkout host. It launches a new experiment and should be run only when separately authorized. Verify the host gateway endpoint and free ports first. This is the actual run harness, retained for reproducibility; it has the stated identity-evidence limitation and should be improved to retain separate recall ID/document hashes before any future acceptance run."
+    }
+  },
+  "run_scratch": "/tmp/wire315-7p4icbyv",
+  "limits": [
+    "Startup/preflight, batch, tenant override, variant selection, frozen ONNX comparison, runtime markers and image lineage excluded.",
+    "Proxy preserves request and response body bytes and status; it constructs the upstream content-type header rather than preserving every incoming header."
+  ],
+  "prior_attempts": {
+    "status": "BLOCKED",
+    "run_id": "wire315-17569-1798473000",
+    "bank_sha256": "e0f746d6a44bed5305a7ea9a42b625f4688c123032b7cd60662752a717840ef2",
+    "document_id_sha256": "e0f746d6a44bed5305a7ea9a42b625f4688c123032b7cd60662752a717840ef2",
+    "source_sha": "b3f6d41c2ffcb2eb1ff01a68eb1d293e92fe4912",
+    "model": "qwen3-embedding:0.6b",
+    "ports": {
+      "api": 55683,
+      "pg0": 49713,
+      "proxy": 33429
+    },
+    "predeclared": {
+      "passage": [
+        "d2203eb1aab3d77dc61780ff41831e794774fef046a92cdb17179bc6877e2405"
+      ],
+      "query": [
+        "6fef832e6bde91a20fc3ae613a9d9c4652294a9e1bc44d338b3a8163b0e64811"
+      ]
+    },
+    "cases": {
+      "passage": {
+        "hindsight_status": 200,
+        "response_shape": [
+          "success",
+          "bank_id",
+          "items_count",
+          "async",
+          "operation_id",
+          "operation_ids",
+          "usage"
+        ],
+        "response_hash": "70ac21985f6d6e63ced210398561de870bafc70f793877ba64ab78fd229caf15",
+        "captures": [
+          {
+            "window": "passage",
+            "path": "/v1/embeddings",
+            "body_sha256": "77bf7860238f2350bea691365b247ee7d38e5031de1e1b39331039346a2db415",
+            "input_sha256": [
+              "92569ba0f7e73895eb5c116230be7fa86a0787401484e903ba8c59d0c3044e22"
+            ],
+            "input_count": 1,
+            "model": "qwen3-embedding:0.6b",
+            "mode_present": false,
+            "query_prefix_exact_once": false,
+            "passage_unprefixed": true,
+            "upstream_status": 200,
+            "vector_count": 1,
+            "finite1024": null,
+            "response_embedding_representation": "not recorded; 5464 is a Python len result and cannot establish dimensions without checking representation",
+            "embedding_length_as_observed": [
+              5464
+            ]
+          }
+        ]
+      },
+      "query": {
+        "hindsight_status": 200,
+        "response_shape": [
+          "results",
+          "trace",
+          "entities",
+          "chunks",
+          "source_facts",
+          "source_facts_truncated"
+        ],
+        "response_hash": "60c3c71e500d6a9fbbb89c65181814da42dd388e827310adca8f351163864e7a",
+        "contains_passage": true
+      }
+    },
+    "command_exit_codes": {
+      "import": 0,
+      "api_process": -9,
+      "proxy_shutdown": 0,
+      "pg_ctl_stop": 0,
+      "post_stop_combined_shell": 1
+    },
+    "limits": [
+      "Startup preflight, batch, tenant override, variant selection, ONNX comparison and image lineage excluded.",
+      "Retain HTTP 200 and recall fixture text are partial observations only; no verified matching retain memory ID or acceptable embedding vector evidence.",
+      "No non-embedding local stub was implemented; do not infer this attempted setup fulfilled the local-provider condition."
+    ],
+    "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "normalized_config_sha256": "8f70849c5ec5fe4690cbe378bfcc264181a37615482e174a86d572393a671f76",
+    "import_path": "/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa/hindsight-api-slim/hindsight_api/__init__.py",
+    "api_pid": 17573,
+    "scratch": "/tmp/wire315-17569-1798473000-2ma13we_",
+    "pre_request_endpoints_listening": {
+      "55683": true,
+      "49713": true,
+      "33429": true
+    },
+    "pg0_identity": "wire315-17569-1798473000",
+    "captures": [
+      {
+        "window": "passage",
+        "path": "/v1/embeddings",
+        "body_sha256": "77bf7860238f2350bea691365b247ee7d38e5031de1e1b39331039346a2db415",
+        "input_sha256": [
+          "92569ba0f7e73895eb5c116230be7fa86a0787401484e903ba8c59d0c3044e22"
+        ],
+        "input_count": 1,
+        "model": "qwen3-embedding:0.6b",
+        "mode_present": false,
+        "query_prefix_exact_once": false,
+        "passage_unprefixed": true,
+        "upstream_status": 200,
+        "vector_count": 1,
+        "finite1024": null,
+        "response_embedding_representation": "not recorded; 5464 is a Python len result and cannot establish dimensions without checking representation",
+        "embedding_length_as_observed": [
+          5464
+        ]
+      },
+      {
+        "window": "query",
+        "path": "/v1/embeddings",
+        "body_sha256": "54ca3bb445c18c5ccf6080e9325d836aa69671aa7bc6252745265939456501f1",
+        "input_sha256": [
+          "6fef832e6bde91a20fc3ae613a9d9c4652294a9e1bc44d338b3a8163b0e64811"
+        ],
+        "input_count": 1,
+        "model": "qwen3-embedding:0.6b",
+        "mode_present": false,
+        "query_prefix_exact_once": true,
+        "passage_unprefixed": false,
+        "upstream_status": 200,
+        "vector_count": 1,
+        "finite1024": null,
+        "response_embedding_representation": "not recorded; 5464 is a Python len result and cannot establish dimensions without checking representation",
+        "embedding_length_as_observed": [
+          5464
+        ]
+      },
+      {
+        "window": "query",
+        "path": "/v1/embeddings",
+        "body_sha256": "f14d5f31e7aec1b2700e0e9d1e3c273111c41b76c7709b33f6d255a59f00d6a8",
+        "input_sha256": [
+          "90948dd878c2b2f1049f4d4ae11abd53b27d32ef444d335e2353c0f1a148b4c7"
+        ],
+        "input_count": 1,
+        "model": "qwen3-embedding:0.6b",
+        "mode_present": false,
+        "query_prefix_exact_once": true,
+        "passage_unprefixed": false,
+        "upstream_status": 200,
+        "vector_count": 1,
+        "finite1024": null,
+        "response_embedding_representation": "not recorded; 5464 is a Python len result and cannot establish dimensions without checking representation",
+        "embedding_length_as_observed": [
+          5464
+        ]
+      }
+    ],
+    "failure": "BLOCKED: passage input hash differs from predeclared fixture; recall window contains two requests; harness did not record embedding representation or decode potentially base64 vectors, so finiteness and dimension cannot be established. A dummy local LLM endpoint was contacted and refused; no stub was provided.",
+    "cleanup": {
+      "ports_closed": {
+        "55683": true,
+        "49713": true,
+        "33429": true
+      },
+      "api_process_exited": true,
+      "initial_pg0_port_closed": false,
+      "pg0_stop": "Run-owned postgres PID 17632 identified by exact scratch data directory and port; pg_ctl -m fast stop succeeded, then listener and PID absent."
+    },
+    "replay": {
+      "fixture": "passage: The synthetic copper lantern rests beside the quiet river. query: Where is the synthetic copper lantern?",
+      "launch": "Use existing WSL venv with clean env and empty .env; python -m hindsight_api.main --host 127.0.0.1 --port <free-api-port>; PYTHONPATH points at checkout/hindsight-api-slim; database pg0://<unique-run>:<free-db-port>.",
+      "config": "openai embeddings qwen3-embedding:0.6b dimensions 1024 base http://127.0.0.1:<proxy>/v1; empty passage prefix; query prefix Instruct: Retrieve relevant passages for the given query. LF Query: space; chunks extraction; rrf; dummy local LLM.",
+      "proxy": "Capture request bytes and input hashes at /v1/embeddings; forward unchanged to host gateway Ollama /v1; capture response status and finite vector dimensions; return response unchanged.",
+      "calls": "Wait for API and pg0 listeners; POST synchronous retain with fixture and unique document id, then POST recall with fixture query; delimit proxy windows and compare hashes."
+    },
+    "subsequent_bounded_attempt": {
+      "status": "BLOCKED",
+      "run_id": "1798474256-20321",
+      "bank_sha256": "b9ea625ea8966ff8bd5282b1c78f48372d45076f0d9eedcb22b3705b3595df8f",
+      "document_sha256": "21d6d56331b27710cacb8df5065aef413cc48b062c2cc03b4e65aedfbf02d8ef",
+      "source_sha": "b3f6d41c2ffcb2eb1ff01a68eb1d293e92fe4912",
+      "ports": {
+        "api": 52553,
+        "db": 33237,
+        "proxy": 52407
+      },
+      "pg0_identity": "wire315-1798474256-20321",
+      "model": "qwen3-embedding:0.6b",
+      "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+      "upstream": "http://172.29.96.1:11434",
+      "expected_input_sha256": {
+        "passage": "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3",
+        "user_query": "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5",
+        "secondary_passage_query": "be5dcd777719cd65efc2e077e9707d5daf0c4abd6ff6373bb758800ef86a5e75"
+      },
+      "cases": {
+        "retain": {
+          "http_status": 200,
+          "response_sha256": "490e50dca5dc7c6abce2762bc1ad5bba34179d1c7af8c53f5b3e1163fdfa9b03"
+        },
+        "recall": {
+          "http_status": 200,
+          "response_sha256": "b1588c5ce3411c3a31a2a3c7eae84b8cc8258e9b80c382c623cc83b0b188ba62",
+          "returned_passage": true,
+          "response_keys": [
+            "results",
+            "trace",
+            "entities",
+            "chunks",
+            "source_facts",
+            "source_facts_truncated"
+          ]
+        }
+      },
+      "captures": [
+        {
+          "window": "retain",
+          "path": "/v1/embeddings",
+          "body_sha256": "92c10924b049d14e1726d6b18415a0c9270bb84eea952b42008c4ac5f09652a2",
+          "input_sha256": [
+            "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3"
+          ],
+          "input_count": 1,
+          "model": "qwen3-embedding:0.6b",
+          "mode_present": false,
+          "upstream_status": 200,
+          "vector_count": 1,
+          "dimensions": [
+            1024
+          ],
+          "finite1024": true,
+          "classification": [
+            "passage"
+          ]
+        },
+        {
+          "window": "recall",
+          "path": "/v1/embeddings",
+          "body_sha256": "331f2e3bbe4b76cac19abba204a38f1e6cd4fbe93ad7a8d6bc09632f1f8dc05b",
+          "input_sha256": [
+            "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5"
+          ],
+          "input_count": 1,
+          "model": "qwen3-embedding:0.6b",
+          "mode_present": false,
+          "upstream_status": 200,
+          "vector_count": 1,
+          "dimensions": [
+            1024
+          ],
+          "finite1024": true,
+          "classification": [
+            "user_query"
+          ]
+        }
+      ],
+      "exit_codes": {
+        "import": 0,
+        "api_shutdown": 0,
+        "proxy_shutdown": 0,
+        "post_stop_process_and_port_check": 1,
+        "harness": 0
+      },
+      "notebooklm": "UNAVAILABLE: repository mapping absent; no upload performed",
+      "config_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b",
+      "model_identity_verified": true,
+      "import_path": "/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa/hindsight-api-slim/hindsight_api/__init__.py",
+      "api_pid": 20325,
+      "api_listening": true,
+      "pre_request_listeners": {
+        "api": true,
+        "db": true,
+        "proxy": true
+      },
+      "failure": "BLOCKED: matching retained and recalled memory identifier was not recorded; explicit prefix occurrence predicates were not recorded.",
+      "cleanup": {
+        "api_closed": true,
+        "db_closed": true,
+        "proxy_closed": true,
+        "api_exited": true,
+        "identity_recheck": "API PID 20325 absent and no process referencing run scratch pg0 data directory; ports 52553, 33237, 52407 not listening."
+      },
+      "replay": {
+        "python": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python",
+        "checkout": "/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa",
+        "scratch": "fresh temporary directory with empty .env",
+        "ports": "allocate three distinct free loopback ports",
+        "fixture_passage": "A synthetic copper kite rests beside the quiet marble bridge.",
+        "fixture_query": "Where is the synthetic copper kite?",
+        "document": "doc-<nonce>",
+        "bank": "wire315-<nonce>",
+        "config": {
+          "HINDSIGHT_API_DATABASE_URL": "pg0://wire315-<nonce>:<db-port>",
+          "HINDSIGHT_API_EMBEDDINGS_PROVIDER": "openai",
+          "HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL": "qwen3-embedding:0.6b",
+          "HINDSIGHT_API_EMBEDDINGS_OPENAI_DIMENSIONS": "1024",
+          "HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL": "http://127.0.0.1:<proxy-port>/v1",
+          "HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX": "",
+          "HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX": "Instruct: Retrieve relevant passages for the given query.\nQuery: ",
+          "HINDSIGHT_API_LLM_PROVIDER": "none",
+          "HINDSIGHT_API_RETAIN_EXTRACTION_MODE": "chunks",
+          "HINDSIGHT_API_RERANKER_PROVIDER": "rrf",
+          "HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY": "local-qa (non-secret placeholder)"
+        },
+        "proxy": "Capture POST /v1/embeddings bytes and decoded input hashes before forwarding unchanged to host gateway Ollama /v1; decode returned base64 float32 little-endian and verify finite 1024 dimensions. Return upstream bytes unchanged.",
+        "launch": "python -m hindsight_api.main --host 127.0.0.1 --port <api-port> with isolated environment",
+        "calls": "POST /v1/default/banks/<bank>/memories with items content, document_id and timestamp unset, async false; then POST /v1/default/banks/<bank>/memories/recall with query. Separate capture windows.",
+        "cleanup": "Terminate run process group and proxy; check all three ports closed."
+      },
+      "limits": [
+        "Retain and recall returned HTTP 200 and recall contained the unique synthetic passage, but no retained memory identifier was recorded for identity correlation.",
+        "Run harness did not record explicit prefix occurrence predicates; expected hashes encode the declared exact prefix and matched observed input hashes.",
+        "Capture forwarded body unchanged and upstream response bytes unchanged; the harness constructed the upstream Content-Type header rather than preserving all incoming headers.",
+        "Startup, batch, tenant override, variant selection, ONNX comparison and image lineage excluded."
+      ],
+      "run_scratch": "/tmp/wire315-o2ztgmub"
+    }
+  },
+  "configuration_hash_evidence": {
+    "normalized_values": {
+      "HINDSIGHT_API_DATABASE_URL": "pg0://<bank>:<db>",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY": "local-qa",
+      "HINDSIGHT_API_EMBEDDINGS_PROVIDER": "openai",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL": "qwen3-embedding:0.6b",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_DIMENSIONS": "1024",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL": "http://127.0.0.1:<proxy>/v1",
+      "HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX": "",
+      "HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX": "Instruct: Retrieve relevant passages for the given query.\nQuery: ",
+      "HINDSIGHT_API_LLM_PROVIDER": "none",
+      "HINDSIGHT_API_RETAIN_EXTRACTION_MODE": "chunks",
+      "HINDSIGHT_API_RERANKER_PROVIDER": "rrf"
+    },
+    "algorithm": "SHA-256 of UTF-8 bytes from Python json.dumps(normalized_values, sort_keys=True, separators=(\",\", \":\")); default ensure_ascii=True; no trailing newline. Values were normalized in this order: replace decimal proxy port with <proxy>, decimal database port with <db>, then bank name with <bank>, on every HINDSIGHT_ environment value. local-qa is a non-secret placeholder.",
+    "recomputed_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b"
+  },
+  "process_identity_evidence": {
+    "harness_and_proxy_pid": 21030,
+    "harness_pid_source": "run nonce suffix generated by os.getpid(); proxy ran as a thread in that process",
+    "api_pid": 21034,
+    "api_pid_source": "Popen PID captured before launch checks",
+    "postgres_pid": 21093,
+    "postgres_pid_source": "run-owned PostgreSQL log records PID 21093 starting and listening on 127.0.0.1:55121; the same PID received fast shutdown",
+    "postgres_data_directory": "/tmp/wire315-7p4icbyv/.pg0/instances/wire315-1798474665-21030/data",
+    "postgres_launch_evidence": "run-owned postmaster.opts records that data directory and port 55121; API log records named instance startup and shutdown",
+    "limits": "The original harness did not record pre-request PID-to-listener ownership or an independent post-stop check for each PID. The corrected post-run check recorded API PID absent, no process command referencing the exact pg0 directory, and all three ports closed."
+  },
+  "identity_correlation_evidence": {
+    "list_memory_id_sha256": "edbb0bef5b0caa9f2c629e11b038b7904c1f1ed3b274783ae7b0d17a4ed2b1e6",
+    "recorded_comparison": true,
+    "method": "Existing harness asserted one list item with matching document and fixture, then checked any recall result had the same ID hash and same document ID.",
+    "independent_review_limit": "Recall result ID and document hashes were not separately saved. Response body was not retained by the harness. Its boolean result cannot independently prove identity correlation or be recovered from the response hash; no replay was performed."
+  },
+  "failure": "Independent identity correlation cannot be reconstructed: the original harness retained only a comparison boolean, not separately recorded recall ID/document hashes. Pre-request PID-to-listener ownership also was not independently recorded."
+}

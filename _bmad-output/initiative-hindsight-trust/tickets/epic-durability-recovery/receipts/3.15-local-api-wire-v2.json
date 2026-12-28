@@ -1,0 +1,260 @@
+{
+  "harness_version": "v2",
+  "status": "BLOCKED",
+  "run_id": "1798475587-24454",
+  "bank_sha256": "196f8abeda1243f6d1e44d19fdc02f255ca9c77aef3c1b67fdd33be658c89651",
+  "document_sha256": "26d68550c802215995095b28a69bfc6b73e9d5241bb2eedbdece203d5d930a4a",
+  "source_sha": "b3f6d41c2ffcb2eb1ff01a68eb1d293e92fe4912",
+  "ports": {
+    "api": 43337,
+    "db": 50915,
+    "proxy": 41839
+  },
+  "pg0_identity": "wire315-1798475587-24454",
+  "model": "qwen3-embedding:0.6b",
+  "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "upstream": "http://172.29.96.1:11434",
+  "expected_input_sha256": {
+    "passage": "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3",
+    "user_query": "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5",
+    "secondary_passage_query": "be5dcd777719cd65efc2e077e9707d5daf0c4abd6ff6373bb758800ef86a5e75"
+  },
+  "cases": {
+    "retain": {
+      "http_status": 200,
+      "response_sha256": "40b459dace630310182d91e65e3b6b992be1b58050aab9fd92bd85d7fa9cee8d"
+    },
+    "list": {
+      "http_status": 200,
+      "memory_count": 1,
+      "list_id_sha256": "3da8f13be6af5cbe10b6c5e425e1efd32a901841ba20f21c5047e432294a9f8b",
+      "list_document_sha256": "26d68550c802215995095b28a69bfc6b73e9d5241bb2eedbdece203d5d930a4a",
+      "id_field_path": "items[0].id",
+      "document_field_path": "items[0].document_id"
+    },
+    "recall": {
+      "http_status": 200,
+      "response_sha256": "ee39eb60cf2b8e9893373b896a759b51e3565ea81c266d4a3dd64c90b3dae863",
+      "returned_passage": true,
+      "response_keys": [
+        "results",
+        "trace",
+        "entities",
+        "chunks",
+        "source_facts",
+        "source_facts_truncated"
+      ],
+      "matching_memory": true,
+      "recall_id_sha256": "3da8f13be6af5cbe10b6c5e425e1efd32a901841ba20f21c5047e432294a9f8b",
+      "recall_document_sha256": "26d68550c802215995095b28a69bfc6b73e9d5241bb2eedbdece203d5d930a4a",
+      "id_field_path": "results[0].id",
+      "document_field_path": "results[0].document_id"
+    }
+  },
+  "captures": [
+    {
+      "window": "retain",
+      "path": "/v1/embeddings",
+      "body_sha256": "92c10924b049d14e1726d6b18415a0c9270bb84eea952b42008c4ac5f09652a2",
+      "input_sha256": [
+        "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3"
+      ],
+      "input_count": 1,
+      "model": "qwen3-embedding:0.6b",
+      "mode_present": false,
+      "query_prefix_occurrences": [
+        0
+      ],
+      "passage_prefix_occurrences": [
+        0
+      ],
+      "real_lf_present": [
+        false
+      ],
+      "literal_backslash_n_present": [
+        false
+      ],
+      "upstream_status": 200,
+      "vector_count": 1,
+      "dimensions": [
+        1024
+      ],
+      "finite1024": true,
+      "classification": [
+        "passage"
+      ]
+    },
+    {
+      "window": "recall",
+      "path": "/v1/embeddings",
+      "body_sha256": "331f2e3bbe4b76cac19abba204a38f1e6cd4fbe93ad7a8d6bc09632f1f8dc05b",
+      "input_sha256": [
+        "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5"
+      ],
+      "input_count": 1,
+      "model": "qwen3-embedding:0.6b",
+      "mode_present": false,
+      "query_prefix_occurrences": [
+        1
+      ],
+      "passage_prefix_occurrences": [
+        0
+      ],
+      "real_lf_present": [
+        true
+      ],
+      "literal_backslash_n_present": [
+        false
+      ],
+      "upstream_status": 200,
+      "vector_count": 1,
+      "dimensions": [
+        1024
+      ],
+      "finite1024": true,
+      "classification": [
+        "user_query"
+      ]
+    }
+  ],
+  "exit_codes": {
+    "import": 0,
+    "api_shutdown": 0,
+    "proxy_shutdown": 0,
+    "harness": 0
+  },
+  "notebooklm": "UNAVAILABLE: repository mapping absent; no upload performed",
+  "expected_predicates": {
+    "passage": {
+      "passage_prefix_occurrences": 0,
+      "query_prefix_occurrences": 0,
+      "mode_present": false
+    },
+    "user_query": {
+      "query_prefix_occurrences": 1,
+      "real_lf_present": true,
+      "literal_backslash_n_present": false,
+      "mode_present": false
+    },
+    "secondary_passage_query": {
+      "query_prefix_occurrences": 1,
+      "real_lf_present": true,
+      "literal_backslash_n_present": false,
+      "mode_present": false
+    }
+  },
+  "expected_body_sha256": {
+    "retain": "92c10924b049d14e1726d6b18415a0c9270bb84eea952b42008c4ac5f09652a2",
+    "recall": "331f2e3bbe4b76cac19abba204a38f1e6cd4fbe93ad7a8d6bc09632f1f8dc05b"
+  },
+  "expected_ordered_inputs": {
+    "retain": [
+      "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3"
+    ],
+    "recall": [
+      "36a1905facd3092598562afff9cd1f7ded639e43efe0855934e8348a12ab44c5"
+    ]
+  },
+  "config_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b",
+  "model_identity_verified": true,
+  "import_path": "/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa/hindsight-api-slim/hindsight_api/__init__.py",
+  "api_pid": 24458,
+  "api_listening": true,
+  "pre_request_listeners": {
+    "api": {
+      "address": "127.0.0.1",
+      "port": 43337,
+      "pid": 24458,
+      "process_command": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python -m hindsight_api.main --host 127.0.0.1 --port 43337",
+      "ss_exit_code": 0
+    },
+    "db": {
+      "address": "127.0.0.1",
+      "port": 50915,
+      "pid": 24517,
+      "process_command": "/tmp/wire315-1hnd_r8x/.pg0/installation/18.7.0/bin/postgres -D /tmp/wire315-1hnd_r8x/.pg0/instances/wire315-1798475587-24454/data -F -p 50915 -c log_directory=log -c maintenance_work_mem=512MB -c timezone=UTC -c logging_collector=on -c log_timezone=UTC -c shared_buffers=256MB -c log_filename=postgresql-%Y-%m-%d.log -c log_rotation_size=100MB -c effective_cache_size=1GB -c max_parallel_maintenance_workers=4 -c work_mem=64MB -c log_rotation_age=1d",
+      "ss_exit_code": 0
+    },
+    "proxy": {
+      "address": "127.0.0.1",
+      "port": 41839,
+      "pid": 24454,
+      "process_command": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python /tmp/wire315-harness-v2.py",
+      "ss_exit_code": 0
+    }
+  },
+  "pg0_data_directory": "/tmp/wire315-1hnd_r8x/.pg0/instances/wire315-1798475587-24454/data",
+  "identity_comparisons": {
+    "id_equal": true,
+    "document_equal": true
+  },
+  "cleanup": {
+    "api_closed": true,
+    "db_closed": true,
+    "proxy_closed": true,
+    "api_exited": true,
+    "independent_post_harness": {
+      "api": {
+        "pid": 24458,
+        "port": 43337,
+        "process_absent": true,
+        "port_closed": true
+      },
+      "db": {
+        "pid": 24517,
+        "port": 50915,
+        "process_absent": true,
+        "port_closed": true
+      },
+      "proxy": {
+        "pid": 24454,
+        "port": 41839,
+        "process_absent": true,
+        "port_closed": true
+      }
+    }
+  },
+  "replay": {
+    "python": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python",
+    "checkout": "/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa",
+    "scratch": "fresh temporary directory with empty .env",
+    "ports": "allocate three distinct free loopback ports",
+    "fixture_passage": "A synthetic copper kite rests beside the quiet marble bridge.",
+    "fixture_query": "Where is the synthetic copper kite?",
+    "document": "doc-<nonce>",
+    "bank": "wire315-<nonce>",
+    "config": {
+      "HINDSIGHT_API_DATABASE_URL": "pg0://wire315-<nonce>:<db-port>",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY": "local-qa",
+      "HINDSIGHT_API_EMBEDDINGS_PROVIDER": "openai",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL": "qwen3-embedding:0.6b",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_DIMENSIONS": "1024",
+      "HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL": "http://127.0.0.1:<proxy-port>/v1",
+      "HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX": "",
+      "HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX": "Instruct: Retrieve relevant passages for the given query.\nQuery: ",
+      "HINDSIGHT_API_LLM_PROVIDER": "none",
+      "HINDSIGHT_API_RETAIN_EXTRACTION_MODE": "chunks",
+      "HINDSIGHT_API_RERANKER_PROVIDER": "rrf"
+    },
+    "proxy": "Capture POST /v1/embeddings bytes and decoded input hashes before forwarding unchanged to host gateway Ollama /v1; decode returned base64 float32 little-endian and verify finite 1024 dimensions. Return upstream bytes unchanged.",
+    "launch": "python -m hindsight_api.main --host 127.0.0.1 --port <api-port> with isolated environment",
+    "calls": "POST /v1/default/banks/<bank>/memories with items content, document_id and timestamp unset, async false; then GET /v1/default/banks/<bank>/memories/list?limit=10 and POST /v1/default/banks/<bank>/memories/recall with query. Separate capture windows.",
+    "cleanup": "Terminate run process group and proxy; check all three ports closed."
+  },
+  "old_receipt": "3.15-local-api-wire.json: BLOCKED",
+  "harness_sha256": "2e2f705725c4c675569c6846455272b6a249a4a2d53508f29546327224ebcea0",
+  "scratch": "/tmp/wire315-1hnd_r8x",
+  "harness_reported_status": "PASS",
+  "failure": "Harness compared list and recall identity in matching_memory before separately hashing recall fields, contrary to required ordering; passage_prefix_occurrences were recorded as constant zero rather than derived from decoded input. Do not treat harness PASS as acceptance.",
+  "limits": [
+    "One v2 run only; no retry performed.",
+    "Passage prefix is configured empty, but recorded count was not independently computed from decoded input.",
+    "Other evidence is partial and awaits independent review.",
+    "Startup, batch, tenant override, variant selection, ONNX comparison and image lineage excluded."
+  ],
+  "capture_audit": {
+    "passage_prefix_occurrences": "CONSTANT_NOT_MEASURED",
+    "query_prefix_and_lf": "measured from decoded input",
+    "identity_order": "comparison occurred before recall hashes were saved"
+  }
+}
