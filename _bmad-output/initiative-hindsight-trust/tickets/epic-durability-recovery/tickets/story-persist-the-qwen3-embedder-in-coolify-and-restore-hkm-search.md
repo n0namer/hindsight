@@ -4,7 +4,7 @@ type: story
 title: "Persist the Qwen3 embedder in Coolify and restore HKM search"
 parent: epic-durability-recovery
 covers: [R1, R2]
-after: [1, 11, 13, 14]
+after: [1, 11, 13, 14, 16]
 refined: true
 hitl: false
 risk: high
@@ -14,7 +14,7 @@ risk: high
 
 ## Description
 
-After 3.11 technical QA, 3.13 stored-vector canary compatibility, 3.14 actual SDK wire proof and 3.1 current-image marker verification all pass, pin the API image verified by 3.14 and sidecar from 3.11 by digest in Hindsight Coolify Compose, apply only the proven 3.14 embedding configuration, and restore bounded Knowledge Manager search. This is the production cutover for Hermes VPS `main/t_8bfd5455`.
+After 3.11 technical QA, 3.13 stored-vector canary compatibility, 3.14 actual SDK wire proof, 3.16 startup and recovery preflight proof, and 3.1 current-image marker verification all pass, pin the API image verified by 3.14 and sidecar from 3.11 by digest in Hindsight Coolify Compose, apply only the proven 3.14 embedding configuration, and restore bounded Knowledge Manager search. This is the production cutover for Hermes VPS `main/t_8bfd5455`.
 
 ## Requirements
 
@@ -53,6 +53,7 @@ Verify: Record the Coolify read-back, `docker compose config` or equivalent vali
 ## References
 
 - parent — _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/epic-durability-recovery.md
+- prerequisite — story-prove-startup-and-backend-recovery-embedding-preflights.md; accepted `../receipts/3.16-embedding-preflights.json` required before cutover
 
 ## Notes
 

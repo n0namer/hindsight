@@ -12,6 +12,9 @@
 # 2026-12-28: 3.15 and 3.13 may proceed independently after 3.11; 3.14
 # consumes the isolated API query/passage proof from 3.15. If 3.15 is blocked,
 # continue independent stories (including 3.6 and 3.13); 3.12 stays gated.
+# 2026-12-28: 3.16 separately proves startup ["test"] and recovery ["ping"]
+# in an owned local API/proxy/pg0 run. 3.12 waits for its accepted receipt;
+# 3.14 keeps its existing scope and dependency chain.
 
 [[entry]]
 id = 1
@@ -150,13 +153,25 @@ refine = true
 risk = "high"
 
 [[entry]]
+id = 16
+type = "story"
+title = "Prove startup and backend recovery embedding preflights"
+description = "On the current checkout, run one disposable WSL API, uniquely named pg0 and transparent loopback proxy against the existing Ollama qwen3-embedding:0.6b. With OpenAI dimensions unset, capture startup [\"test\"] for the unknown model. Inject one transient embedding failure only through the run-owned proxy, restore forwarding, and capture the same-process recovery [\"ping\"] before the next synthetic operation. Prove the model, request hashes, 2xx finite 1024d recovery, health transitions, PID-to-listener ownership and cleanup in a redacted staged receipt. No shared Ollama stop, production or source edit. write_scope: [run-owned WSL scratch API/proxy/pg0 and synthetic bank, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.16-embedding-preflights.json]; read_scope: [embeddings.py, retain/embedding_utils.py, 3.15 addendum, 3.14 partial receipt, installed Ollama model identity]; role: Codex BMad Build; risk: high."
+verify = "A 5–30 minute run-owned receipt has independent startup, injected-failure and recovery capture windows: actual [\"test\"] and [\"ping\"] requests with exact model/input/body hashes, both startup and recovery upstream 2xx finite 1024d responses, a controlled transient failure and same-process recovery, before/during/after health, source/config/model digests, PID/listener map and cleanup commands with exit codes. Missing capture or shared-state risk is BLOCKED/FAIL, never PASS."
+covers = ["R1", "R2"]
+after = [14]
+hitl = false
+refine = true
+risk = "high"
+
+[[entry]]
 id = 12
 type = "story"
 title = "Persist the Qwen3 embedder in Coolify and restore HKM search"
-description = "After 3.11 technical QA, 3.13 stored-vector compatibility, 3.14 synthetic SDK wire proof and 3.1 marker checks pass, back up Coolify Compose/settings, pin the API image verified by 3.14 and sidecar from 3.11 by digest, switch embeddings to local endpoint, redeploy, and verify bounded HKM search. Create and stage a redacted repo receipt at _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json. Keep Gonka DeepSeek primary and GLM 5.3 fallback, reranker and stored vectors unchanged. write_scope: [Coolify Hindsight Compose and API embedding settings, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json]; read_scope: [3.1/3.11/3.13/3.14 repo QA receipts, current production Compose/settings, HKM inventory/search]; role: Codex BMad Build; risk: high."
+description = "After 3.11 technical QA, 3.13 stored-vector compatibility, 3.14 synthetic SDK wire proof, 3.16 startup/recovery preflight proof and 3.1 marker checks pass, back up Coolify Compose/settings, pin the API image verified by 3.14 and sidecar from 3.11 by digest, switch embeddings to local endpoint, redeploy, and verify bounded HKM search. Create and stage a redacted repo receipt at _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json. Keep Gonka DeepSeek primary and GLM 5.3 fallback, reranker and stored vectors unchanged. write_scope: [Coolify Hindsight Compose and API embedding settings, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json]; read_scope: [3.1/3.11/3.13/3.14/3.16 repo QA receipts, current production Compose/settings, HKM inventory/search]; role: Codex BMad Build; risk: high."
 verify = "The staged redacted repo receipt records 3.11/3.13/3.14/3.1 gates, backup checksum and protected restore pointer, QA API/sidecar digests, readiness/retry marker carryover, Compose/read-back exit codes, two redeploy checks, bounded health/HKM search status and case hashes, zero PlusVibe embedding traffic evidence, rollback result if used, and limits. No private memory text, secrets or raw Compose is committed. A failed gate restores backup and records post-rollback probes."
 covers = ["R1", "R2"]
-after = [1, 11, 13, 14]
+after = [1, 11, 13, 14, 16]
 hitl = false
 refine = true
 risk = "high"
@@ -168,7 +183,7 @@ title = "Refactor sweep"
 description = "Cleanup only: deferred findings from this epic's plans and reviews."
 verify = "The epic's deferred findings are closed or refiled; the full suite stays at its baseline."
 covers = []
-after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 12]
+after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 12]
 hitl = false
 risk = "low"
 

@@ -14,45 +14,45 @@ risk: high
 
 ## Description
 
-Prove a safe Hindsight-to-Qwen contract with the actual OpenAI SDK and QA API using synthetic text. Use the already installed WDA/WSL Ollama model as the first local candidate, as directed by the user. The pinned ONNX sidecar remains a reference, not an assumed equivalent. Try the supported config-only path first; use a typed adapter in a QA API image only if the config path fails. Production and POC sidecar source remain unchanged.
-
-Prerequisite 3.15 owns the isolated current-checkout WSL API query/passage tracer and supplies its accepted redacted receipt and replay recipe. Consume that evidence before resuming the remaining API suite. Reuse query/passage cases only when the exact tested source, local endpoint/model digest and relevant configuration match; otherwise repeat them. Batch, startup/preflight, tenant override, reference comparison, marker carryover and final variant selection remain in 3.14. If a variant changes, run the full suite against that variant. A blocked or failed 3.15 requires controller reassessment before resuming 3.14.
+Complete one bounded config-only-A local QA unit for batch embedding and a non-embedding tenant override. Reuse 3.15's independently reviewed `PASS_NARROW` synthetic query/passage tracer only for its matching source, model and baseline configuration. This unit does not prove startup/recovery preflight: that requires a distinct dimensions-unset and controlled backend-down setup. The controller must add a separate 3.16 startup/recovery story after 3.14 and make 3.12 wait for 3.16 before production cutover.
 
 ## Requirements
 
-1. **Evaluate config-only variant A** (R1)
-   **Given** WDA Ollama already serves `qwen3-embedding:0.6b` to WSL, while the pinned ONNX sidecar uses a different model ID and explicit `mode=query|passage`; Hindsight has typed `encode_query`, document/default embedding, `QUERY_PREFIX`, `PASSAGE_PREFIX`, and `OPENAI_EXTRA_BODY`
-   **When** Codex tests the actual Ollama OpenAI endpoint and model ID with the intended query instruction followed by a real LF and `Query: `, and an empty passage prefix
-   **Then** it records the actual request bytes and proves exactly one query instruction, no accidental passage prefix, 2xx and finite 1024d vectors. A literal backslash-n, duplicate instruction or wrong model is FAIL. Do not send the sidecar-only `mode` field to Ollama or claim ONNX equivalence from API success. Variant A is a hypothesis, not an accepted configuration.
+1. **Baseline reuse and config split** (R1, R2)
+   **Given** `../receipts/3.15-local-api-wire-v2-verifier-addendum.json` (`PASS_NARROW`), source `b3f6d41c2ffcb2eb1ff01a68eb1d293e92fe4912`, model digest `ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d` and normalized baseline config SHA-256 `fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b`
+   **When** Codex compares the relevant API source tree/import path, model endpoint/digest and baseline embedding configuration before adding a tenant extension
+   **Then** it records each match and may cite 3.15 for baseline query/passage only. A ticket-only repo HEAD change needs an identical relevant API tree hash. The tenant-extension config gets a separate full-config hash and an embedding-field subset comparison; it is not mislabelled as the baseline hash. On an unexplained source/model/embedding-config mismatch, return BLOCKED or repeat query/passage within this one bounded setup if time permits. Do not rerun direct SDK or liveness on a matching baseline.
 
-2. **Actual SDK and API proof** (R1)
-   **Given** the existing WDA/WSL Ollama model, the pinned 3.11 sidecar reference and synthetic query and passage texts
-   **When** an isolated test sends real OpenAI SDK calls, then QA Hindsight sends query, passage, batch, startup/preflight, and tenant-override cases
-   **Then** the selected endpoint receives the expected model and exact prepared bytes for every case; each returns 2xx rather than 422/400 and finite 1024d vectors. Record whether the endpoint was Ollama or the pinned sidecar, and compare the Ollama candidate against the frozen ONNX reference without treating synthetic parity as stored-vector compatibility. Mock-only or single-request evidence is insufficient. If variant A fails any case, implement typed adapter variant B in Hindsight QA code and run the same suite.
+2. **Synthetic batch ingress** (R1)
+   **Given** a fresh run-owned QA API, transparent proxy and uniquely named pg0 with distinct free loopback ports and synthetic inputs
+   **When** Codex induces a batch through the real Hindsight API
+   **Then** one independently captured Ollama `/v1/embeddings` ingress request contains at least two ordered inputs; expected and observed input/body SHA-256 hashes match, upstream and Hindsight statuses are 2xx, model is `qwen3-embedding:0.6b`, `mode_present=false`, and every returned vector is finite 1024d. Record measured prefix counts and real-LF/no-literal-backslash-n predicates per input; no mock or separate single-input requests count as batch.
 
-3. **QA image and marker carryover** (R2)
-   **Given** 3.1's accepted readiness/retry marker evidence
-   **When** Codex selects the proven variant
-   **Then** the tested QA API source/image digest and config hash are recorded, and its readiness/retry markers still match accepted behavior. A WSL source run with exact source SHA is sufficient to prove this story's local wire cases for config-only variant A; it cannot establish production image lineage, which remains a separate 3.1/3.12 gate. Variant B needs a newly built QA image. No production image or Compose is changed.
+3. **Source-confirmed tenant override** (R1, R2)
+   **Given** Terra's source finding that `main.py:374-378` loads `HINDSIGHT_API_TENANT_EXTENSION=module:Class`
+   **When** Codex places a scratch-only `DefaultTenantExtension` subclass whose `get_tenant_config` returns `{'recall_max_tokens': 777}`, starts only the disposable API with that module, and calls `GET /v1/default/banks/<synthetic>/config`
+   **Then** the effective `recall_max_tokens` is 777 while the source default is 2048; the receipt names the source and route. A tenant-context synthetic recall or equivalent real API embedding call has independent ingress hashes and 2xx finite1024 response, with the same model and query/passage prefix contract as baseline. Record the full tenant config hash separately and verify embedding-relevant values unchanged. Do not override embedding fields or touch an existing bank.
 
-4. **Tracked evidence** (R1, R2)
-   **Given** PASS, FAIL or BLOCKED
-   **When** Codex reports to the Loop
-   **Then** it creates and stages `_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.14-wire-contract.json` outside its plan, with selected variant and endpoint, source/QA-image/model digests, config and synthetic request-byte hashes, observed model and no-double-prefix results for all five case types, HTTP codes, test/build exit codes, marker checks and limits. Record `mode` only where supported. It contains no input text, memory text, vectors, keys or raw Compose.
+4. **Run ownership, redacted result and limit** (R1, R2)
+   **Given** PASS, FAIL or BLOCKED on batch/tenant
+   **When** Codex ends the one local run
+   **Then** it records API/proxy/pg0 PID-to-listener ownership before data-bearing requests and verifies the same PIDs absent and ports closed after stop, with commands and exit codes. Create and stage new `../receipts/3.14-batch-tenant.json` with source/model/baseline and tenant config hashes, capture case hashes, status/vector/prefix predicates, override field/default/effective values, cleanup and exact limits. Preserve original BLOCKED `3.14-wire-contract.json` and `3.14-local-api-remaining.json`. No raw text, bodies, vectors, credentials or Compose in the repo.
 
-Verify: Run the isolated actual-SDK contract test and QA API query/passage, batch, startup and tenant-override probes against the selected local endpoint. Every case must exit 0 and show 2xx finite 1024d vectors with byte-level model/prefix evidence, supported mode evidence and no double prefix. The test database and processes must be unique to this run; do not use the shared system-test helper's default bank sweep. Variant A passes only if all checks pass; otherwise variant B must pass the same checks. `git status --short -- _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.14-wire-contract.json` shows an added/modified path. If neither variant passes, return BLOCKED with exact failing case; do not attempt 3.12. An Ollama PASS proves the local API wire contract only; production cutover and archived vector compatibility remain separate gates.
+Verify: One isolated batch+tenant QA setup, one bounded execution of 5–30 minutes, and independent review of the staged redacted receipt. `git status --short -- _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.14-batch-tenant.json` must show a new staged path. A narrow `PASS_BATCH_TENANT` can close only this 3.14 unit and cannot select variant A or authorize 3.12. If the source-supported tenant route or batch capture fails, return exact FAIL/BLOCKED. Typed adapter variant B is considered only after an observed config-only-A contract failure, in a separate scoped decision.
 
 ## Boundaries
 
-- Must not change: production API/Compose, sidecar POC source, stored vectors, bank content, unrelated embedding providers or LLM/reranker settings.
-- write_scope: QA embedding config and receipt for variant A; Hindsight API embedding integration, focused tests and QA image build only if variant B is needed. read_scope: pinned POC contract, Hindsight typed call sites/config, 3.1 marker evidence.
+- write_scope: run-owned isolated WSL scratch extension/API/proxy/pg0/QA bank, temporary variant-A configuration and new redacted batch+tenant receipt only. No application source edit, model transfer, shared system-test bank sweep, VPS or production change.
+- read_scope: current Hindsight source/config, 3.15 addendum/v2, staged 3.14 partial receipts, installed WDA Ollama model identity and 3.1 marker evidence.
+- Startup `test` probe requires `HINDSIGHT_API_EMBEDDINGS_OPENAI_DIMENSIONS` unset. Recovery `ping` requires a controlled backend-down state through the run-owned proxy. Both are excluded here and belong to proposed 3.16, whose completion and final variant decision must gate 3.12. 3.1 image lineage and 3.13 stored-vector compatibility remain separate.
 
 ## References
 
 - parent — _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/epic-durability-recovery.md
-- prerequisite — story-capture-isolated-wsl-api-query-and-passage-through-ollama.md; expected receipt `../receipts/3.15-local-api-wire.json`
+- prerequisite — story-capture-isolated-wsl-api-query-and-passage-through-ollama.md; `../receipts/3.15-local-api-wire-v2-verifier-addendum.json` (`PASS_NARROW`)
+- partial evidence — `../receipts/3.14-wire-contract.json`; `../receipts/3.14-local-api-remaining.json` (both historical BLOCKED)
 
 ## Notes
 
-- Source: Terra read-only inspection of POC `service/app.py`, live `/app/api/hindsight_api/engine/embeddings.py`, typed `encode_query`, and config support for `QUERY_PREFIX`, `PASSAGE_PREFIX`, `OPENAI_EXTRA_BODY`. The original 422/400 concern and variant A are source-based hypotheses; no actual SDK request had been observed at ticket writing.
-- Risk: high because a healthy sidecar can still reject every Hindsight request. Additional check: capture both observed request modes at the sidecar boundary, not only API status codes.
+- Decision 2026-12-28: split the remaining proof at the configuration/state boundary. 3.14 owns baseline batch and scratch tenant override; proposed 3.16 owns dimensions-unset startup `test`, backend-down recovery `ping`, and final variant-A decision after 3.14. Controller must add 3.16 and change 3.12 dependency before dispatch.
+- NotebookLM mapping is unavailable; HKM is not used for memory lookup.

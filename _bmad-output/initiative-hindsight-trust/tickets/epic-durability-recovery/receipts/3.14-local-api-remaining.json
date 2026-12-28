@@ -1,0 +1,36 @@
+{
+  "status": "BLOCKED",
+  "blocking_condition": "Safe non-embedding tenant override invocation and complete isolated run configuration were not verified; no remaining-case execution was started.",
+  "references": [
+    "3.14-wire-contract.json",
+    "3.15-local-api-wire-v2-verifier-addendum.json",
+    "3.15-local-api-wire-v2.json"
+  ],
+  "source": {
+    "head": "e830a24440c8f5ca99b26698ee10274e59ac9c46",
+    "prior": "b3f6d41c2ffcb2eb1ff01a68eb1d293e92fe4912",
+    "api_tree_current": "2c6196a9e3e639a4e315e05c4fbd67f213f5d338",
+    "api_tree_prior": "2c6196a9e3e639a4e315e05c4fbd67f213f5d338",
+    "import_path_verified": false
+  },
+  "model": {
+    "name": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "identity_check": "GET /api/tags HTTP 200"
+  },
+  "prior_v2_receipt_sha256": "0a42c6a5c894fd3d9517877a91b126106d723e06daeba3c63361fd2e25c55c50",
+  "normalized_config_match": "NOT_VERIFIED",
+  "reuse_decision": "NOT_ESTABLISHED",
+  "tenant_evidence": "DefaultTenantExtension inherits empty get_tenant_config; a custom extension is supported, but a safe isolated invocation was not verified.",
+  "cases": {
+    "batch": "NOT_RUN",
+    "startup_preflight": "NOT_RUN",
+    "tenant_override": "NOT_RUN"
+  },
+  "run_ownership": "No QA API, proxy or pg0 was started.",
+  "variant_decision": "NOT_SELECTED; no observed A failure and no basis to select B",
+  "limitations": [
+    "3.15 cleanup observations lack individual command exit codes.",
+    "No ONNX equivalence, stored-vector compatibility, image lineage, or production readiness established."
+  ]
+}
