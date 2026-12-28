@@ -3,11 +3,12 @@ title: 'Prove local Knowledge Manager startup, auth and inventory'
 type: 'chore'
 ticket: '19'
 created: '2026-12-28'
-status: ready-for-dev
+status: in-review
 baseline_revision: e1d286c86ff8acbb622f308504fd8feaa368183a
 route: 'oneshot'
 risk: 'medium'
-review: 'thorough'
+review: 'quick'
+review_source: 'pinned'
 context: []
 warnings: []
 deferred: []
@@ -61,6 +62,16 @@ deferred: []
 ## Implementation Notes
 
 Pinned HKM Windows scratch build succeeded (entry SHA-256 d4a0a1e342276d4cb220b8c3082f3dfe82e79988df9e19ae06438ff21d070db7). Model digest matched 3.18. Automatic approval review rejected owned scratch removal; no services were launched or banks written. Scratch path and junction warning are in the partial receipt.
+
+## V2 Implementation Notes (build-auto run 2026-12-29)
+
+- Executed the accepted local-recipe harness: pinned HKM `02a98dd4f068a48deaebdce469f5cca4a1646da8` launched directly with `node.exe C:\Users\USER\Documents\DEV\hindsight-knowledge-manager\dist\main.js` from `C:\Users\USER\AppData\Local\Temp\opencode` (existing, non-repository cwd) with a fresh allowlisted environment (no inherited NODE_OPTIONS/DOTENV_*/production keys; PLUSVIBE_API_KEY was present in the parent env and explicitly excluded).
+- Run-owned WSL Hindsight API on `127.0.0.1:40661` with embedded pg0 `pg0://wire319-mem-1798495306-27044:47039` under `HOME=<scratch>`, model `qwen3-embedding:0.6b` via an owned loopback embedding proxy (upstream `172.29.96.1:11434`), `HINDSIGHT_API_ENABLE_KB=true`, LLM provider none, tenant extension unset. API import path confirmed `hindsight_api/__init__.py` from the root QA checkout (`/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa/hindsight-api-slim`), source tree `2c6196a9e3e639a4e315e05c4fbd67f213f5d338` and config SHA-256 `85af588fd7a621c8b08b212ab4479b7b98584e05e77642e981ad4ee6da57dbe7` recorded.
+- Windows->WSL loopback `/health/live` returned HTTP 200 before bank writes.
+- Created one memory bank (`PUT /v1/default/banks/wire319-mem-1798495306-27044`) and one knowledge bank (`POST /v1/default/knowledge-banks` `{"bank_id":...}`), both HTTP 200.
+- HKM `/mcp` Bearer auth probed: missing (POST and GET) and invalid Bearer all 401; valid synthetic Bearer `tools/call knowledge_inventory` 200 with `apiVersion 1.3.1`, exact default bank IDs, both `Exists=true`, both owned IDs present in the lists. `/health` 200. Curator sink on a rejecting Windows loopback stub recorded **0 calls**.
+- Stopped only owned processes on both hosts; independent post-exit checks show api/db/proxy PIDs absent and ports closed; HKM PID absent and port closed; WSL scratch removed. HKM checkout HEAD/status/entry hash unchanged (source_repo_unchanged true) and the historical `BLOCKED` receipt hash unchanged (`54800afe...` before/after), meeting the no-repo-write and preserve-history rules.
+- New redacted receipt staged: `../receipts/3.19-local-hkm-startup-inventory-v2.json` (`PASS_LOCAL_HKM_STARTUP_INVENTORY`). Tokens recorded as SHA-256 hashes only; raw credentials/bearer/private text excluded.
 
 ## Auto Run Result
 
