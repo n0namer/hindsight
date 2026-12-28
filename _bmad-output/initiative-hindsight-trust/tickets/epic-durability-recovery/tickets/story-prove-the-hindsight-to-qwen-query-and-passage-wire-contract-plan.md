@@ -3,8 +3,7 @@ title: 'Prove the Hindsight-to-Qwen wire contract'
 type: 'chore'
 ticket: '14'
 created: '2026-12-28'
-status: blocked
-blocked_reason: "The dev attempt ended after the direct SDK probe; none of the five isolated QA API cases ran. The run is being rearmed to execute those cases in WSL with the existing Ollama."
+status: ready-for-dev
 baseline_revision: '21581a37fca91efe2bdf201aa184e905257727a6'
 route: 'oneshot'
 route_source: 'auto'
