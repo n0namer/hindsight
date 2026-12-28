@@ -9,6 +9,9 @@
 # (3.12). 3.13 waits for 3.11; 3.12 waits for 3.1, 3.11, and 3.13.
 # Current parallel group: 3.11 and independent 3.6; other stories keep their gates.
 # Barrier: 3.12 joins 3.1, 3.11, 3.13, and wire proof 3.14 before cutover.
+# 2026-12-28: 3.15 and 3.13 may proceed independently after 3.11; 3.14
+# consumes the isolated API query/passage proof from 3.15. If 3.15 is blocked,
+# continue independent stories (including 3.6 and 3.13); 3.12 stays gated.
 
 [[entry]]
 id = 1
@@ -123,13 +126,25 @@ refine = true
 risk = "high"
 
 [[entry]]
+id = 15
+type = "story"
+title = "Capture isolated WSL API query and passage through Ollama"
+description = "Reuse the current-checkout WSL API launch already demonstrated by 3.14, with a unique disposable pg0 and free loopback ports. Use the existing WDA Ollama qwen3-embedding:0.6b through a temporary independent ingress capture proxy that forwards unmodified requests/responses. Exercise one real synchronous retain and one recall of synthetic text through Hindsight's public API; record exact expected/observed UTF-8 input hashes, raw request-body hashes, model digest, both HTTP legs, finite 1024d vector checks, source/config hashes, and owned-resource cleanup in a separate staged 3.15-local-api-wire.json receipt. Capture a bounded replay recipe for 3.14. No code change, Docker, VPS, production or shared database. write_scope: [run-owned WSL scratch harness, ephemeral pg0/API/proxy, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.15-local-api-wire.json]; read_scope: [3.14 partial receipt and blocked plan, current checkout API/config/pg0/retain code, existing local WDA Ollama endpoint, WSL venv]; role: Terra Loop."
+verify = "Both API retain and recall and their correlated unmodified Ollama embedding calls return 2xx; capture verifies exact model, one real-LF query instruction, unprefixed passage, no sidecar-only mode, matching predeclared input hashes, observed raw request-body hashes, and finite 1024d vectors. A redacted staged receipt records source/config/model digest, case IDs, HTTP/exit codes, replay recipe and cleanup evidence. Any failed or missing check is FAIL/BLOCKED with exact reason; direct SDK, liveness alone and mocks cannot pass."
+covers = ["R1", "R2"]
+after = [11]
+hitl = false
+refine = true
+risk = "high"
+
+[[entry]]
 id = 14
 type = "story"
 title = "Prove the Hindsight-to-Qwen query and passage wire contract"
-description = "Prove the Hindsight-to-sidecar contract with the actual OpenAI SDK and synthetic QA API calls. First test config-only variant A: exact Qwen model, static passage mode and a query-only instruction prefix with real LF; accept only if request-byte, query/passage, batch, startup, tenant override and no-double-prefix checks pass. Otherwise implement and test typed adapter variant B in QA only. Create/stage redacted repo receipt _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.14-wire-contract.json outside plan. write_scope: [QA embedding config or hindsight-api-slim embedding integration/focused tests, QA API image if code changes, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.14-wire-contract.json]; read_scope: [3.11 sidecar contract, Hindsight typed call sites/config, 3.1 markers]; role: Codex BMad Build; risk: high."
-verify = "Actual isolated SDK and QA API probes for query/passage, batch, startup and tenant override return 2xx finite 1024d vectors; captured request-byte hashes prove correct model/mode/prefix with no double prefix or literal backslash-n. Variant A is PASS only on all checks; otherwise variant B must pass the same suite. Staged receipt records chosen variant, source/API-image/sidecar digests, config and request-shape hashes, status/exit codes, marker carryover and limits. No production write."
+description = "Consume 3.15's accepted isolated WSL API query/passage and replay evidence. Complete actual OpenAI SDK and QA API wire proof: query/passage, batch, startup/preflight, tenant override, no-double-prefix, and frozen ONNX reference comparison. Reuse 3.15 query/passage only for the identical tested source, endpoint/model digest and relevant configuration; otherwise rerun. First evaluate config-only variant A with endpoint-specific model and mode support; any actual contract failure requires the scoped typed adapter variant B and full suite. Create/stage 3.14-wire-contract.json outside plan; production image lineage remains a separate 3.1/3.12 gate. write_scope: [QA embedding config or hindsight-api-slim embedding integration/focused tests, QA API image if code changes, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.14-wire-contract.json]; read_scope: [3.15 receipt/replay recipe, 3.11 sidecar contract, Hindsight typed call sites/config, 3.1 markers]; role: Codex BMad Build; risk: high."
+verify = "Actual isolated SDK and QA API probes for query/passage, batch, startup and tenant override return 2xx finite 1024d vectors; independent captured request-byte hashes prove correct model/prefix and endpoint-supported mode with no double prefix or literal backslash-n. Accept 3.15 query/passage evidence only on matching source/model/config; variant A is PASS only on all checks, otherwise variant B must pass the same suite. Staged receipt records chosen variant, endpoint, source/API-image/model/sidecar digests as applicable, config and request-shape hashes, frozen ONNX reference comparison, status/exit codes, marker carryover and limits. No production write."
 covers = ["R1", "R2"]
-after = [11]
+after = [11, 15]
 hitl = false
 refine = true
 risk = "high"
@@ -153,7 +168,7 @@ title = "Refactor sweep"
 description = "Cleanup only: deferred findings from this epic's plans and reviews."
 verify = "The epic's deferred findings are closed or refiled; the full suite stays at its baseline."
 covers = []
-after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14, 12]
+after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 12]
 hitl = false
 risk = "low"
 

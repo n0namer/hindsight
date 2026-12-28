@@ -122,5 +122,51 @@
     "limits": [
       "Direct SDK only; no independent ingress capture, exact request body hash, HTTP status observation or QA API proof."
     ]
+  },
+  "isolated_api_startup_smoke": {
+    "source_revision": "595fe05472103b67090ddf08d0b0648e9365269f",
+    "endpoint": "WSL source run against Windows Ollama",
+    "live_http_status": 200,
+    "database": "unique disposable pg0 instance; stopped on graceful API shutdown",
+    "model": "qwen3-embedding:0.6b",
+    "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "limits": [
+      "Liveness only; no ingress capture, prefix validation, vector observation, or image lineage proof.",
+      "The API five-case contract suite was not run; startup liveness is not the startup/preflight acceptance case."
+    ]
+  },
+  "continuation_2026_12_28": {
+    "status": "BLOCKED",
+    "qa_api_cases": "NOT_RUN",
+    "reason": "Required isolated QA API suite and tested QA image lineage were not established in this continuation.",
+    "environment_readback": {
+      "wsl_load": "0.12, 0.37, 0.38",
+      "wsl_swap_used_mib": 0,
+      "docker_server_version": "29.9.3",
+      "existing_api": "An unrelated WSL API and database were running and left untouched."
+    },
+    "marker_evidence": "3.1 records marker PASS and FAIL_LINEAGE; not independently rerun.",
+    "architecture": "Saved model stale and contains historical loop worktrees; not used as current context.",
+    "notebooklm": "UNAVAILABLE: repository has no registered project; no upload performed."
+  },
+  "source_marker_readback_2026_12_28": {
+    "source_revision": "595fe05472103b67090ddf08d0b0648e9365269f",
+    "result": "PASS",
+    "matched_marker_count": 7,
+    "reference": "3.1-api-markers.json marker_hashes_sha256_equal_in_pr6_and_running",
+    "method": "SHA-256 of AST source segments against accepted receipt",
+    "limits": [
+      "Source comparison only; runtime readiness and retry behavior were not retested.",
+      "3.1 production image lineage remains FAIL_LINEAGE."
+    ]
+  },
+  "ollama_reachability_readback_2026_12_28": {
+    "result": "PASS",
+    "endpoint": "WSL host gateway",
+    "model": "qwen3-embedding:0.6b",
+    "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "limits": [
+      "Model listing only; not a QA API wire test."
+    ]
   }
 }

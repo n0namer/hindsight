@@ -4,7 +4,7 @@ type: story
 title: "Prove the Hindsight-to-Qwen query and passage wire contract"
 parent: epic-durability-recovery
 covers: [R1, R2]
-after: [11]
+after: [11, 15]
 refined: true
 hitl: false
 risk: high
@@ -15,6 +15,8 @@ risk: high
 ## Description
 
 Prove a safe Hindsight-to-Qwen contract with the actual OpenAI SDK and QA API using synthetic text. Use the already installed WDA/WSL Ollama model as the first local candidate, as directed by the user. The pinned ONNX sidecar remains a reference, not an assumed equivalent. Try the supported config-only path first; use a typed adapter in a QA API image only if the config path fails. Production and POC sidecar source remain unchanged.
+
+Prerequisite 3.15 owns the isolated current-checkout WSL API query/passage tracer and supplies its accepted redacted receipt and replay recipe. Consume that evidence before resuming the remaining API suite. Reuse query/passage cases only when the exact tested source, local endpoint/model digest and relevant configuration match; otherwise repeat them. Batch, startup/preflight, tenant override, reference comparison, marker carryover and final variant selection remain in 3.14. If a variant changes, run the full suite against that variant. A blocked or failed 3.15 requires controller reassessment before resuming 3.14.
 
 ## Requirements
 
@@ -31,7 +33,7 @@ Prove a safe Hindsight-to-Qwen contract with the actual OpenAI SDK and QA API us
 3. **QA image and marker carryover** (R2)
    **Given** 3.1's accepted readiness/retry marker evidence
    **When** Codex selects the proven variant
-   **Then** the tested QA API source/image digest and config hash are recorded, and its readiness/retry markers still match accepted behavior. A WSL source run must record its exact source SHA and cannot stand in for image lineage. Variant B needs a newly built QA image. No production image or Compose is changed.
+   **Then** the tested QA API source/image digest and config hash are recorded, and its readiness/retry markers still match accepted behavior. A WSL source run with exact source SHA is sufficient to prove this story's local wire cases for config-only variant A; it cannot establish production image lineage, which remains a separate 3.1/3.12 gate. Variant B needs a newly built QA image. No production image or Compose is changed.
 
 4. **Tracked evidence** (R1, R2)
    **Given** PASS, FAIL or BLOCKED
@@ -48,6 +50,7 @@ Verify: Run the isolated actual-SDK contract test and QA API query/passage, batc
 ## References
 
 - parent — _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/epic-durability-recovery.md
+- prerequisite — story-capture-isolated-wsl-api-query-and-passage-through-ollama.md; expected receipt `../receipts/3.15-local-api-wire.json`
 
 ## Notes
 
