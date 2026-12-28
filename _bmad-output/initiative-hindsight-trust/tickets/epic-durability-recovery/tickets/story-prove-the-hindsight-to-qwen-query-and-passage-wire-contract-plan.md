@@ -3,14 +3,14 @@ title: 'Prove the Hindsight-to-Qwen wire contract'
 type: 'chore'
 ticket: '14'
 created: '2026-12-28'
-status: ready-for-dev
-baseline_revision: 16128daeb1a09db00742f30cb073711a331053cb
+status: done
+baseline_revision: 58440cd00c0fb818d7718daf4010fe8d3e75c960
 route: 'oneshot'
 route_source: 'auto'
 risk: 'high'
-review: ''
-review_source: ''
-lenses_ran: []
+review: 'thorough'
+review_source: 'pinned'
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 followup_review_recommended: false
 context: []
@@ -91,7 +91,24 @@ Narrow PASS_BATCH_TENANT requires both cases, ownership/cleanup, staged redacted
 
 ## Auto Run Result
 
-- Status: blocked. Implementation verification failed: the one isolated attempt captured two singleton requests rather than a multi-input batch, and the tenant body hash differed from the predeclared hash. No provider contract failure or PASS_BATCH_TENANT is established.
-- The tenant configuration endpoint returned 777 versus source default 2048; input hash, HTTP status, prefix and finite 1024-dimensional observations were captured. Both cases used the tenant extension, so baseline batch runtime remains unverified.
-- Independent review confirmed the evidence limits, redaction and cleanup. The staged receipt is `../receipts/3.14-batch-tenant.json`. All three run-owned PIDs were absent and ports closed after exit. No second run was attempted.
-- The controller must decide next steps and retain the separate 3.16 startup/recovery and 3.12 cutover gates. No variant was selected.
+- Status: blocked. The single corrected attempt captured a two-input batch and a tenant query, but both ran with the tenant extension active. Baseline batch runtime remains unproven; no second attempt was made.
+- The new staged `../receipts/3.14-batch-tenant-v2.json` records the observations and BLOCKED limit. Both API cases and upstream captures returned 200, with finite 1024-dimensional vectors; effective recall_max_tokens was 777. The post-harness checks recorded each owned PID absent and each port closed.
+- Independent review: blind-hunter, edge-case-hunter, verification-gap, and intent-alignment. Batch configuration is the material unresolved gap. The receipt now identifies active configuration, inherited singleton expectations, and the transient-harness and response-detail limits. The removed historical plan result predated this run and was not overwritten; historical receipts remain unchanged.
+- NotebookLM: UNAVAILABLE, no registered repository mapping; read-only bootstrap confirmed it. ArchSteer preflight: model exceeds safe read limit; no saved graph was used. The local health command failed on the existing .pytest_cache permission warning; no architecture refresh was performed outside the ticket write scope.
+- Startup/recovery, final variant decision, image lineage, stored-vector compatibility, and production cutover remain outside this result.
+
+### Review triage — 2026-12-28
+- `[medium]` `[bad_plan]` Batch and tenant both used the tenant extension — confirmed from the scratch harness ordering; the required independent baseline batch runtime remains unproven. Recorded BLOCKED; the bounded attempt cannot be repeated in this run.
+- `[medium]` `[defer]` Embedding-field values were not retained — harness equality is recorded, but independent reconstruction requires the scratch harness and normalized environment; receipt states this limit.
+- `[low]` `[reject]` Per-item retain results were not saved — the acceptance tests captured ordered inputs and two returned vectors, but cannot independently establish per-item response identity; documented as a limit.
+- `[medium]` `[defer]` Harness only exists in scratch — hash and transient path recorded; durability of scratch is not guaranteed.
+- `[medium]` `[reject]` Prior plan result was removed — this was a pre-existing user change before this run, not a change made here; preserved rather than overwritten. Both reviewers raised this same issue.
+- `[low]` `[reject]` Singleton expected fields conflict with v2 batch — inherited tracer reference fields are explicitly identified; v2 comparisons use the `predeclared` fields.
+- `[low]` `[reject]` Independent review and staged status absent in original diff — review occurred after the diff was generated, and the receipt was staged; both are recorded here.
+- `[false]` `[reject]` Separate 3.16 ticket missing — its story exists, and the ticket assigns controller ownership of the dependency.
+
+## Controller acceptance — 2026-12-28
+
+- `3.14-batch-tenant-v2-verifier-addendum.json` independently verifies one two-input Hindsight API embedding ingress and a tenant-context query with the scratch TenantExtension active in both cases. Both Hindsight and upstream calls returned 200 with finite 1024d vectors; the effective non-embedding setting was 777 versus source default 2048. The observed v2 input and body hashes match its `predeclared` oracle, and embedding fields match the baseline values.
+- The original `3.14-batch-tenant-v2.json` remains `BLOCKED` under the Loop review's stricter no-extension baseline-batch interpretation. The story's literal requirements allow the narrower `PASS_BATCH_TENANT_NARROW` result when the tenant full-config hash is separate and embedding-relevant values are unchanged. This manual `done` status accepts only that narrower result; it does not claim that the Loop completed the story or that a no-extension batch was observed.
+- Startup `test`, backend-down recovery `ping`, final A/B decision, stored-vector compatibility, image lineage and production remain gated by 3.16, 3.13, 3.1 and 3.12. The inherited single-input `expected_*` fields in the v2 receipt are historical; its two-input `predeclared` fields are the checked oracle.

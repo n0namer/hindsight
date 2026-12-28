@@ -1,0 +1,33 @@
+{
+  "verdict": "PASS_BATCH_TENANT_NARROW",
+  "scope": "Isolated synthetic Hindsight API embedding batch and tenant-context query with scratch non-embedding TenantExtension active in both cases.",
+  "source_receipt": "3.14-batch-tenant-v2.json",
+  "source_receipt_sha256": "db224ee892cf387dcb98e539b5321e316a6e87f18917f663f1686681a5b42a23",
+  "historical_receipt_status": "BLOCKED",
+  "harness_sha256": "616c5559aff32710205ba36dbe1e633f5c25ef2e6fe763d06e1fdd8cf1b1e443",
+  "source_tree": "2c6196a9e3e639a4e315e05c4fbd67f213f5d338",
+  "model": "qwen3-embedding:0.6b",
+  "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "baseline_config_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b",
+  "tenant_config_sha256": "bb4ad4c1e32eda91acbe4cf46f5d96a3b0d32c0205b5be45e03910ff5216b6a1",
+  "checks": {
+    "same_document_two_distinct_inputs": true,
+    "batch_one_ingress_two_inputs": true,
+    "batch_input_hashes_equal_predeclared": true,
+    "batch_body_hash_equal_predeclared": true,
+    "tenant_input_and_body_hashes_equal_predeclared": true,
+    "hindsight_and_upstream_http_200": true,
+    "finite_1024_vectors_match_input_counts": true,
+    "model_mode_and_query_prefix": true,
+    "tenant_effective_777_vs_default_2048": true,
+    "embedding_fields_equal_baseline": true,
+    "pre_request_pid_listener_and_post_stop_cleanup": true
+  },
+  "limits": [
+    "No batch without the scratch TenantExtension was observed; the extension changed only recall_max_tokens and embedding fields were equal to baseline.",
+    "Inherited expected_ordered_inputs and expected_body_sha256 fields in the v2 receipt are historical single-input values; the v2 predeclared object is the correct two-input oracle and matches the captures.",
+    "Original v2 receipt remains BLOCKED under a stricter baseline-runtime interpretation; this addendum records a separate narrow acceptance and does not rewrite it.",
+    "Startup test, backend-down recovery ping, final variant A/B decision, stored-vector compatibility, image lineage and production remain unproven."
+  ],
+  "review": "Controller independently recomputed receipt predicates; independent PO read-only review found narrow acceptance consistent with 3.14 requirements."
+}
