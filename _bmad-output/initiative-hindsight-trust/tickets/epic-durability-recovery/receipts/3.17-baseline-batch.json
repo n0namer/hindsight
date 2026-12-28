@@ -1,0 +1,20 @@
+{
+  "verdict": "BLOCKED",
+  "reason": "Architecture preflight invalid; local health check failed when Git could not read hindsight-api-slim/.pytest_cache. Refresh would write architecture artifacts outside the ticket write scope.",
+  "prerequisite": {
+    "file": "3.14-batch-tenant-v2-verifier-addendum.json",
+    "sha256": "9febbf2dc1af25c48f91b5073ebd2ed0ace62a2725b5b1d4d508ed7a5bab8ad7",
+    "verdict": "PASS_BATCH_TENANT_NARROW",
+    "limitation": "Scratch tenant extension active in both cases."
+  },
+  "source_revision": "b419337aece625e90155fd8cd632726de54ebd4f",
+  "model": "qwen3-embedding:0.6b",
+  "model_digest_observed": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "run": "NOT_STARTED",
+  "capture": "NOT_OBSERVED",
+  "cleanup": "No run-owned processes or directories created.",
+  "limits": [
+    "No baseline batch proof; image lineage, stored-vector compatibility, startup and recovery preflights, and production cutover remain separate gates.",
+    "ArchSteer saved model was not used as current architecture evidence."
+  ]
+}

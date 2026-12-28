@@ -1,0 +1,216 @@
+{
+  "harness_version": "3.17-v2-single-attempt",
+  "status": "PASS_BASELINE_BATCH_NARROW",
+  "run_id": "1798481996-31610",
+  "bank_sha256": "9ecf19b832ac9d66298c5de55266cf07d88868f5755aef7e492b4f4aa5b50e91",
+  "document_sha256": "83c123ad7e32599cd257a9a99f545b93d49926ba42fd4a3b2bd346a62186bea2",
+  "source_sha": "b419337aece625e90155fd8cd632726de54ebd4f",
+  "ports": {
+    "api": 51725,
+    "db": 43179,
+    "proxy": 33825
+  },
+  "pg0_identity": "wire315-1798481996-31610",
+  "model": "qwen3-embedding:0.6b",
+  "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "upstream": "http://172.29.96.1:11434",
+  "cases": {
+    "batch": {
+      "http_status": 200,
+      "response_sha256": "4b39ccb18916d77a477f818910d2c05da082c5182e88be14869d89445ffaa5a0"
+    }
+  },
+  "captures": [
+    {
+      "window": "batch",
+      "path": "/v1/embeddings",
+      "body_sha256": "3b037aa52032db4c6f2e185e108720a12e37414dd57d1fa47db28f84c4b6adc9",
+      "input_sha256": [
+        "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3",
+        "a1736879ecb363446571d20f53d926f91a0dad0260234708e8c01c3e9512cd24"
+      ],
+      "input_count": 2,
+      "body_keys": [
+        "model",
+        "input",
+        "dimensions",
+        "encoding_format"
+      ],
+      "body_fields": {
+        "model": "qwen3-embedding:0.6b",
+        "dimensions": 1024,
+        "encoding_format": "base64"
+      },
+      "model": "qwen3-embedding:0.6b",
+      "mode_present": false,
+      "query_prefix_occurrences": [
+        0,
+        0
+      ],
+      "passage_prefix_occurrences": [
+        null,
+        null
+      ],
+      "real_lf_present": [
+        false,
+        false
+      ],
+      "literal_backslash_n_present": [
+        false,
+        false
+      ],
+      "upstream_status": 200,
+      "vector_count": 2,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "finite1024": true
+    }
+  ],
+  "exit_codes": {
+    "import": 0,
+    "api_shutdown": 0,
+    "proxy_shutdown": 0
+  },
+  "notebooklm": "UNAVAILABLE: repository mapping absent; no upload performed",
+  "config_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b",
+  "baseline_config_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b",
+  "tenant_extension_env_present": false,
+  "source_tree": "2c6196a9e3e639a4e315e05c4fbd67f213f5d338",
+  "prior_tree": "2c6196a9e3e639a4e315e05c4fbd67f213f5d338",
+  "predeclared": {
+    "batch_inputs": [
+      "48347ef0813892af1bc656887116b887290241920af8be4e5040600f84659fb3",
+      "a1736879ecb363446571d20f53d926f91a0dad0260234708e8c01c3e9512cd24"
+    ],
+    "batch_body": "3b037aa52032db4c6f2e185e108720a12e37414dd57d1fa47db28f84c4b6adc9"
+  },
+  "model_identity_verified": true,
+  "import_path": "/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa/hindsight-api-slim/hindsight_api/__init__.py",
+  "pre_request_listeners": {
+    "api": {
+      "pid": 31616,
+      "port": 51725,
+      "command": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python -m hindsight_api.main --host 127.0.0.1 --port 51725",
+      "ss_exit_code": 0
+    },
+    "db": {
+      "pid": 31672,
+      "port": 43179,
+      "command": "/tmp/wire315-h03zqvue/.pg0/installation/18.7.0/bin/postgres -D /tmp/wire315-h03zqvue/.pg0/instances/wire315-1798481996-31610/data -F -p 43179 -c logging_collector=on -c log_directory=log -c log_filename=postgresql-%Y-%m-%d.log -c shared_buffers=256MB -c max_parallel_maintenance_workers=4 -c effective_cache_size=1GB -c log_rotation_age=1d -c log_rotation_size=100MB -c timezone=UTC -c maintenance_work_mem=512MB -c log_timezone=UTC -c work_mem=64MB",
+      "ss_exit_code": 0
+    },
+    "proxy": {
+      "pid": 31610,
+      "port": 33825,
+      "command": "/home/user/hindsight-api-slim-qa-20261211/.venv/bin/python /tmp/wire317-owned.py",
+      "ss_exit_code": 0
+    }
+  },
+  "runtime_custom_tenant_env_present": false,
+  "pg0_data_directory": "/tmp/wire315-h03zqvue/.pg0/instances/wire315-1798481996-31610/data",
+  "bank_create_status": 200,
+  "tenant_config_check": {
+    "http_status": 200,
+    "effective": 2048,
+    "source_default": 2048,
+    "source": "hindsight_api/config.py:2457",
+    "route": "GET /v1/default/banks/{bank_id}/config",
+    "bank_override_present": false
+  },
+  "cleanup": {
+    "api": {
+      "pid": 31616,
+      "port": 51725,
+      "process_absent": true,
+      "kill_0_exit_code": 1,
+      "port_closed": true,
+      "ss_exit_code": 0,
+      "commands": [
+        "kill -0 31616",
+        "ss -ltnp"
+      ]
+    },
+    "db": {
+      "pid": 31672,
+      "port": 43179,
+      "process_absent": true,
+      "kill_0_exit_code": 1,
+      "port_closed": true,
+      "ss_exit_code": 0,
+      "commands": [
+        "kill -0 31672",
+        "ss -ltnp"
+      ]
+    },
+    "proxy": {
+      "pid": 31610,
+      "port": 33825,
+      "process_absent": false,
+      "kill_0_exit_code": 0,
+      "port_closed": true,
+      "ss_exit_code": 0,
+      "commands": [
+        "kill -0 31610",
+        "ss -ltnp"
+      ]
+    }
+  },
+  "limits": [
+    "DefaultTenantExtension selected by deterministic source path with unset runtime env; process class not introspected directly.",
+    "No startup/recovery preflight, variant selection, ONNX comparison, stored-vector compatibility, image lineage or production acceptance.",
+    "Empty passage prefix is not a measurable substring count; exact unprefixed inputs are checked by hashes.",
+    "Only source-derived runtime selection of DefaultTenantExtension; no direct class introspection.",
+    "Synthetic WSL Ollama baseline only; not production image lineage or stored-vector compatibility."
+  ],
+  "scratch": "/tmp/wire315-h03zqvue",
+  "harness_sha256": "bd1a9d010606a7ee66fda21e43b46fc2c2d2d4daf698a05922948e6ef7bced8c",
+  "acceptance": "PENDING_INDEPENDENT_REVIEW",
+  "default_extension_selection": {
+    "verdict": "SOURCE_DERIVED_NOT_DIRECTLY_INTROSPECTED",
+    "evidence": [
+      "runtime process environment lacks HINDSIGHT_API_TENANT_EXTENSION",
+      "hindsight_api/main.py:374 loads optional TENANT extension",
+      "hindsight_api/extensions/loader.py:105-112 returns None when env absent",
+      "hindsight_api/engine/memory_engine.py:3685-3687 replaces None with DefaultTenantExtension",
+      "GET bank config observed recall_max_tokens=2048 with no bank override"
+    ],
+    "limitations": [
+      "Class name was not directly introspected in running API process."
+    ]
+  },
+  "independent_post_exit": {
+    "commands": [
+      "kill -0 31616",
+      "kill -0 31672",
+      "kill -0 31610",
+      "ss -ltnp"
+    ],
+    "kill_0_exit_codes": [
+      1,
+      1,
+      1
+    ],
+    "ss_exit_code": 0,
+    "all_three_ports_closed": true,
+    "note": "Proxy PID is the harness; independently checked absent after harness exited."
+  },
+  "pg0_directory_handling": {
+    "path": "/tmp/wire315-h03zqvue/.pg0/instances/wire315-1798481996-31610/data",
+    "post_shutdown_exists": true,
+    "policy": "retained as isolated run-owned scratch evidence; no shared data touched"
+  },
+  "prerequisites": {
+    "3.14_addendum_sha256": "9febbf2dc1af25c48f91b5073ebd2ed0ace62a2725b5b1d4d508ed7a5bab8ad7",
+    "3.14_addendum_verdict": "PASS_BATCH_TENANT_NARROW",
+    "prior_3.17_blocker_sha256": "dae61ea5980613ddf82976b520470ef1feed5d0f7b3fd887e577dc37fa3711bb"
+  },
+  "execution_commands": [
+    "wsl python3 syntax check via ast.parse /tmp/wire317-owned.py",
+    "wsl /home/user/hindsight-api-slim-qa-20261211/.venv/bin/python /tmp/wire317-owned.py",
+    "independent post-exit kill -0 for recorded PIDs and ss -ltnp"
+  ],
+  "harness_exit_code": 0,
+  "architecture_evidence": "UNAVAILABLE: saved model stale and .pytest_cache inaccessible; no-code QA, no model/cache modification."
+}

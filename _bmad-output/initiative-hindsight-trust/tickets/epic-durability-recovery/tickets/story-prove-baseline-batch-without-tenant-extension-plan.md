@@ -3,14 +3,16 @@ title: 'Prove baseline batch without TenantExtension'
 type: 'chore'
 ticket: '17'
 created: '2026-12-28'
-status: ready-for-dev
-baseline_revision: 21406a5399968881d8f95f76b4ca142cdc258647
+status: done
+baseline_revision: b419337aece625e90155fd8cd632726de54ebd4f
 route: 'oneshot'
 risk: 'high'
 review: 'thorough'
 context: []
 warnings: []
 deferred: []
+blocked_at: "2026-12-28"
+blocked_reason: "Architecture preflight invalid: health check fails on inaccessible pytest cache; safe model refresh writes outside ticket scope."
 ---
 
 <intent-contract>
@@ -66,5 +68,11 @@ deferred: []
 
 ## Auto Run Result
 
-Status: blocked (historical paused attempt; intent clarified above)
-Blocking condition in that attempt: literal absence of the imported TenantExtension base class conflicted with the current API startup. No batch proof, receipt, commit, or independent review was produced. Architecture preflight remained invalid; the local health command failed on the existing inaccessible pytest cache, and the saved graph was not used.
+Status: blocked
+Blocking condition: Architecture preflight is invalid; the health check failed because Git could not read the existing pytest cache, and refreshing the model would write outside the ticket scope. No proof runtime was launched. The 3.14 addendum and model digest were checked; the baseline batch remains unobserved. The redacted receipt records this limitation. No independent review or commit was completed.
+
+## Subsequent Bounded Execution and Independent Acceptance
+
+The original Codex BMAD Loop run `20261228-210829-a334` remains paused with its blocked receipt unchanged. A separately delegated, disposable local execution produced `../receipts/3.17-baseline-batch-v2.json` (SHA-256 `c310fcb62e5b54cf44bb73334a0efe927a8c352a2754835b37f79bd6f02b1d88`). One real embeddings ingress held two predeclared inputs in order; API and upstream returned 200 and two finite 1024d vectors. The custom tenant extension variable was absent in the API process, and GET bank config showed effective `recall_max_tokens=2048` without a bank override. Processes and listeners were absent after exit.
+
+Independent PO read-only QA recalculated the hashes, capture and cleanup. `../receipts/3.17-baseline-batch-v2-verifier-addendum.json` records `PASS_BASELINE_BATCH_NARROW`. The built-in `DefaultTenantExtension` selection follows from source and environment, without direct runtime class introspection. This manually accepted local ticket does not claim that the paused Loop run completed, nor does it close production gates 3.1, 3.13 or 3.12.

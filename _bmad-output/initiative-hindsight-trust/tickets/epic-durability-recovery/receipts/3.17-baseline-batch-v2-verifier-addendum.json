@@ -1,0 +1,27 @@
+{
+  "verdict": "PASS_BASELINE_BATCH_NARROW",
+  "acceptance": "INDEPENDENT_REVIEW_COMPLETED",
+  "source_receipt": "3.17-baseline-batch-v2.json",
+  "source_receipt_sha256": "c310fcb62e5b54cf44bb73334a0efe927a8c352a2754835b37f79bd6f02b1d88",
+  "historical_receipt_acceptance": "PENDING_INDEPENDENT_REVIEW",
+  "harness_sha256": "bd1a9d010606a7ee66fda21e43b46fc2c2d2d4daf698a05922948e6ef7bced8c",
+  "source_tree": "2c6196a9e3e639a4e315e05c4fbd67f213f5d338",
+  "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "baseline_config_sha256": "fc99e0573afc9034065b6df59e0a906de5e024909802eef475e7b93187fd967b",
+  "checks": {
+    "prerequisite_hashes": true,
+    "predeclared_ordered_input_and_exact_body_hashes": true,
+    "one_batch_ingress_with_two_inputs": true,
+    "api_and_upstream_200_two_finite1024_vectors": true,
+    "no_custom_tenant_extension_in_process_environment": true,
+    "effective_recall_max_tokens_2048_no_bank_override": true,
+    "pre_request_listener_ownership": true,
+    "post_exit_pid_absent_ports_closed": true
+  },
+  "limits": [
+    "DefaultTenantExtension selection is derived from the exact source path and observed process environment; its runtime class was not directly introspected.",
+    "The result covers one disposable local API and synthetic bank. It does not prove stored-vector compatibility, production API image lineage, VPS readiness, or HKM search.",
+    "The original blocked Codex BMAD Loop receipt and run remain historical evidence; this addendum records independent acceptance of the later bounded execution."
+  ],
+  "review": "Independent PO read-only QA recalculated source receipt, harness, prerequisite, config, ordered input and SDK body hashes; verified one captured batch ingress, responses and cleanup. Controller independently checked receipt hashes and predicates."
+}
