@@ -3,7 +3,7 @@ title: 'Rebuild the local Qwen3 embedder and prove query/passage parity in QA'
 type: 'feature'
 ticket: '11'
 created: '2026-12-28'
-status: 'in-review'
+status: 'built'
 baseline_revision: 'a04b2e2e6e6eec07798ae23def97ce082c6ec0e8'
 route: 'full'
 route_source: 'auto'
@@ -12,7 +12,7 @@ review: 'thorough'
 review_source: 'pinned'
 lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
-followup_review_recommended: false
+followup_review_recommended: true
 context: []
 warnings: []
 deferred:
@@ -54,17 +54,17 @@ deferred:
 
 - `/opt/data/hindsight-embedder-poc/service/Dockerfile` — currently unpinned `python:3.12-slim` and unpinned pip install; original SHA-256 `6daac2f0e7764cacd26eea043d8c8c27f36c076f74dd80a23d544f8df975492e`.
 - `/opt/data/hindsight-embedder-poc/service/app.py` — current `model.embed()` passage-only endpoint; original SHA-256 `a085b99cdc0036d6ed141288f31d828072b54b53661db674b4583a68c53a593f`.
-- `/opt/data/hindsight-embedder-poc/models--Qdrant--Qwen3-Embedding-0.6B-onnx/snapshots/af95f2c416ffe9379369ad64f9113e865db6112c/` — cached model; ONNX SHA-256 `b39d0623bfc7d2dfc2dcc0d32152c5c5b8d61e9e74679e8222dcce5cf32486b9`, tokenizer SHA-256 `def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a` (verified cache digest; story text omits characters).
+- `/opt/data/hindsight-embedder-poc/models--Qdrant--Qwen3-Embedding-0.6B-onnx/snapshots/af95f2c416ffe9379369ad64f9113e865db6112c/` — cached model; ONNX SHA-256 `b39d0623bfc7d2dfc2dcc0d32152c5c5b8d61e9e74679e8222dcce5cf32486b9`, tokenizer SHA-256 `def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a` (verified cache digest; corrected an earlier transcription in this plan).
 - `hindsight-api-slim/hindsight_api/engine/embeddings.py` — live OpenAI provider request contract; preserve untouched. Query/passage distinction needs an explicit QA sidecar mode.
 - Hermes `main/t_c95b2ea8`, `main/t_ee6684ac` — record missing historical baseline and passage-only POC; no prior digest or lock recovered.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `/opt/data/hindsight-embedder-poc/service` — version the original files, pin the base image, dependency graph, model revision/checksums, and offline model staging; make the clean checkout build repeatable.
-- [ ] `/opt/data/hindsight-embedder-poc/service/app.py` — expose explicit query/passage QA modes with validation; retain the OpenAI-shaped response contract.
-- [ ] `/opt/data/hindsight-embedder-poc/service/qa/` — generate an independent pinned reference before candidate execution, record exact input text/hashes, preprocessing, model provenance and vectors, and compare each mode with the predeclared tolerance. Cover matrix error paths.
-- [ ] `/opt/data/hindsight-embedder-poc/service/qa-artifacts/` — save redacted machine-readable results, two-run evidence, commands, exit codes and image digest; commit source and lockfiles, not large model blobs or sensitive data.
+- [x] `/opt/data/hindsight-embedder-poc/service` — version the original files, pin the base image, dependency graph, model revision/checksums, and offline model staging; make the clean checkout build repeatable.
+- [x] `/opt/data/hindsight-embedder-poc/service/app.py` — expose explicit query/passage QA modes with validation; retain the OpenAI-shaped response contract.
+- [x] `/opt/data/hindsight-embedder-poc/service/qa/` — generate an independent pinned reference before candidate execution, record exact input text/hashes, preprocessing, model provenance and vectors, and compare each mode with the predeclared tolerance. Cover matrix error paths.
+- [x] `/opt/data/hindsight-embedder-poc/service/qa-artifacts/` — save redacted machine-readable results, two-run evidence, commands, exit codes and image digest; commit source and lockfiles, not large model blobs or sensitive data.
 
 **Acceptance Criteria:**
 - Given a clean checkout and the recorded model cache, when the documented locked build runs, then it emits an immutable image digest and starts without an unpinned dependency or model download.
@@ -79,6 +79,7 @@ deferred:
 - Two clean checkout builds produced image digest `sha256:fa8f2f9bee42226f786524d8160d8fd4d1280889848828787f04530a8b14587f`; each parity report passed four explicit mode cases with 1024 finite values. Negative tests passed. Main-session repeat of `./build.sh && ./qa/run-parity.sh && ./qa/test-negative.sh` exited 0 with the same digest and four PASS cases.
 - BuildKit attestation metadata initially made OCI index digests differ despite identical layers. Fixed `SOURCE_DATE_EPOCH` and `--provenance=false` gave matching image digests on the two clean checkouts.
 - Production API container ID and image match pre-run readback; provider remains OpenAI at PlusVibe. No pre-run Compose or database fingerprints were captured, so unchanged bank/vector contents cannot be proven from hashes. QA commands did not use database writes or production deployment commands.
+- After review fixes, two disposable clean checkouts of source `01bd3d71ec52f09bb96f05d7f34b7722e78356fa` each passed the locked build, parity, and negative commands. Exact clean-checkout receipts and the reconciled final report were committed as `fe2dd055b883034eb344f31e70d8900904a68bd5`; both checkouts were removed after verification.
 
 ## Plan Change Log
 
@@ -117,3 +118,19 @@ The reference must be generated outside the candidate image from a separately pi
 - `cd /opt/data/hindsight-embedder-poc/service && ./build.sh` — pinned image digest with verified cache and locked dependencies.
 - `cd /opt/data/hindsight-embedder-poc/service && ./qa/run-parity.sh` — PASS with per-mode cases, input hashes, tolerance and dimension evidence; repeat with identical input hashes.
 - `cd /opt/data/hindsight-embedder-poc/service && ./qa/test-negative.sh` — missing baseline reports BLOCKED; invalid vectors report FAIL.
+
+## Auto Run Result
+
+Status: built
+
+The isolated VPS POC now has a committed, hash-locked build and explicit query and passage QA modes. A direct ONNX Runtime reference was pinned and committed before candidate work. Candidate source revision `01bd3d71ec52f09bb96f05d7f34b7722e78356fa`; final evidence revision `fe2dd055b883034eb344f31e70d8900904a68bd5`. No ticket status was marked done.
+
+Changed files: `Dockerfile`, `requirements.in`, `requirements.lock`, `build.sh`, `.dockerignore`, `.gitignore`, and `README.md` pin and document the offline image; `app.py` provides explicit modes; `qa/reference.py`, `qa/reference.Dockerfile`, `qa/reference.lock`, `qa/model.sha256`, `qa/policy.json`, and `qa/cases.json` freeze the independent reference contract; `qa/parity.py`, `qa/run-parity.sh`, `qa/test-negative.sh`, and `qa/test_negative.py` verify parity and failure paths; `qa-artifacts/` contains the reference, two final reports, commands, exit codes and production readback.
+
+Review: 18 findings were triaged. Six medium and three low root-cause entries were patched and focused-tested. Two false findings were rejected with reasons in the triage log, two low findings were rejected as outside useful QA scope, and two maybe-false observations share one deferred production-fingerprint item. The final HTTP malformed-response repair is in source revision `01bd3d71ec52f09bb96f05d7f34b7722e78356fa`.
+
+Verification: two fresh clean checkouts of final source `01bd3d71ec52f09bb96f05d7f34b7722e78356fa` each ran `./build.sh`, `./qa/run-parity.sh`, and `./qa/test-negative.sh` with exit 0, as recorded in `qa-artifacts/clean-checkout-run-{1,2}.json`. Two independent main-session repeats also exited 0. Both final committed reports in `/opt/data/hindsight-embedder-poc/service/qa-artifacts/verification.json` show four PASS cases, finite 1024-dimensional vectors, identical input hashes, and per-case cosine at least 0.999 against reference SHA-256 `60359b563f2a0a6f4467fe0dae72d4c47a0ef66194dd3d69857c8863c3b58769`. The 10 negative checks passed. Both clean builds produced image digest `sha256:fa8f2f9bee42226f786524d8160d8fd4d1280889848828787f04530a8b14587f`; the QA container ran with no network. The production API container ID and image match pre-run readback, and its embedding provider remains PlusVibe.
+
+Follow-up review recommended: true. Six medium review entries needed patches; the unverified risk is the lack of pre-run Compose and bank/vector content fingerprints. A follow-up reviewer should retain that limitation rather than infer unchanged data from a matching API container.
+
+Residual limits: a before-and-after proof of stored bank/vector and Compose file content is unavailable because no pre-run fingerprint was captured. A held-out known-result retrieval remains the later pre-cutover gate described in the ticket notes. ArchSteer had no model for this worktree, so no fresh architecture conformance verdict was available.
