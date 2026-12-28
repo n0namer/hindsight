@@ -177,6 +177,18 @@ refine = true
 risk = "high"
 
 [[entry]]
+id = 18
+type = "story"
+title = "Prove isolated local async retain to known-id recall"
+description = "Use accepted 3.15–3.17 local receipts as matched inputs, then launch one run-owned current-checkout WSL API, unique pg0 and transparent Ollama proxy. With a fresh synthetic bank and one canary document, record /health/live and /health/ready, async retain operation ID, bounded terminal completed status, list readback ID, and recall of that same ID. Stage a redacted 3.18-local-search-e2e.json with source/import/model/config identity, request/input hashes, per-step HTTP/status/verdict, proxy embedding evidence and PID/port cleanup. This is local synthetic search only; it does not satisfy 3.13 historical-vector provenance, 4.1 production-equivalent E2E or 3.12 production cutover. write_scope: [run-owned WSL scratch API/proxy/pg0 and synthetic bank, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.18-local-search-e2e.json]; read_scope: [3.15–3.17 accepted addenda, 3.13 BLOCKED receipt, current HTTP API routes/tests, 4.1 story]; role: Codex BMad Build; risk: medium."
+verify = "A 5–20 minute run-owned receipt proves health live/ready 200, one async synthetic retain 2xx with operation ID, bounded GET operation terminal completed, GET memories/list readback of canary ID/document, POST memories/recall 2xx returning that same ID/document, observed real Ollama embedding calls with finite1024 vectors, and API/proxy/pg0 PID/listener cleanup. One new unique bank per attempt prevents duplicates; terminal failure/timeout, missing ID or provenance mismatch is FAIL/BLOCKED. No 3.13 historical-vector or production claim."
+covers = ["R1", "R2"]
+after = [15, 16, 17]
+hitl = false
+refine = true
+risk = "medium"
+
+[[entry]]
 id = 12
 type = "story"
 title = "Persist the Qwen3 embedder in Coolify and restore HKM search"
@@ -195,7 +207,7 @@ title = "Refactor sweep"
 description = "Cleanup only: deferred findings from this epic's plans and reviews."
 verify = "The epic's deferred findings are closed or refiled; the full suite stays at its baseline."
 covers = []
-after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 17, 12]
+after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 17, 18, 12]
 hitl = false
 risk = "low"
 
