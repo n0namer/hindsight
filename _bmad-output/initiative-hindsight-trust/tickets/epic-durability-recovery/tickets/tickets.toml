@@ -225,6 +225,18 @@ refine = true
 risk = "high"
 
 [[entry]]
+id = 22
+type = "story"
+title = "Prepare a pinned local API image and verify Ollama and Gonka routing"
+description = "Use the cached pinned official base and exact PR6 package in a small reproducible overlay. Verify actual image source/import and run fresh local API with existing WDA/WSL Ollama Qwen and ordered Gonka DeepSeek to GLM 5.3 failover; synthetic-only local proof; no production writes or publication."
+verify = "Receipt 3.22-local-api-image-ollama-gonka.json with exact base/source/image hashes, all package-file checks, real API health and local Qwen synthetic search, actual effective two-member chain and bounded primary/fallback evidence, limitations and owned cleanup. Never infer deployed lineage or historic vector compatibility from local candidate."
+covers = ["R1", "R2"]
+after = [20, 21]
+hitl = false
+refine = true
+risk = "high"
+
+[[entry]]
 id = 12
 type = "story"
 title = "Persist the Qwen3 embedder in Coolify and restore HKM search"
