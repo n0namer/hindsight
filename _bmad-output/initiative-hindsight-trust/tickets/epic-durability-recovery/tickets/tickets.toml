@@ -213,6 +213,18 @@ refine = true
 risk = "high"
 
 [[entry]]
+id = 21
+type = "story"
+title = "Verify the normal Codex HKM entrypoint and current Hindsight providers"
+description = "After accepted 3.20, trace the actual installed Codex knowledge-search launcher through its SSH Manager transport and identify the failing boundary against a direct read-only canary. Read only allowlisted effective embedding and Gonka/GLM/reranker config. Repair a proved minimal local transport defect with backup/rollback or record the exact remote dependency. No VPS deploy, restart, memory write or push/merge."
+verify = "Current normal entrypoint inventory/search with known canary and exact scoped proof, redacted current provider observation and transport observations; no production writes; local backup/rollback and test if repaired. Preserve explicit unverified/FAIL state where actual checks do not pass. Receipt 3.21-normal-hkm-provider-routing.json."
+covers = ["R1", "R2"]
+after = [20]
+hitl = false
+refine = true
+risk = "high"
+
+[[entry]]
 id = 12
 type = "story"
 title = "Persist the Qwen3 embedder in Coolify and restore HKM search"
