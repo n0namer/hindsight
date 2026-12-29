@@ -1,0 +1,89 @@
+{
+  "story": "7.8",
+  "candidate_endpoint": "http://127.0.0.1:43388/mcp",
+  "api_endpoint": "http://127.0.0.1:43379",
+  "fixture_banks": [
+    "hkm-t323-memory",
+    "hkm-t323-knowledge"
+  ],
+  "tools": [
+    "knowledge_inventory",
+    "knowledge_preview",
+    "knowledge_ingest",
+    "knowledge_search",
+    "knowledge_assist",
+    "knowledge_reflect",
+    "knowledge_operation_status"
+  ],
+  "prompt_version": "knowledge-dialogue-v1.2.0",
+  "correlation_contract": {
+    "correlation_id": "required for any resumed turn with non-empty answers; generated via randomUUID() when absent on a fresh turn",
+    "prior_context": "untrusted string; parsed as JSON of a prior KnowledgeAssistResult; unparseable prose is treated as context only and never trusted for answer validation",
+    "answers": "each answer.questionId must have been issued in parsed priorContext.questions[].question_id; duplicate questionIds rejected; stale/mismatched correlation_id rejected",
+    "no_durable_state": "no pending state is persisted; validation is stateless and uses only correlationId + priorContext + answers",
+    "no_writes": "assistKnowledgeTask still performs no writes; validation gates before retrieval/model use"
+  },
+  "correlation_cases": {
+    "resume_happy_path": {
+      "status": "approval_required",
+      "correlation_id": "conversation-123",
+      "prior_question_id": "q-owner-1",
+      "answer": "2027-01-15",
+      "prior_context": "serialized prior KnowledgeAssistResult JSON",
+      "expected": "answer incorporated into prompt; no repeated question; reusable proposal or at most one new material question; evidence and project scope preserved; no approval/write",
+      "verified_by": "unit test 'knowledge assist resumes a correlated dialogue and includes prior answers in the prompt'"
+    },
+    "rejects_missing_correlation_id": {
+      "status": "blocked",
+      "intent_pattern": "correlationId",
+      "verified_by": "unit test 'resume rejects answers without an explicit correlationId -> blocked'"
+    },
+    "rejects_duplicate_question_ids": {
+      "status": "blocked",
+      "intent_pattern": "Duplicate answer",
+      "verified_by": "unit test 'resume rejects duplicate questionIds in answers -> blocked'"
+    },
+    "rejects_unparseable_prior_context": {
+      "status": "blocked",
+      "intent_pattern": "not serializable",
+      "verified_by": "unit test 'resume rejects unparseable priorContext with answers -> blocked'"
+    },
+    "rejects_correlation_id_mismatch": {
+      "status": "blocked",
+      "intent_pattern": "mismatch",
+      "verified_by": "unit test 'resume rejects correlationId mismatch against priorContext -> blocked'"
+    },
+    "rejects_unknown_answer_question_id": {
+      "status": "blocked",
+      "intent_pattern": "q-unknown-1",
+      "verified_by": "unit test 'resume rejects answer questionId not in prior questions -> blocked'"
+    }
+  },
+  "unit_verification": {
+    "npm run build": "exit 0",
+    "npm test": {
+      "exit": 0,
+      "passed": 81,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "limits": [
+    "Live LLM-backed two-turn MCP run was not executed in this session: no running hkm-t323-manager container was available to supply HINDSIGHT_API_TENANT_API_KEY or the Hindsight API at 127.0.0.1:43379.",
+    "Correlation behavior is proven via deterministic unit tests (happy path + 5 rejection cases) rather than live candidate MCP.",
+    "No bank counts compared because no live candidate was started; before/after equality therefore not re-verified for this story.",
+    "No writes performed by assist/clarification; read-only invariant preserved by existing unit tests and code path."
+  ],
+  "hkm_source_commit": "554b2e44c79ff5bd861527c13f46bc07808589a5",
+  "status": "PARTIAL_UNIT_PASS_LIVE_PENDING",
+  "observed_at": "2026-12-29T22:45:00+03:00",
+  "controller_recovery": {
+    "manager_health": 200,
+    "unit_failures": 0,
+    "live_dialogue": "not performed yet",
+    "known_defect": "A resumed JSON priorContext without correlation_id or with an empty questions array can bypass validation; require explicit matching ID and issued question membership; prove the actual live chain.",
+    "api_health": 200,
+    "docker_desktop": "restarted existing engine 29.9.3",
+    "unit_tests": 81
+  }
+}
