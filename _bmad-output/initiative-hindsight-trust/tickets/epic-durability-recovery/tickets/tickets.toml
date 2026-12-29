@@ -237,6 +237,18 @@ refine = true
 risk = "high"
 
 [[entry]]
+id = 23
+type = "story"
+title = "Run a persistent local HKM with the pinned API and verify project search"
+description = "After 3.22, start an isolated durable WDA local Hindsight instance from its retained exact API image, existing Ollama Qwen model and requested Gonka DeepSeek to GLM 5.3 chain. Use a uniquely named local service, dedicated fresh volume, loopback listener and isolated HKM configuration; preserve the existing 27-bank local lab and all VPS services. Reuse 3.20 strict project and 3.21 normal CLI/MCP evidence paths. Keep only the working local instance and its protected reproducible config. No global route switch, migration or re-embedding of existing data."
+verify = "Record 3.23-local-hkm-integrated.json: pinned API and Qwen digest, actual effective DeepSeek/GLM chain, normal isolated HKM inventory and knowledge_search via CLI and MCP stdio returning one predeclared synthetic known ID under strict project; negative foreign/untagged controls; dedicated persisted data and same ID after restart, idempotent rerun without another retain, health 200, no external embedding traffic, protected config checksum and tested scoped stop/start procedure. Existing local lab health/data count remains intact. No production writes or publication."
+covers = ["R1", "R2"]
+after = [22]
+hitl = false
+refine = true
+risk = "medium"
+
+[[entry]]
 id = 12
 type = "story"
 title = "Persist the Qwen3 embedder in Coolify and restore HKM search"
@@ -255,7 +267,7 @@ title = "Refactor sweep"
 description = "Cleanup only: deferred findings from this epic's plans and reviews."
 verify = "The epic's deferred findings are closed or refiled; the full suite stays at its baseline."
 covers = []
-after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 17, 18, 19, 20, 12]
+after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 17, 18, 19, 20, 12, 23]
 hitl = false
 risk = "low"
 
