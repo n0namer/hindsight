@@ -44,3 +44,9 @@ Execute the scoped outcome, requirements and verification from the ticket. Set b
   - 3.1 image-lineage FAIL (API image 70 commits behind PR #6 head) remains the deployed-API repair dependency; out of scope for 3.21 and unchanged.
   - PASS is normal-entrypoint search + scoped-filtering + provider observation; not a production cutover or injected-fault failover proof.
 - Final status: built (NOT ticket done; ticket status is owned by the orchestrator for its own verification).
+
+### Controller verification
+
+- Normal installed CLI and actual MCP stdio search returned the known ID at rank 2. Scoped readback was 5 memories and 5 documents all carrying the requested project tag. Independently read the running Manager `/app/dist/server.js`: the ordinary memory/KB search branches pass `all_strict` at lines 597/603; the separate fan-out branch at 572 was not exercised.
+- The current receipt records the actual BMAD observation interval from the journal, deployed runtime hash, and credential presence without retaining credential fingerprints. The temporary environment file was confirmed absent.
+- This accepted diagnostic proves a working normal search at the time observed. Production configuration still requires a decision/fix: PlusVibe memory embeddings remain in use and the indexed Gonka primary is MiniMax, not the required DeepSeek; GLM 5.3 is configured in the second slot. Neither a provider cutover nor failover was tested.

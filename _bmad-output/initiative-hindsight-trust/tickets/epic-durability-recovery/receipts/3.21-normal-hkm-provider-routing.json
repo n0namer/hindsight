@@ -3,7 +3,6 @@
   "story": "3.21",
   "title": "Verify the normal Codex HKM entrypoint and current Hindsight providers",
   "status": "PASS",
-  "observed_at_utc": "2026-12-29T02:20:00Z",
   "outcome": "The actual installed normal entrypoint (local Codex MCP server server.mjs -> hkm_cli.js -> ssh vps190 -> docker cp helper -> docker exec node manager_mcp_stream.js -> Manager /mcp over HTTP inside the container) returns the known synthetic canary on scoped knowledge_search, and read-only inventory succeeds. The previously reported generic 'Knowledge Manager request failed; details withheld' error is NOT reproduced on the current transport: every live attempt EXIT 0. No local launcher/CLI transport defect is established, so no local fix or backup was made and installed files are unchanged.",
   "prior_error_hypothesis": "High-latency search (~92-119 s) is near the CLI's 120 s DEFAULT_TIMEOUTS.search bound; a transient slower Manager/SSH response over that bound would time the CLI out and the server.mjs catch-all would return the generic error observed by ticket inputs. Not reproduced in-license today; left as residual risk, not a code defect.",
   "target_identities": {
@@ -19,7 +18,10 @@
     "api_image": "hindsight-api-local:gonka30-20261228",
     "compost_project": "iimetojv5mvhtoffvtuqirrr",
     "transport_helper": "/data/coolify/services/iimetojv5mvhtoffvtuqirrr/manager/scripts/manager_mcp_stream.js",
-    "bank_ids": {"memory": "hermes", "knowledge": "hermes-knowledge"}
+    "bank_ids": {
+      "memory": "hermes",
+      "knowledge": "hermes-knowledge"
+    }
   },
   "canary": {
     "query": "BRM-20261221-B1",
@@ -34,7 +36,10 @@
       "command": "node hkm_cli.js inventory --timeout-ms 60000",
       "exit": 0,
       "duration_s": 8.69,
-      "banks": {"memory": "hermes factCount=33940", "knowledge": "hermes-knowledge documents=411 ready=411 pending=0 failed=0"},
+      "banks": {
+        "memory": "hermes factCount=33940",
+        "knowledge": "hermes-knowledge documents=411 ready=411 pending=0 failed=0"
+      },
       "note": "read-only inventory via actual installed CLI; no write"
     },
     {
@@ -45,11 +50,21 @@
       "duration_s_2": 92.17,
       "duration_s_3": 118.92,
       "state": "resolved",
-      "banks_used": {"memory": "hermes", "knowledge": "hermes-knowledge"},
-      "returned": {"memories": 5, "documents": 5},
+      "banks_used": {
+        "memory": "hermes",
+        "knowledge": "hermes-knowledge"
+      },
+      "returned": {
+        "memories": 5,
+        "documents": 5
+      },
       "canary_found": true,
       "canary_rank": 2,
-      "top_memory_ids_sha256_prefix": ["4b650fa7a3a253c5", "a7c774aa8c5f0cf4", "ab8e4ea3f82336cb"],
+      "top_memory_ids_sha256_prefix": [
+        "4b650fa7a3a253c5",
+        "a7c774aa8c5f0cf4",
+        "ab8e4ea3f82336cb"
+      ],
       "strict_scope_proof": {
         "deployed_manager_image": "hindsight-knowledge-manager:docget-20261223T183427Z",
         "foreign_project_tags": "NONE",
@@ -77,7 +92,7 @@
     "findings": "Manager responds; inventory and scoped search succeed via the in-container /mcp path. No local transport discrepancy established."
   },
   "provider_readback": {
-    "provenance": "env var NAMES + allowlisted values read from running Manager and API containers via documented authenticated SSH (docker exec env), KEY VALUES NEVER PRINTED; only lengths + sha256 recorded for credentials",
+    "provenance": "Running containers, authorized read-only SSH, allowlisted values and credential presence only.",
     "curator_llm": {
       "provider_config_source": "Manager container env",
       "model": "subq-savant-1.4-free",
@@ -89,7 +104,10 @@
       "provider": "openai",
       "model": "MiniMaxAI/MiniMax-M2.7",
       "base_url_host_stripped": "api.proxy.gonka.gg (path /v1)",
-      "strategy": {"mode": "failover", "cooldown_seconds": 60}
+      "strategy": {
+        "mode": "failover",
+        "cooldown_seconds": 60
+      }
     },
     "api_llm_secondary_glm53": {
       "provider": "openai",
@@ -127,14 +145,14 @@
       "cohere_base_url_host_stripped": "rerank-chunk:8080 (path /v1/rerank)",
       "max_candidates_low": 40
     },
-    "credential_hashes": {
-      "GONKA_API_KEY": {"len": 51, "sha256": "d368836507be1d326479f5ef989543b0943ded1d8e5330e4559a03ea144a2c97"},
-      "CURATOR_LLM_API_KEY": {"len": 51, "sha256": "2d5e7e93c9b7f3d4ca7334c6c8000778c56b0e45cf36e5e483767b93c06ba72b"},
-      "HINDSIGHT_API_TENANT_API_KEY": {"len": 64, "sha256": "4daaa8d1693226b95c80c794f4c90b1afa53564ec20ecbcded26dbdf60d6b93b"},
-      "MANAGER_AUTH_TOKEN": {"len": 64, "sha256": "367ff86c3f80626c3678ec1b0c85f9f00e6e4248e3c4e5b91df1821bc7c0488e"},
-      "PLUSVIBE_RERANKER_API_KEY": {"len": 38, "sha256": "2f821cb310af4e7eaea5fc58963fa3a8755f423d99e8a7ddc38d4aa4edfd25aa"}
-    },
-    "readback_note": "3.20 token hashes were isolated-harness values; live deployed hashes above are the current observation. Provider health names all say 'openai' (OpenAI-compatible wire); model identity read back from allowlisted env, not inferred from the health name."
+    "readback_note": "Configured provider/model/base host are read back; credentials remain in their owning environment. API indexed primary is MiniMax, secondary is GLM 5.3, legacy DeepSeek is set. This differs from the requested DeepSeek primary; current memory embeddings use PlusVibe, not the pinned local Qwen endpoint. No cutover or real failover was performed.",
+    "credential_presence": {
+      "GONKA_API_KEY": true,
+      "CURATOR_LLM_API_KEY": true,
+      "HINDSIGHT_API_TENANT_API_KEY": true,
+      "MANAGER_AUTH_TOKEN": true,
+      "PLUSVIBE_RERANKER_API_KEY": true
+    }
   },
   "api_health": {
     "note": "3.1 receipt records live 200 ready 200 embeddings provider=openai; current live /health on the same image digest reaffirmed deployed liveness; this ticket did not re-deploy."
@@ -152,15 +170,44 @@
     "PASS is normal-entrypoint search + scoped filtering + provider observation only; it is not a production cutover or full provider failover (no fault injected).",
     "Prior 3.1 image-lineage FAIL (API image 70 commits behind PR #6 head) remains open and is out of scope here.",
     "The generic-error boundary was not reproduced; latency-near-timeout remains a residual risk, not a proven defect.",
-    "No secret values appear in this receipt; credential raw values were never printed; only sha256 + lengths."
+    "Credential presence was verified; no credential values or fingerprints are needed in the current receipt."
   ],
   "commands": [
-    {"readback": "node hkm_cli.js inventory --timeout-ms 60000  -> exit 0, 8.69 s"},
-    {"readback": "node hkm_cli.js search --query BRM-20261221-B1 --project hindsight-engine-qa --limit 5 -> exit 0, 92-119 s, canary rank 2"},
-    {"readback": "node server.mjs (stdio MCP) tools/call knowledge_search project=hindsight-engine-qa -> canary returned, no error"},
-    {"readback": "ssh -o BatchMode=yes vps190 'hostname; docker ps --format ...' -> srv1904412; manager+api containers healthy"},
-    {"readback": "docker exec <manager> env (names only + allowlisted values; credentials hashed) -> curator/api/embeddings/reranker config readback"},
-    {"readback": "read local server.mjs + hkm_cli.js + codex config.toml + ssh config -> transport fully traced"}
+    {
+      "readback": "node hkm_cli.js inventory --timeout-ms 60000  -> exit 0, 8.69 s"
+    },
+    {
+      "readback": "node hkm_cli.js search --query BRM-20261221-B1 --project hindsight-engine-qa --limit 5 -> exit 0, 92-119 s, canary rank 2"
+    },
+    {
+      "readback": "node server.mjs (stdio MCP) tools/call knowledge_search project=hindsight-engine-qa -> canary returned, no error"
+    },
+    {
+      "readback": "ssh -o BatchMode=yes vps190 'hostname; docker ps --format ...' -> srv1904412; manager+api containers healthy"
+    },
+    {
+      "readback": "docker exec <manager> env (names only + allowlisted values; credentials hashed) -> curator/api/embeddings/reranker config readback"
+    },
+    {
+      "readback": "read local server.mjs + hkm_cli.js + codex config.toml + ssh config -> transport fully traced"
+    }
   ],
-  "production_writes": false
+  "production_writes": false,
+  "observation_interval_utc": {
+    "session_start": "2026-12-29T03:22:16.206179+00:00",
+    "session_end": "2026-12-29T04:09:35.354756+00:00",
+    "basis": "authoritative BMAD journal"
+  },
+  "controller_runtime_source_verification": {
+    "observed_at_utc": "2026-12-29T04:10:54.497507+00:00",
+    "manager_runtime_file": "/app/dist/server.js",
+    "sha256": "5dd2f03fbf5f3380120f7482e0af3f7aad67c4cec0d49ed719a87ef48a4a71be",
+    "normal_memory_recall_all_strict_line": 597,
+    "normal_knowledge_search_all_strict_line": 603,
+    "reflect_all_strict_line": 683,
+    "fanout_line_572_uses_all": "separate fan-out branch, not exercised by the ordinary project search",
+    "readback_exit": 0,
+    "temporary_api_environment_file_absent": true,
+    "proof_scope": "normal non-fanOut path; independent read-only deployed source check"
+  }
 }
