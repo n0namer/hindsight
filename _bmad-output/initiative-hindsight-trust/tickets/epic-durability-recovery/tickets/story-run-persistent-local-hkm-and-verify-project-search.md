@@ -32,3 +32,7 @@ A usable local HKM instance that remains available after restarts, using the exa
 ## Boundaries
 
 - Write only the dedicated local service, fresh volume, protected isolated runtime config and this receipt/plan. Do not change global MCP/HKM config, shared Ollama, existing local-lab or production. No subagents. Reuse exact prior receipts and use minimal bounded real calls. If the required runtime has no access to the already-existing Ollama or Gonka, return exact evidence rather than substituting a provider.
+
+## Same-run recovery handoff (attempt 2 interrupted)
+
+Existing owned local service `hindsight-t323-local-hkm` at `http://127.0.0.1:43379` is running using exact image `sha256:f7edd67a897a666e2e56670bf156984d101ee12e93525183f496ec333fff0b97` and dedicated volume `t323_hindsight_pg0_data` at `/home/hindsight/.pg0`. Live and ready probes returned 200; latest bank inventory total is 0. No synthetic data was written before interruption. Do not start a second service or new volume. Existing local-lab is healthy and untouched. Correct literal backslash-n in the owned container query prefix to the actual LF required by 3.15 (use process env value passed by name to Docker). Preserve owned volume, key handling, exact two-member Gonka config and loopback port. Then perform real HKM CLI/MCP strict search, negative controls and restart persistence as specified, without repeating preflight discovery. Read the committed prior plan and controller artifacts in the same run directory. The orchestrator owns final commit and status.
