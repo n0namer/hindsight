@@ -3,8 +3,8 @@ title: 'Verify pinned embedder compatibility with existing stored vectors'
 type: 'chore'
 ticket: '13'
 created: '2026-12-28'
-status: ready-for-dev
-baseline_revision: '0e25b26f50be3a25bed34ef4c2d3a4706e0f78ea'
+status: blocked
+baseline_revision: '92caf0ffb73c90b6c8cea74bb6653e483272e7e2'
 route: 'oneshot'
 route_source: 'auto'
 risk: 'high'
@@ -16,6 +16,12 @@ followup_review_recommended: false
 context: []
 warnings: []
 deferred: []
+operator_actions:
+  - "Review the staged receipt _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.13-stored-vector-compat.json (gate stays BLOCKED) and decide the narrowed, reversible retrieval canary: approve predeclared marker BRM-20261221-B1 under strict project hindsight-engine-qa, budget top-5, expected known ID 0cba2136-3cfe-4b20-827b-d40f79cd7459 in top 5, no forbidden/untagged IDs; run it through the actual HKM route."
+  - "If you instead want to clear the compatibility gate itself, locate or establish the historical provenance (exact model revision, embedding mode, preprocessing/prefix, creation snapshot for the 2026-12-21 canary write) and predeclare an independent comparison threshold before any sidecar comparison; the DB currently records none (col_description NULL, no embedding env/prefix history on the bank)."
+  - "Before any future production switch, enforce the protected backup/read-back/rollback gate and require immediate rollback if the canary or provider/routing checks fail."
+blocked_at: "2026-12-29"
+blocked_reason: "awaiting operator: Review the staged receipt _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.13-stored-vector-compat.json (gate stays BLOCKED) and decide the narrowed, reversible retrieval canary: approve predeclared marker BRM-20261221-B1 under strict project hindsight-engine-qa, budget top-5, expected known ID 0cba2136-3cfe-4b20-827b-d40f79cd7459 in top 5, no forbidden/untagged IDs; run it through the actual HKM route.; If you instead want to clear the compatibility gate itself, locate or establish the historical provenance (exact model revision, embedding mode, preprocessing/prefix, creation snapshot for the 2026-12-21 canary write) and predeclare an independent comparison threshold before any sidecar comparison; the DB currently records none (col_description NULL, no embedding env/prefix history on the bank).; Before any future production switch, enforce the protected backup/read-back/rollback gate and require immediate rollback if the canary or provider/routing checks fail."
 ---
 
 <intent-contract>
@@ -31,13 +37,29 @@ deferred: []
 
 Oneshot: one bounded evidence receipt and this workflow plan; no code change is planned. The 3.11 receipt identifies source revision `01bd3d71ec52f09bb96f05d7f34b7722e78356fa` and candidate image digest `sha256:fa8f2f9bee42226f786524d8160d8fd4d1280889848828787f04530a8b14587f`, but explicitly excludes production vector compatibility.
 
+Focused second pass executed on 2026-12-29 (dispatch HEAD `92caf0ffb73c90b6c8cea74bb6653e483272e7e2`). Bounded read-only evidence gathered and recorded in the updated receipt (`3.13-stored-vector-compat.json`), preserving prior Git history:
+- DB column metadata via the authorized VPS read-only route (`ssh vps190` -> strict host `srv1904412` -> `docker exec db-iimetojv5mvhtoffvtuqirrr psql`) inside `transaction_read_only=on` with `statement_timeout=20000` and `ROLLBACK`: `public.memory_units` embedding column is `vector(1024)` with NO `col_description` (no reembed migration model record) and no `embedding_next` column.
+- Canary row `0cba2136-3cfe-4b20-827b-d40f79cd7459` (bank `hermes`): embedding non-null, 1024 dims, finite (no NaN/Inf), L2 norm 1.0, created 2026-12-21T13:29:10Z, fact_type world, 14 tags, text md5 `b4a95cafca17aea1e7ca6da3d727f76b`, has document_id and chunk_id. Bank config has no embedding-model/prefix/dimension keys.
+- Live read-only HKM CLI search returned the known memory id at rank 2 under strict project scope (functional baseline only; marker text appears verbatim so lexical participation cannot be excluded).
+- Verdict: stored-vector provenance (model revision, embedding mode, preprocessing/prefix, creation snapshot) is **not established** and no independent pre-comparison threshold exists -> the original gate stays **BLOCKED**; a concrete narrowed retrieval-canary decision is delivered to the operator under `operator_actions:`. No production change, no retain/re-embed, nothing written to the DB.
+
 ## Plan Change Log
+
+- 2026-12-29: focused second pass executed; receipt updated with DB column metadata + canary row evidence + live retrieval baseline; gate remains BLOCKED; plan finalized `awaiting-operator` with `operator_actions:` (controller decision for the narrowed retrieval canary is a human action).
 
 ## Review Triage Log
 
 ## Verification
 
 Compare the redacted staged receipt with the protected read-only QA log: canary hashes, source/image identity, pre-comparison threshold and timestamp, dimensions, finite checks, command exits and verdict must agree. Parse the JSON and check the staged path. Record absent checks explicitly rather than infer them. Independently review the evidence and limitations.
+
+Executed (2026-12-29): receipt JSON parses (`python -m json.tool`); the staged path `3.13-stored-vector-compat.json` changed (git status shows added/modified); canary memory-id hash and case-marker hash preserved from prior receipt; DB evidence (vector(1024), finite, L2 norm 1.0, col_description NULL, created 2026-12-21) and live HKM rank-2 baseline recorded; no threshold source/timestamp exists (recorded as absent, not inferred); read-only command exit codes 0; verdict BLOCKED. Acceptance now requires the operator decision under `operator_actions:`.
+
+## Auto Run Result
+
+Status: awaiting-operator
+
+Stored-vector compatibility stays BLOCKED in the receipt because the historical provenance (model revision, embedding mode, preprocessing/prefix and creation snapshot) is not recorded anywhere the bounded read-only route can reach (embedding column `col_description` is NULL, no `embedding_next` column, bank config has no embedding keys) and no independent pre-comparison threshold exists. The evidence gap is the missing provenance/threshold decision, not a code defect: this ticket is finished as far as an agent can take it. The narrowed, reversible retrieval canary decision (marker BRM-20261221-B1, strict project scope, top-5 budget, expected ID in top 5, no forbidden/untagged IDs) plus the protected backup/read-back/rollback gate before any future switch are owed by the operator and enumerated under `operator_actions:`. This does not prove stored-vector parity and does not authorize a production switch. The orchestrator marks the ticket done after its own verification.
 
 ## Prior attempt (historical result)
 

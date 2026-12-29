@@ -1,0 +1,14 @@
+{
+  "actions": [
+    "Review the staged receipt _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.13-stored-vector-compat.json (gate stays BLOCKED) and decide the narrowed, reversible retrieval canary: approve predeclared marker BRM-20261221-B1 under strict project hindsight-engine-qa, budget top-5, expected known ID 0cba2136-3cfe-4b20-827b-d40f79cd7459 in top 5, no forbidden/untagged IDs; run it through the actual HKM route.",
+    "If you instead want to clear the compatibility gate itself, locate or establish the historical provenance (exact model revision, embedding mode, preprocessing/prefix, creation snapshot for the 2026-12-21 canary write) and predeclare an independent comparison threshold before any sidecar comparison; the DB currently records none (col_description NULL, no embedding env/prefix history on the bank).",
+    "Before any future production switch, enforce the protected backup/read-back/rollback gate and require immediate rollback if the canary or provider/routing checks fail."
+  ],
+  "followup_review_recommended": false,
+  "parked_at": "2026-12-29",
+  "ref": "3.13",
+  "run_id": "20261229-071218-ef73",
+  "source": "tickets",
+  "spec_file": "_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/tickets/story-verify-pinned-embedder-compatibility-with-existing-stored-ve-plan.md",
+  "story_key": "3.13"
+}

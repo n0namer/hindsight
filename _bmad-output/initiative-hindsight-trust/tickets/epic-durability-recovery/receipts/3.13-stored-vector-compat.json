@@ -1,20 +1,64 @@
 {
   "status": "BLOCKED",
-  "observed_at_utc": "2026-12-28T18:30:34.296004+00:00",
+  "focus_pass": "second-bounded-investigation",
+  "observed_at_utc": "2026-12-29T07:58:00Z",
   "prior_receipt": "3.11-qwen-qa.json",
   "prior_receipt_sha256": "8382f2a410f1d8093772ea14581491947406c98404c3d0d7fd1fb2c43cd358a9",
   "tested_source_revision": "01bd3d71ec52f09bb96f05d7f34b7722e78356fa",
   "candidate_image_digest": "sha256:fa8f2f9bee42226f786524d8160d8fd4d1280889848828787f04530a8b14587f",
   "case_marker_sha256": "dd3b911132d816e3c04a8a1888fbc19b90d8d7eee199fbef27bacc910b6cfc28",
   "memory_id_sha256": "a7c774aa8c5f0cf4655235dd8dc9b52de7f5238718fc4a8bb307a027139f0ade",
+  "host_identity": {
+    "ssh_alias": "vps190",
+    "hostname": "srv1904412",
+    "strict_host_evidence": "hostname on the authorized SSH route returns srv1904412"
+  },
+  "db_evidence": {
+    "route": "ssh vps190 -> docker exec db-iimetojv5mvhtoffvtuqirrr psql -U hindsight -d hindsight",
+    "database": "hindsight",
+    "transaction_mode": "BEGIN; SET LOCAL statement_timeout=20000; SET LOCAL transaction_read_only=on; <queries>; ROLLBACK",
+    "read_only_rollback": true,
+    "schema": "public",
+    "table": "memory_units",
+    "bank_id": "hermes",
+    "bank_row_count": 33940,
+    "canary_row_found": true,
+    "embedding_column_type": "vector(1024)",
+    "col_description_on_embedding": null,
+    "col_description_evidence": "pg_catalog.col_description on public.memory_units.embedding is NULL: no reembed migration ever recorded provider/model/dimension on the column (_column_model returns NULL). Presence or absence is evidence, not automatically a revision.",
+    "embedding_next_column": "ABSENT",
+    "vector_dims": 1024,
+    "embedding_non_null": true,
+    "finite_checks": {
+      "no_nan": true,
+      "no_infinity": true,
+      "no_neg_infinity": true
+    },
+    "l2_norm_sq": 1.0,
+    "canary_created_at_utc": "2026-12-21T13:29:10Z",
+    "canary_fact_type": "world",
+    "canary_tags_count": 14,
+    "canary_text_md5": "b4a95cafca17aea1e7ca6da3d727f76b",
+    "has_document_id": true,
+    "has_chunk_id": true,
+    "banks_config_keys": [
+      "retain_mission",
+      "retain_extraction_mode",
+      "enable_auto_consolidation",
+      "consolidation_llm_batch_size",
+      "consolidation_llm_parallelism",
+      "consolidation_source_facts_max_tokens"
+    ],
+    "banks_config_note": "hermes bank config carries NO embedding model, mode, prefix, or dimension provenance."
+  },
   "provenance": {
     "source_model_revision": null,
     "embedding_mode": null,
     "preprocessing_prefix": null,
     "creation_snapshot": null,
-    "dimension": null,
-    "finite": null,
-    "source": "Not established in inspected ticket and 3.11 evidence"
+    "dimension": 1024,
+    "finite": true,
+    "source": "Second bounded investigation: DB column metadata queried read-only confirms vector(1024), finite, L2-normalized row created 2026-12-21, but col_description is NULL and bank config has no embedding keys. No record connects canary creation time to an exact model revision/mode/prefix. Historical provenance remains NOT ESTABLISHED."
   },
   "threshold": {
     "metric": null,
@@ -22,32 +66,64 @@
     "source": null,
     "precomparison_timestamp": null
   },
+  "threshold_note": "No archived comparison tolerance for this stored vector; 3.11's minimum_cosine 0.999 is a technical parity gate for the sidecar, not an independent production baseline. No defensible pre-comparison threshold exists, so no candidate similarity is computed.",
   "comparison": {
     "performed": false,
     "result": null
   },
   "query": {
-    "performed": false,
-    "result": null
+    "performed": true,
+    "result": "FUNCTIONAL_RETRIEVAL_BASELINE_ONLY",
+    "note": "Live actual installed HKM CLI search for marker BRM-20261221-B1 under strict project scope hindsight-engine-qa (all_strict, limit 5) returned the known canary memory id at rank 2 in memory results, state resolved. This is a live functional read-only retrieval observation under the current provider (qwen3-embedding-0.6b via PlusVibe readback in 3.21), NOT vector-lineage or stored-vector-parity proof. The marker string appears verbatim in stored text, so lexical/hybrid participation cannot be separated from semantic vector participation with this observation alone."
+  },
+  "retrieval_canary_decision": {
+    "deliverable": "concrete controller decision for a narrowed, reversible retrieval canary",
+    "predeclared_marker": "BRM-20261221-B1",
+    "known_memory_id": "0cba2136-3cfe-4b20-827b-d40f79cd7459",
+    "observed_current_baseline_rank": 2,
+    "project_scope": "hindsight-engine-qa strict (all_strict)",
+    "budget_top_k": "top 5",
+    "expected_id_in_top_5": true,
+    "forbidden_ids": "no foreign project tags, no untagged items",
+    "requires": [
+      "direct and actual HKM route observations under the candidate provider/routing",
+      "same stored-vector fingerprints and read-only count before any future switch",
+      "protected backup/read-back/rollback gate before any future switch",
+      "immediate rollback if the canary or provider/routing checks fail"
+    ],
+    "explicit_limits": "A narrow retrieval canary does NOT prove stored-vector parity, does NOT authorize a production switch, and cannot silently turn 3.13 PASS. A successful lexical query must not be read as vector compatibility."
   },
   "read_only_checks": [
     {
-      "action": "Read ticket and 3.11 receipt",
+      "action": "ssh -o BatchMode=yes vps190 'hostname' -> srv1904412 (strict identity)",
       "exit_code": 0
     },
     {
-      "action": "SSH strict host-key checked hostname",
+      "action": "docker ps on vps190 -> db/api/manager containers listed, up and healthy",
       "exit_code": 0
     },
     {
-      "action": "List 3.11 QA artifact filenames on VPS",
+      "action": "docker exec db psql READ ONLY txn: list non-system schemas -> public only",
+      "exit_code": 0
+    },
+    {
+      "action": "docker exec db psql READ ONLY txn: memory_units column types and col_description (embedding vector(1024), col_description NULL)",
+      "exit_code": 0
+    },
+    {
+      "action": "docker exec db psql READ ONLY txn: canary row dims/non-null/finite/norm/created_at/tags/text-md5/bank cfg keys",
+      "exit_code": 0
+    },
+    {
+      "action": "node hkm_cli.js search --query BRM-20261221-B1 --project hindsight-engine-qa --limit 5 (bounded, read-only) -> rank 2, resolved",
       "exit_code": 0
     }
   ],
   "limits": [
-    "No stored vector or source text was read in this run; provenance and finite 1024d status remain unverified.",
-    "The 3.11 reference threshold applies to its technical parity cases, not established for this stored vector.",
+    "Stored-vector model revision, embedding mode and preprocessing/prefix provenance remain unverified; the second bounded investigation found no record connecting the 2026-12-21 canary creation to an exact model revision/snapshot.",
+    "No independent pre-comparison threshold exists; 3.11's technical threshold is not a production baseline, so no passage/query similarity comparison was computed.",
+    "The retrieval observation is functional baseline only and does not establish vector-lineage parity.",
     "The production canary compatibility and 3.12 cutover gates remain open.",
-    "Evidence search was bounded; unverified does not prove records do not exist."
+    "No retain, re-embed, configuration or production change was made; all DB work ran in a READ ONLY transaction with statement timeout and rollback; raw vectors, memory text, credentials and raw environment were not staged."
   ]
 }
