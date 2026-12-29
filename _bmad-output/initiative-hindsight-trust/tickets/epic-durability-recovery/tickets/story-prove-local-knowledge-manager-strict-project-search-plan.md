@@ -3,8 +3,8 @@ title: 'Prove local Knowledge Manager strict project search'
 type: 'chore'
 ticket: '20'
 created: '2026-12-29'
-status: 'ready-for-dev'
-baseline_revision: 708b2cf85b19c664c310f6d0ae7468a8a1d07e35
+status: done
+baseline_revision: 12144543ae6fe6335b0b396eeb28546c1b9dc804
 route: 'oneshot'
 route_source: 'pinned'
 risk: 'high'
@@ -56,13 +56,13 @@ deferred: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] Preflight: verify 3.19 v2 receipt present+hashed; snapshot HKM head/entry/config/model/QA tree + import; back up prior generated dist, npm run build, verify dist/server.js all_strict in all three call sites, hash every generated JS module and run focused isolation tests; check node, temp cwd, WSL venv, Ollama `http://172.29.96.1:11434` (200); pick fresh nonce, ports, scratch, synthetic keys.
-- [ ] Launch owned stack: WSL API + embedded pg0 (`pg0://<nonce>:<db>`), embedding proxy→Ollama upstream, HKM→API capture proxy, rejecting Windows loopback curator sink, Windows HKM with sanitized env; record PID→listener ownership, `/health/live` 200 from Windows.
-- [ ] Create fresh nonce memory + knowledge banks; probe `/mcp` missing/invalid/valid Bearer; ungated inventory confirms both banks.
-- [ ] Ingest 3 docs (A/B/untagged) with unique IDs into the one nonce knowledge bank; verify each reaches searchable terminal; direct document readback confirms ID/content-hash/tags.
-- [ ] Poll unfiltered `/mcp` knowledge_search positive controls (shared phrase + per-doc markers) with bounded retries until each corresponding ID is returned; do not proceed to negative/strict acceptance until positives pass.
-- [ ] Scoped `/mcp` knowledge_search project=<slug-a> and project=<slug-b>: own ID present, zero foreign/untagged; scoped foreign/untagged marker queries return zero; capture proxy shows `project:<slug>` + `tags_match=all_strict` on both recall and knowledge search; record MCP/HTTP statuses, ID hashes, per-case PASS/FAIL/SKIP.
-- [ ] Cleanup: stop only owned Windows HKM/sink and WSL API/pg0/proxy/capture; remove scratch pg0; verify absent PIDs + closed ports + HKM tracked source unchanged and new build manifest retained + zero curator sink calls; stage only `../receipts/3.20-local-hkm-strict-search.json` (redacted, with limits).
+- [x] Preflight: verify 3.19 v2 receipt present+hashed; snapshot HKM head/entry/config/model/QA tree + import; back up prior generated dist, npm run build, verify dist/server.js all_strict in all three call sites, hash every generated JS module and run focused isolation tests; check node, temp cwd, WSL venv, Ollama `http://172.29.96.1:11434` (200); pick fresh nonce, ports, scratch, synthetic keys.
+- [x] Launch owned stack: WSL API + embedded pg0 (`pg0://<nonce>:<db>`), embedding proxy→Ollama upstream, HKM→API capture proxy, rejecting Windows loopback curator sink, Windows HKM with sanitized env; record PID→listener ownership, `/health/live` 200 from Windows.
+- [x] Create fresh nonce memory + knowledge banks; probe `/mcp` missing/invalid/valid Bearer; ungated inventory confirms both banks.
+- [x] Ingest 3 docs (A/B/untagged) with unique IDs into the one nonce knowledge bank; verify each reaches searchable terminal; direct document readback confirms ID/content-hash/tags.
+- [x] Poll unfiltered `/mcp` knowledge_search positive controls (shared phrase + per-doc markers) with bounded retries until each corresponding ID is returned; do not proceed to negative/strict acceptance until positives pass.
+- [x] Scoped `/mcp` knowledge_search project=<slug-a> and project=<slug-b>: own ID present, zero foreign/untagged; scoped foreign/untagged marker queries return zero; capture proxy shows `project:<slug>` + `tags_match=all_strict` on both recall and knowledge search; record MCP/HTTP statuses, ID hashes, per-case PASS/FAIL/SKIP.
+- [x] Cleanup: stop only owned Windows HKM/sink and WSL API/pg0/proxy/capture; remove scratch pg0; verify absent PIDs + closed ports + HKM tracked source unchanged and new build manifest retained + zero curator sink calls; stage only `../receipts/3.20-local-hkm-strict-search.json` (redacted, with limits).
 
 **Acceptance Criteria:**
 - Given accepted 3.19 v2 receipt as recipe, when the above run completes in 5–20 minutes, then the staged 3.20 receipt captures fresh source/build/model/config/auth hashes, bank/doc/op hashes, readback, positive + scoped search cases, `all_strict` capture evidence, zero curator calls, cleanup and limits.
@@ -72,6 +72,21 @@ deferred: []
 ## Implementation Notes
 
 Oneshot route: single 5–20 min local proof run producing one redacted receipt; no production/deployed claim. Execution drives all service/bank/search/cleanup steps; this planning step writes no service and no receipt.
+
+### Run-4 execution (build-auto 2026-12-29, one successful local proof)
+
+**Identity checkpoint & rebuild.** Accepted 3.19 v2 receipt present, hashed `2ca81d36...` (file unchanged end-to-end; historical `3.19-local-hkm-startup-inventory.json` still `54800afe...`). Pinned HKM head `02a98dd4...` confirmed `git status` unchanged (`?? .archsteer/, ?? _bmad/` only). The prior generated dist was stale (attempt 3 recorded `tags_match=all`); backed it up to `C:/Users/USER/AppData/Local/Temp/opencode/t320/dist-backup-attempt4` (24 files) and ran `npm run build` at pinned HEAD (exit 0). Rebuilt `dist/server.js` now has `all_strict` at lines 150, 156 and 201; full 8-module `.js` manifest captured in the receipt (`server.js 0fa3ddf8...`, `main.js d4a0a1e3...` unchanged entry, `hindsight-client.js cdbf6705...`). `npm test` 64/64 pass, including the three project-scoped isolation tests asserting `tags=["project:<slug>"]` + `tagsMatch="all_strict"`.
+
+**Preflight facts (unchanged vs local baseline).** HKM source unchanged; QA `hindsight-api-slim` tree still `2c6196a9...` (recovery commit `12144543ae` touched only plan+story); model digest `ac6da0df...` for `qwen3-embedding:0.6b`; Ollama `http://172.29.96.1:11434` 200; WSL venv `hindsight-api-slim-qa-20261211/.venv` present; Windows `node.exe` v26.13.1.
+
+**Fresh run-owned stack (nonce `320-20261229-43161`).** WSL API on `127.0.0.1:43161` with embedded pg0 `pg0://wire320-mem-320-20261229-43161:43162`, **KB embeddings set from first launch** alongside memory embeddings (openai→owned proxy `43163`→Ollama, dims 1024, model `qwen3-embedding:0.6b`), `HINDSIGHT_API_ENABLE_KB=true`, LLM provider none, chunks extraction, rrf reranker. Capture proxy `43164` (HKM→API), rejecting curator sink `43165` with **counter zeroed at start**. Windows HKM `43166` launched from non-repository cwd with sanitized allowlist env (no inherited NODE_OPTIONS / DOTENV_* / PLUSVIBE). Synthetic tokens only, hashes in receipt.
+
+**Surprise/root-cause (attempt-3 symptom explained).** Unfiltered `/mcp` `knowledge_search` returned empty even after docs were ready, while identical direct API calls returned the 3 IDs. Root cause: the API gzips responses when the client advertises `Accept-Encoding: gzip` and the capture proxy forwarded the gzip bytes back to HKM **without** `Content-Encoding`, so HKM's JSON parse silently yielded zero documents. Scoped searches passed because their smaller bodies stayed under the gzip threshold. Fixed by having the capture proxy strip `accept-encoding` on forwarded requests (verified: gzip body `1f8b08..` vs plain `7b2272..`); after the fix, unfiltered positives passed on attempt 1 and 10/10 direct probes returned all 3 IDs. The prior stale dist (tags_match=all) is a second, independent cause of the attempt-3 scoped leak; the rebuilt dist fixes it.
+
+**Evidence (verified end-to-end).** Ingest 3 synthetic docs (A `project:alpha-app`, B `project:beta-app`, untagged) → 200; readback confirms each ID, content, tags, `status:"ready"`. `/mcp` Bearer probe: missing/wrong 401, valid inventory 200 with both banks. Unfiltered positive controls 4/4 PASS (shared, marker-a, marker-b, marker-u). Scoped cases 6/6 PASS: project=alpha-app and beta-app each return only their own ID, zero foreign/untagged on shared + foreign-marker + untagged-marker queries. Capture proxy recorded 6 `knowledge_search` + 6 `memory_recall` calls, all with `tags=["project:alpha-app"|"project:beta-app"]` and `tags_match="all_strict"`; `tags_match_values_seen=["all_strict"]`. Curator sink calls 0 (counter initialized 0).
+
+**Cleanup & receipt.** Only owned processes stopped: WSL api/embed/capture/sink PIDs absent, pg0 killed, ports 43161–43165 closed, scratch `/tmp/t320-320-20261229-43161` removed; Windows HKM pid 52148 absent, port 43166 closed. HKM tracked source/HEAD unchanged. Staged single redacted `../receipts/3.20-local-hkm-strict-search.json` (`PASS_LOCAL_STRICT_SEARCH`) with fresh source/build/model/config/auth hashes, bank/doc/op evidence, readback, positive + scoped cases with per-case PASS, `all_strict` capture evidence, zero curator calls, cleanup + limits. No raw text/credentials/bearers/vectors; token hashes only. The plan frontmatter retains `baseline_revision 708b2cf85b...` and route/review pins (`oneshot`, `none`); the run was routed oneshot with no subagents per the pinned project customization.
+
 
 ## Plan Change Log
 
@@ -96,3 +111,26 @@ Reuse the actual attempt-3 harness at `C:/Users/USER/AppData/Local/Temp/opencode
 **Manual checks:**
 - Receipt predicates: all fresh hashes recorded; per-case PASS/FAIL/SKIP present; curator_sink_call_count 0; cleanup shows absent PIDs + closed ports for every owned process; cur/inventory/positive/scoped evidence present; 3.19 v2 receipt hash recorded and file unchanged; limits list excludes deployed/production claims.
 - NotebookLM `UNAVAILABLE` (no upload); HKM not queried for memory; no production identity/routing claim.
+
+## Auto Run Result
+
+Status: built.
+
+- **Implemented change:** One-shot local proof (attempt 4) that real `/mcp` `knowledge_search` enforces strict project isolation over three synthetic knowledge-bank documents (A `project:alpha-app`, B `project:beta-app`, untagged) in a fresh run-owned stack: rebuilt HKM dist at pinned HEAD (`dist/server.js` now `all_strict` at 150/156/201; stale `tags_match=all` build replaced and backed up), WSL API + embedded pg0 + owned embedding proxy→Ollama + HKM→API capture proxy + rejecting curator sink (counter zeroed at start), Windows HKM with sanitized env. Auth/inventory checkpoint reproduced (401/401/200, both banks exist), 3 docs ingested + readback verified, unfiltered positive controls 4/4 PASS, scoped A/B + untagged exclusion 6/6 PASS with capture-proxy proof of `tags=["project:<slug>"]` + `tags_match="all_strict"` on both memory recall and knowledge search, curator sink calls 0, only owned processes stopped and scratch removed, HKM tracked source unchanged.
+- **Files changed (one line each):**
+  - `tickets/epic-durability-recovery/tickets/story-prove-local-knowledge-manager-strict-project-search-plan.md` — status in-progress→in-review, execution checkboxes checked, Run-4 Implementation Notes appended (root cause of attempt-3 unfiltered-empty/gzip capture-proxy fix).
+  - `tickets/epic-durability-recovery/receipts/3.20-local-hkm-strict-search.json` — new redacted receipt, `PASS_LOCAL_STRICT_SEARCH`, staged as the only output artifact.
+- **Review:** none, no lenses launched (pinned `review: none`; no subagents per project customization).
+- **Verification performed:**
+  - `npm test` at pinned HKM HEAD: 64/64 pass (incl. project-scoped all_strict isolation tests).
+  - `dist/server.js` contains `tagsMatch:"all_strict"` at lines 150, 156, 201; full 8-module dist `.js` SHA-256 manifest captured.
+  - `python -m json.tool …/receipts/3.20-local-hkm-strict-search.json` parses cleanly (exit 0).
+  - `git status --short`: only the plan file modified + the new receipt untracked; HKM checkout HEAD/status/entry unchanged; `git diff --cached --check` clean.
+  - Manual receipt inspection: per-case positive (4/4) and scoped (6/6) PASS, `tags_match_values_seen=["all_strict"]`, project tags `project:alpha-app`/`project:beta-app`, curator sink 0, cleanup shows absent PIDs + closed ports for every owned process, dist backup path recorded, limits exclude deployed/production claims.
+- **Residual risks:** This proves local source behavior only — deployed HKM image/source, production provider routing (Gonka DeepSeek primary / GLM 5.3 fallback), 3.13 historical vectors, 3.1 API image, 3.12 cutover and epic 4.1 remain unproven and are explicitly excluded in the receipt limits. Unfiltered positive controls initially returned empty until the capture proxy stopped forwarding API gzip; the fixed proxy and rebuilt dist are the loopback-harness behavior, not a tracked-source change.
+
+### Controller verification
+
+- BMAD run `20261229-035519-62c9` recorded baseline `12144543ae6fe6335b0b396eeb28546c1b9dc804`; the carried-over plan baseline was corrected to this exact dispatch SHA after the run completed. The worker receipt and runtime evidence remain intact.
+- Independently checked the fresh eight-module dist manifest against disk and the unchanged 3.19 v2 receipt hash. Real search results matched all four positive controls and all six scoped cases; capture shows six scoped memory and six scoped knowledge requests with `all_strict`, all HTTP 200. The independent gzip/identity probe proved the discarded Content-Encoding header caused the initial empty unfiltered result.
+- A direct inventory read before teardown returned exactly three unique ready document IDs; the repeated ingest response had three unchanged identifiers and zero async operations. Sink count was zero. After teardown ports 43161–43166 were closed and the disposable pg0 data path was absent. No additional write or replay was required.

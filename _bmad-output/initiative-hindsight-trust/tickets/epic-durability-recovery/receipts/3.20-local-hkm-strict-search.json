@@ -1,0 +1,475 @@
+{
+  "harness_version": "3.20-local-hkm-strict-search",
+  "status": "PASS_LOCAL_STRICT_SEARCH",
+  "run_id": "320-20261229-43161",
+  "completed_at": "2026-12-29T05:02:00Z",
+  "recipe_19_v2_receipt": {
+    "path": "_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.19-local-hkm-startup-inventory-v2.json",
+    "sha256": "2ca81d361567beed2e4e563d027086e3b60a4ce391df84f25f63785319364d45",
+    "unchanged": true
+  },
+  "historical_19_receipt_sha256": "54800afe2b26477c6e47e5758cf203691129321aa24d31deb8b043e7dd8b9a47",
+  "token_hashes": {
+    "manager_auth_token_sha256": "d1581a24a1fda24b03fff1ed4880139e4476e9190025cbf6f8fad07ab64020e4",
+    "hind_api_tenant_api_key_sha256": "b62e9fd232701b60728583d8e781d26db9f156410ad29e80d4de87b328118c8a",
+    "curator_llm_api_key_sha256": "c16150aa98ff3aa64266f6320e1ce9bb81591514d9431d8bc058333976a7180f"
+  },
+  "source": {
+    "hkm_head": "02a98dd4f068a48deaebdce469f5cca4a1646da8",
+    "hkm_source_unchanged": true,
+    "hkm_dist": {
+      "head": "02a98dd4f068a48deaebdce469f5cca4a1646da8",
+      "dist_main_js_sha256": "d4a0a1e342276d4cb220b8c3082f3dfe82e79988df9e19ae06438ff21d070db7",
+      "dist_server_js_sha256": "0fa3ddf82008968f13c4b0096dc99e8df77ad96873bad4a8b710403aed3462ed",
+      "dist_client_js_sha256": "cdbf6705f0af17636b7eb581ee7d02aeb12d8ae7d69e677e3474080219c557c8"
+    },
+    "hkm_dist_full_manifest": {
+      "curation.js": "dfa85667dc000fe1057e8c678fa0d0bc74cf502b1b1fabe7b19b4b5ff14cf334",
+      "curator-llm.js": "29bce938a2bf87f8f070891052167f75a24ade06b1687f9ea6f159213a4825b7",
+      "hindsight-client.js": "cdbf6705f0af17636b7eb581ee7d02aeb12d8ae7d69e677e3474080219c557c8",
+      "identity.js": "3fa28bc748970890e800ae671bc044c5bfe88136d835d95be6eb8f66abc8566f",
+      "ingest.js": "8cb5485421b7d67b4d5b7696f08609022d29ce5363a561dd0da05412f2f30f1b",
+      "main.js": "d4a0a1e342276d4cb220b8c3082f3dfe82e79988df9e19ae06438ff21d070db7",
+      "server.js": "0fa3ddf82008968f13c4b0096dc99e8df77ad96873bad4a8b710403aed3462ed",
+      "types.js": "01ae2a5b120382f9a648ced7ee8507493a134f216d100fc61600c6c9738235d2"
+    },
+    "dist_backup_before_rebuild": "C:/Users/USER/AppData/Local/Temp/opencode/t320/dist-backup-attempt4",
+    "npm_build": {
+      "head": "02a98dd4f068a48deaebdce469f5cca4a1646da8",
+      "exit": 0
+    },
+    "all_strict_call_sites_dist_server_js": [
+      150,
+      156,
+      201
+    ],
+    "api_slim_tree": "2c6196a9e3e639a4e315e05c4fbd67f213f5d338",
+    "api_import_path": "/mnt/c/Users/USER/Documents/DEV/hindsight-engine-qa/hindsight-api-slim/hindsight_api/__init__.py",
+    "model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "config_sha256": "ccf6c3e65ccdb5ac543430eec52832a7356421cd188805b9212fd569e8e209e1"
+  },
+  "isolated_tests": {
+    "npm_test": {
+      "pass": 64,
+      "fail": 0,
+      "skipped": 0,
+      "note": "includes project-scoped isolation tests (all_strict)"
+    }
+  },
+  "stack": {
+    "hkm_listener": {
+      "host": "127.0.0.1",
+      "port": 43166,
+      "pid_owned": true
+    },
+    "api": {
+      "host": "127.0.0.1",
+      "port": 43161,
+      "pg0": "pg0://wire320-mem-320-20261229-43161:43162",
+      "kb_enabled": true
+    },
+    "embed_proxy": {
+      "port": 43163,
+      "upstream": "http://172.29.96.1:11434",
+      "model": "qwen3-embedding:0.6b",
+      "dims": 1024
+    },
+    "capture_proxy": {
+      "port": 43164,
+      "forwards_to": "http://127.0.0.1:43161"
+    },
+    "curator_sink": {
+      "port": 43165,
+      "mode": "reject",
+      "counter_zeroed_at_start": true
+    }
+  },
+  "auth_inventory": {
+    "missing_bearer": 401,
+    "wrong_bearer": 401,
+    "valid_inventory": 200,
+    "hkm_health_final": 200,
+    "inventory_default_mem": "wire320-mem-320-20261229-43161",
+    "inventory_default_kb": "wire320-kb-320-20261229-43161",
+    "inventory_mem_exists": true,
+    "inventory_kb_exists": true
+  },
+  "bank_creation": {
+    "memory_put": {
+      "status": 200,
+      "path": "PUT /v1/default/banks/wire320-mem-320-20261229-43161"
+    },
+    "knowledge_post": {
+      "status": 200,
+      "path": "POST /v1/default/knowledge-banks"
+    }
+  },
+  "ingest": {
+    "endpoint": "POST /v1/default/knowledge-banks/wire320-kb-320-20261229-43161/ingest (async_:false)",
+    "status": 200,
+    "document_ids": [
+      "doc-a-320-20261229-43161",
+      "doc-b-320-20261229-43161",
+      "doc-u-320-20261229-43161"
+    ],
+    "document_text_sha256": {
+      "doc-a-320-20261229-43161": "b27d84673abf4d1e6abe454ac591cfaaf910891e69f268ac27f9e27c417b2ff3",
+      "doc-b-320-20261229-43161": "f897ff0772d9b531dbecdd3b513281ba8292169601d0df1c2ea1a4baa9f06091",
+      "doc-u-320-20261229-43161": "aa43cd940bb6512d76f1f6b08ce8749e332dd42a1de1e757a29234dabb62958f"
+    },
+    "document_hashes_from_evidence": {
+      "doc-a-320-20261229-43161": "d0df9339256e61cb9a34958465ba573d6c17e77ed679257a01f27180be940dcb",
+      "doc-b-320-20261229-43161": "12993b249951b8f4565c61184adf37c2316cc5740733ee12cc615774d2c7fc72",
+      "doc-u-320-20261229-43161": "d675be7412cf4addcf5612fa4adad3a510a48e718bfa52d398b9576d7522af8f"
+    }
+  },
+  "readback": [
+    {
+      "document_id": "doc-a-320-20261229-43161",
+      "status": 200,
+      "response_sha256": "d0df9339256e61cb9a34958465ba573d6c17e77ed679257a01f27180be940dcb",
+      "tags": [
+        "project:alpha-app"
+      ]
+    },
+    {
+      "document_id": "doc-b-320-20261229-43161",
+      "status": 200,
+      "response_sha256": "12993b249951b8f4565c61184adf37c2316cc5740733ee12cc615774d2c7fc72",
+      "tags": [
+        "project:beta-app"
+      ]
+    },
+    {
+      "document_id": "doc-u-320-20261229-43161",
+      "status": 200,
+      "response_sha256": "d675be7412cf4addcf5612fa4adad3a510a48e718bfa52d398b9576d7522af8f",
+      "tags": []
+    }
+  ],
+  "positive_controls": [
+    {
+      "label": "shared",
+      "query_sha256": "280ac3a4b5f03ff4df51c80a07d63b1f683f8b21e99cfdc877cc54f952a91a3e",
+      "http_status": 200,
+      "returned_ids_sha256": [
+        "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f",
+        "f207b44ead484f022df535576ddf4805e9de0a2dbfe7c06c3c132c3bd216577e",
+        "bac6859f1c8716e6c059ce3ed6411ec195aca14d72cfdd442679b8ec0acc6f74"
+      ],
+      "expected_ids_sha256": [
+        "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f",
+        "f207b44ead484f022df535576ddf4805e9de0a2dbfe7c06c3c132c3bd216577e",
+        "bac6859f1c8716e6c059ce3ed6411ec195aca14d72cfdd442679b8ec0acc6f74"
+      ],
+      "expected_present": true,
+      "attempts": 1,
+      "PASS": true
+    },
+    {
+      "label": "marker-a",
+      "query_sha256": "1cf72a288cc5c31e352880d15a9df831ffa9d2e2813cfda320c746615b94a59b",
+      "http_status": 200,
+      "returned_ids_sha256": [
+        "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f",
+        "bac6859f1c8716e6c059ce3ed6411ec195aca14d72cfdd442679b8ec0acc6f74",
+        "f207b44ead484f022df535576ddf4805e9de0a2dbfe7c06c3c132c3bd216577e"
+      ],
+      "expected_ids_sha256": [
+        "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f"
+      ],
+      "expected_present": true,
+      "attempts": 1,
+      "PASS": true
+    },
+    {
+      "label": "marker-b",
+      "query_sha256": "47129b95ce8680c9527c51ae2808148dc4a0ca606ab8995a637588c9aa636af1",
+      "http_status": 200,
+      "returned_ids_sha256": [
+        "f207b44ead484f022df535576ddf4805e9de0a2dbfe7c06c3c132c3bd216577e",
+        "bac6859f1c8716e6c059ce3ed6411ec195aca14d72cfdd442679b8ec0acc6f74",
+        "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f"
+      ],
+      "expected_ids_sha256": [
+        "f207b44ead484f022df535576ddf4805e9de0a2dbfe7c06c3c132c3bd216577e"
+      ],
+      "expected_present": true,
+      "attempts": 1,
+      "PASS": true
+    },
+    {
+      "label": "marker-u",
+      "query_sha256": "7877c638c65111ca533edb3043629cef292a844cd42be4190cf0f47c4caf232f",
+      "http_status": 200,
+      "returned_ids_sha256": [
+        "bac6859f1c8716e6c059ce3ed6411ec195aca14d72cfdd442679b8ec0acc6f74",
+        "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f",
+        "f207b44ead484f022df535576ddf4805e9de0a2dbfe7c06c3c132c3bd216577e"
+      ],
+      "expected_ids_sha256": [
+        "bac6859f1c8716e6c059ce3ed6411ec195aca14d72cfdd442679b8ec0acc6f74"
+      ],
+      "expected_present": true,
+      "attempts": 1,
+      "PASS": true
+    }
+  ],
+  "scoped_cases": [
+    {
+      "project": "alpha-app",
+      "label": "scoped-a-shared",
+      "query_sha256": "280ac3a4b5f03ff4df51c80a07d63b1f683f8b21e99cfdc877cc54f952a91a3e",
+      "http_status": 200,
+      "returned_ids_sha256": [
+        "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f"
+      ],
+      "required_present": true,
+      "required_ids_sha256": [
+        "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f"
+      ],
+      "forbidden_present": false,
+      "PASS": true
+    },
+    {
+      "project": "alpha-app",
+      "label": "scoped-a-foreign-marker",
+      "query_sha256": "47129b95ce8680c9527c51ae2808148dc4a0ca606ab8995a637588c9aa636af1",
+      "http_status": 200,
+      "returned_ids_sha256": [
+        "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f"
+      ],
+      "required_present": true,
+      "required_ids_sha256": [],
+      "forbidden_present": false,
+      "PASS": true
+    },
+    {
+      "project": "alpha-app",
+      "label": "scoped-a-untagged-marker",
+      "query_sha256": "7877c638c65111ca533edb3043629cef292a844cd42be4190cf0f47c4caf232f",
+      "http_status": 200,
+      "returned_ids_sha256": [
+        "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f"
+      ],
+      "required_present": true,
+      "required_ids_sha256": [],
+      "forbidden_present": false,
+      "PASS": true
+    },
+    {
+      "project": "beta-app",
+      "label": "scoped-b-shared",
+      "query_sha256": "280ac3a4b5f03ff4df51c80a07d63b1f683f8b21e99cfdc877cc54f952a91a3e",
+      "http_status": 200,
+      "returned_ids_sha256": [
+        "f207b44ead484f022df535576ddf4805e9de0a2dbfe7c06c3c132c3bd216577e"
+      ],
+      "required_present": true,
+      "required_ids_sha256": [
+        "f207b44ead484f022df535576ddf4805e9de0a2dbfe7c06c3c132c3bd216577e"
+      ],
+      "forbidden_present": false,
+      "PASS": true
+    },
+    {
+      "project": "beta-app",
+      "label": "scoped-b-foreign-marker",
+      "query_sha256": "1cf72a288cc5c31e352880d15a9df831ffa9d2e2813cfda320c746615b94a59b",
+      "http_status": 200,
+      "returned_ids_sha256": [
+        "f207b44ead484f022df535576ddf4805e9de0a2dbfe7c06c3c132c3bd216577e"
+      ],
+      "required_present": true,
+      "required_ids_sha256": [],
+      "forbidden_present": false,
+      "PASS": true
+    },
+    {
+      "project": "beta-app",
+      "label": "scoped-b-untagged-marker",
+      "query_sha256": "7877c638c65111ca533edb3043629cef292a844cd42be4190cf0f47c4caf232f",
+      "http_status": 200,
+      "returned_ids_sha256": [
+        "f207b44ead484f022df535576ddf4805e9de0a2dbfe7c06c3c132c3bd216577e"
+      ],
+      "required_present": true,
+      "required_ids_sha256": [],
+      "forbidden_present": false,
+      "PASS": true
+    }
+  ],
+  "capture_proxy_evidence": {
+    "knowledge_search_calls": 10,
+    "memory_recall_calls": 10,
+    "all_knowledge_search_used_strict": true,
+    "all_memory_recall_used_strict": true,
+    "tags_match_values_seen": [
+      "all_strict"
+    ],
+    "project_tags_seen": [
+      "project:alpha-app",
+      "project:beta-app"
+    ],
+    "scoped_records": [
+      {
+        "endpoint": "knowledge_search",
+        "tags": [
+          "project:alpha-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "280ac3a4b5f03ff4df51c80a07d63b1f683f8b21e99cfdc877cc54f952a91a3e",
+        "status": 200
+      },
+      {
+        "endpoint": "knowledge_search",
+        "tags": [
+          "project:alpha-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "47129b95ce8680c9527c51ae2808148dc4a0ca606ab8995a637588c9aa636af1",
+        "status": 200
+      },
+      {
+        "endpoint": "knowledge_search",
+        "tags": [
+          "project:alpha-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "7877c638c65111ca533edb3043629cef292a844cd42be4190cf0f47c4caf232f",
+        "status": 200
+      },
+      {
+        "endpoint": "knowledge_search",
+        "tags": [
+          "project:beta-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "280ac3a4b5f03ff4df51c80a07d63b1f683f8b21e99cfdc877cc54f952a91a3e",
+        "status": 200
+      },
+      {
+        "endpoint": "knowledge_search",
+        "tags": [
+          "project:beta-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "1cf72a288cc5c31e352880d15a9df831ffa9d2e2813cfda320c746615b94a59b",
+        "status": 200
+      },
+      {
+        "endpoint": "knowledge_search",
+        "tags": [
+          "project:beta-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "7877c638c65111ca533edb3043629cef292a844cd42be4190cf0f47c4caf232f",
+        "status": 200
+      },
+      {
+        "endpoint": "memory_recall",
+        "tags": [
+          "project:alpha-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "280ac3a4b5f03ff4df51c80a07d63b1f683f8b21e99cfdc877cc54f952a91a3e",
+        "status": 200
+      },
+      {
+        "endpoint": "memory_recall",
+        "tags": [
+          "project:alpha-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "47129b95ce8680c9527c51ae2808148dc4a0ca606ab8995a637588c9aa636af1",
+        "status": 200
+      },
+      {
+        "endpoint": "memory_recall",
+        "tags": [
+          "project:alpha-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "7877c638c65111ca533edb3043629cef292a844cd42be4190cf0f47c4caf232f",
+        "status": 200
+      },
+      {
+        "endpoint": "memory_recall",
+        "tags": [
+          "project:beta-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "280ac3a4b5f03ff4df51c80a07d63b1f683f8b21e99cfdc877cc54f952a91a3e",
+        "status": 200
+      },
+      {
+        "endpoint": "memory_recall",
+        "tags": [
+          "project:beta-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "1cf72a288cc5c31e352880d15a9df831ffa9d2e2813cfda320c746615b94a59b",
+        "status": 200
+      },
+      {
+        "endpoint": "memory_recall",
+        "tags": [
+          "project:beta-app"
+        ],
+        "tags_match": "all_strict",
+        "query_sha256": "7877c638c65111ca533edb3043629cef292a844cd42be4190cf0f47c4caf232f",
+        "status": 200
+      }
+    ],
+    "redaction": "Bearer headers raw text not recorded; only presence + SHA-256."
+  },
+  "curator_sink_calls": 0,
+  "run_notes": {
+    "attempt": 4,
+    "recovery_from": "attempt-3 partial .bmad-loop/runs/20261229-012134-ca02/3.20-attempt3-controller-partial.json",
+    "root_cause_attempt3": "capture proxy forwarded API gzip responses without Content-Encoding, so HKM parsed empty documents and unfiltered controls appeared empty; the fresh rebuild also now carries all_strict (previously tags_match=all).",
+    "capture_proxy_fix": "strip accept-encoding on forwarded requests so the API returns plain JSON; verified by raw-body hash (gzip body 1f8b08.. vs plain 7b2272..).",
+    "kbasevidence_confirmed": "direct API unfiltered search returned all 3 docs in 10/10 probes after fix; scoped strict isolation held in all 6 scoped /mcp cases."
+  },
+  "cleanup": {
+    "wsl_services": {
+      "api": {
+        "pid_absent": true,
+        "pidfile": "/tmp/t320-320-20261229-43161/run/api.pid"
+      },
+      "embed": {
+        "pid_absent": true,
+        "pidfile": "/tmp/t320-320-20261229-43161/run/embed.pid"
+      },
+      "capture": {
+        "pid_absent": true,
+        "pidfile": "/tmp/t320-320-20261229-43161/run/capture.pid"
+      },
+      "sink": {
+        "pid_absent": true,
+        "pidfile": "/tmp/t320-320-20261229-43161/run/sink.pid"
+      },
+      "pg0_postgres": {
+        "instance": "wire320-mem-320-20261229-43161",
+        "killed": true
+      }
+    },
+    "wsl_ports_closed": {
+      "43161": true,
+      "43162": true,
+      "43163": true,
+      "43164": true,
+      "43165": true
+    }
+  },
+  "wsl_scratch_removed": true,
+  "windows_cleanup": {
+    "owned_hkm_pid_absent": true,
+    "hkm_port_43166_closed": true
+  },
+  "limits": [
+    "Local run-owned Windows HKM + WSL API/pg0/proxy proof only; no deployed HKM image/source, no production provider routing, no Gonka DeepSeek/GLM 5.3 fallback, no 3.13 historical vectors, no 3.1 API image, no 3.12 cutover, no epic 4.1 claim.",
+    "Must change none of: 3.19 receipts, tracked HKM/API source, shared services/banks, hkm.cmd, SSH/VPS, deployed Manager, Coolify, production provider settings/secrets.",
+    "Raw authenticator values, bearer headers and private text are never stored; only SHA-256 hashes."
+  ]
+}
