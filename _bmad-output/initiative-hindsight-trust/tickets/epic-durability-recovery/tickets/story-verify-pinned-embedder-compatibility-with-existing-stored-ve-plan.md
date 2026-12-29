@@ -82,3 +82,9 @@ If historical provenance and an independent pre-comparison threshold are establi
 
 
 Execute the focused second pass; set baseline_revision to the actual dispatch HEAD before changes. Update the existing redacted 3.13 receipt, preserving its prior Git history and explicit gate distinctions.
+
+### Controller verification and historical configuration evidence
+
+- Independent bounded PostgreSQL READ ONLY transactions returned exactly the selected row, vector dimension 1024, finite/non-null/positive norm, unchanged creation/update timestamp and a stored-vector SHA-256. The embedding column comment and row model metadata are absent. No raw text or vector left the SQL query.
+- Three archived Compose files bracketing the 2026-12-21 13:29 UTC creation share SHA-256 `85e63a0278ac90343812e2e6a51cbebcdfafdc2a3daa1e6c90c1d17b85a16080` and name external PlusVibe Qwen3 with no explicit memory embedding dimensions or prefixes. The historical image tag is unavailable for inspection; the archives establish configured provider/model string, not exact serving revision or row-level preprocessing.
+- 3.13 remains BLOCKED. The receipt includes a specific optional ordinal vector-neighbor canary proposal (fixed known ID top 5, strict tags, candidate finite 1024d, direct and normal HKM route observations, same stored fingerprint, backup/read-back/rollback). That proposal needs acceptance as a narrowed gate and cannot establish historic vector parity. No production configuration or database data was changed.

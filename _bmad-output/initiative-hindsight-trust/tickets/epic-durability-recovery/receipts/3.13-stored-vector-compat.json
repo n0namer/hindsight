@@ -1,7 +1,6 @@
 {
   "status": "BLOCKED",
   "focus_pass": "second-bounded-investigation",
-  "observed_at_utc": "2026-12-29T07:58:00Z",
   "prior_receipt": "3.11-qwen-qa.json",
   "prior_receipt_sha256": "8382f2a410f1d8093772ea14581491947406c98404c3d0d7fd1fb2c43cd358a9",
   "tested_source_revision": "01bd3d71ec52f09bb96f05d7f34b7722e78356fa",
@@ -38,7 +37,6 @@
     "canary_created_at_utc": "2026-12-21T13:29:10Z",
     "canary_fact_type": "world",
     "canary_tags_count": 14,
-    "canary_text_md5": "b4a95cafca17aea1e7ca6da3d727f76b",
     "has_document_id": true,
     "has_chunk_id": true,
     "banks_config_keys": [
@@ -49,7 +47,8 @@
       "consolidation_llm_parallelism",
       "consolidation_source_facts_max_tokens"
     ],
-    "banks_config_note": "hermes bank config carries NO embedding model, mode, prefix, or dimension provenance."
+    "banks_config_note": "hermes bank config carries NO embedding model, mode, prefix, or dimension provenance.",
+    "canary_vector_sha256_observed_readonly": "09fa9c0d0aff8809f71ff021c4f030ec23a13d3c0c665d6b7da5c03239b6f58a"
   },
   "provenance": {
     "source_model_revision": null,
@@ -58,7 +57,7 @@
     "creation_snapshot": null,
     "dimension": 1024,
     "finite": true,
-    "source": "Second bounded investigation: DB column metadata queried read-only confirms vector(1024), finite, L2-normalized row created 2026-12-21, but col_description is NULL and bank config has no embedding keys. No record connects canary creation time to an exact model revision/mode/prefix. Historical provenance remains NOT ESTABLISHED."
+    "source": "Second bounded investigation: DB column metadata queried read-only confirms vector(1024), finite, L2-normalized row created 2026-12-21, but col_description is NULL and bank config has no embedding keys. No record connects canary creation time to an exact model revision/mode/prefix. Historical provenance remains NOT ESTABLISHED. Independent controller SQL confirms one non-null finite 1024d vector and no model column comment or row metadata model key; configuration snapshots bracketing the creation time consistently identify external PlusVibe Qwen3, with no explicit prefix/dimension variables. These snapshots are not exact row-level serving model revision/mode/preprocessing proof."
   },
   "threshold": {
     "metric": null,
@@ -91,7 +90,12 @@
       "protected backup/read-back/rollback gate before any future switch",
       "immediate rollback if the canary or provider/routing checks fail"
     ],
-    "explicit_limits": "A narrow retrieval canary does NOT prove stored-vector parity, does NOT authorize a production switch, and cannot silently turn 3.13 PASS. A successful lexical query must not be read as vector compatibility."
+    "explicit_limits": "A narrow retrieval canary does NOT prove stored-vector parity, does NOT authorize a production switch, and cannot silently turn 3.13 PASS. A successful lexical query must not be read as vector compatibility.",
+    "pre_switch_semantic_probe_proposal": {
+      "state": "PROPOSED_REQUIRES_ACCEPTED_NARROW_GATE",
+      "rule": "When explicitly approving the narrowed gate, compute a query embedding using the pinned candidate model and accepted query preprocessing. In a bounded read-only vector-neighbor query against the same strict project rows, require the known ID in ordinal top 5 and finite 1024d candidate query vector. Test direct and actual HKM routes separately, direct budget mid/max_tokens 2000, HKM limit 5. This is retrieval evidence only, no cosine parity threshold or historic model identity claim.",
+      "before_switch": "If semantic candidate probe misses or provider identity/backup fails, abort before configuration changes. If post-switch direct/HKM checks or strict scope fail, restore protected saved configuration, verify restored health and baseline, compare canary vector fingerprint and row identity. No retain/re-embed or bank writes."
+    }
   },
   "read_only_checks": [
     {
@@ -124,6 +128,76 @@
     "No independent pre-comparison threshold exists; 3.11's technical threshold is not a production baseline, so no passage/query similarity comparison was computed.",
     "The retrieval observation is functional baseline only and does not establish vector-lineage parity.",
     "The production canary compatibility and 3.12 cutover gates remain open.",
-    "No retain, re-embed, configuration or production change was made; all DB work ran in a READ ONLY transaction with statement timeout and rollback; raw vectors, memory text, credentials and raw environment were not staged."
-  ]
+    "No retain, re-embed, configuration or production change was made; all DB work ran in a READ ONLY transaction with statement timeout and rollback; raw vectors, memory text, credentials and raw environment were not staged.",
+    "Historical configuration archives name Qwen3 via PlusVibe before and after the canary creation; original serving revision and independent production comparison threshold remain unknown."
+  ],
+  "observation_interval_utc": {
+    "session_start": "2026-12-29T04:12:21.042769+00:00",
+    "session_end": "2026-12-29T05:21:02.017628+00:00",
+    "basis": "authoritative BMAD journal"
+  },
+  "controller_independent_observation": {
+    "observed_at_utc": "2026-12-29T04:25:42.696048+00:00",
+    "host": "srv1904412",
+    "container": "db-iimetojv5mvhtoffvtuqirrr",
+    "route": "documented authorized SSH, docker exec psql -X -v ON_ERROR_STOP=1 using container env role/database; both transactions BEGIN READ ONLY, statement_timeout=10s, ROLLBACK; no vector/text returned",
+    "metadata": {
+      "schema": "public",
+      "table": "memory_units",
+      "column_type": "vector(1024)",
+      "embedding_column_model_comment": null,
+      "row_metadata_model_key_present": false
+    },
+    "canary": {
+      "bank": "hermes",
+      "id_sha256": "a7c774aa8c5f0cf4655235dd8dc9b52de7f5238718fc4a8bb307a027139f0ade",
+      "row_count": 1,
+      "created_at": "2026-12-21T13:29:10.907084+00:00",
+      "updated_at": "2026-12-21T13:29:10.907084+00:00",
+      "dimension": 1024,
+      "non_null": true,
+      "finite": true,
+      "norm_positive": true,
+      "vector_sha256": "09fa9c0d0aff8809f71ff021c4f030ec23a13d3c0c665d6b7da5c03239b6f58a"
+    },
+    "limitation": "Dimension/finite and unchanged timestamp/fingerprint verified for one row; no model revision/mode/prefix provenance or threshold established. Do not treat this as compatibility PASS.",
+    "historical_config_observation": {
+      "observed_at_utc": "2026-12-29T04:32:48.208950+00:00",
+      "root": "/data/coolify/services/iimetojv5mvhtoffvtuqirrr",
+      "inspection": "remote Python yaml.safe_load, allowlisted embeddings values only; no raw Compose, keys or secret values returned",
+      "snapshots": [
+        {
+          "file": "docker-compose.yml.pre-retainverbose-20261221T114532Z",
+          "sha256": "85e63a0278ac90343812e2e6a51cbebcdfafdc2a3daa1e6c90c1d17b85a16080",
+          "mtime_utc": "2026-12-21T00:05:05.676007+00:00",
+          "relative_to_canary": "backup name before creation 13:29 UTC"
+        },
+        {
+          "file": "docker-compose.yml.pre-epic9final-20261221T200251Z",
+          "sha256": "85e63a0278ac90343812e2e6a51cbebcdfafdc2a3daa1e6c90c1d17b85a16080",
+          "mtime_utc": "2026-12-21T00:05:05.676007+00:00",
+          "relative_to_canary": "backup name after creation"
+        },
+        {
+          "file": "docker-compose.yml.pre-epic9final2-20261221T200332Z",
+          "sha256": "85e63a0278ac90343812e2e6a51cbebcdfafdc2a3daa1e6c90c1d17b85a16080",
+          "mtime_utc": "2026-12-21T20:02:51.834138+00:00",
+          "relative_to_canary": "backup name and mtime after creation"
+        }
+      ],
+      "all_three_config_match": {
+        "image": "hindsight-api-local:sb2fix-20261220T222256Z",
+        "memory_provider": "openai",
+        "memory_model": "qwen3-embedding-0.6b",
+        "base_host": "gw.plusvibeapi.ru",
+        "explicit_dimensions": false,
+        "explicit_query_prefix": false,
+        "explicit_passage_prefix": false,
+        "kb_provider": "text"
+      },
+      "old_image_available_to_inspect": false,
+      "old_running_container_count": 0,
+      "conclusion": "Historical configuration artifacts bracketing the canary consistently name external PlusVibe Qwen3; they are configuration evidence, not a row-level exact model revision or proof of the serving provider revision, actual embedding mode/preprocessing, or numeric reference threshold."
+    }
+  }
 }
