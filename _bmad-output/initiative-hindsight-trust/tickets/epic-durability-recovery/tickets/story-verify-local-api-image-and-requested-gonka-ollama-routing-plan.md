@@ -1,10 +1,13 @@
 ---
 title: "Prepare a pinned local API image and verify Ollama and Gonka routing"
 ticket: 22
-status: in-progress
+status: done
 route: oneshot
 review: none
-baseline_revision: b120ffb3a3a36d36d3e37715b150b3358d4051a4
+review_source: pinned
+lenses_ran: []
+followup_review_recommended: false
+baseline_revision: eb14223ccd95f580b5b9d94cafd691d856988ebf
 ---
 
 Execute the scoped ticket against the cached pinned base and exact accepted PR6 package; set baseline_revision to actual dispatch HEAD before changes. Reuse earlier local QA receipts and keep production gates unchanged.
@@ -45,16 +48,23 @@ Execute the scoped ticket against the cached pinned base and exact accepted PR6 
 2. `/health/llm` 10 s probe cap below cold-start Gonka latency - documented, live tokens are the proof.
 3. Production reranker (onnx + cohere per 3.21) not exercised locally; RRF used; exact gap recorded for later deployment.
 
+### Resume verification (build-auto 2026-12-29, same BMAD run; no rebuild, no live Gonka calls)
+
+- Receipt `../receipts/3.22-local-api-image-ollama-gonka.json` re-validated on resume: `python -m json.tool` parses cleanly (exit 0); all four requirements (image lineage/manifest, runtime + Ollama embeddings + vector wire, Gonka primary/fallback chain, owned cleanup) recorded; result `PASS_LOCAL_CANDIDATE`; `production_writes: false`.
+- Candidate image identity re-verified live against the retained immutable ID: `docker image ls` shows `sha256:f7edd67a897a666e2e56670bf156984d101ee12e93525183f496ec333fff0b97` for `t322-pr6-overlay:local` (created 2026-12-29). `docker inspect` confirms labels `org.opencontainers.image.revision=6d9814a4cd507971e9c82b24d0181f75391b97e3` (exact PR6), `io.hindsightqa.base.digest=sha256:b664c536...`, `io.hindsightqa.overlay=t322-pr6-package`; USER=hindsight, WD=/app, CMD=[/app/start-all.sh]. Base `images.hindsight.ai/hindsight:1.3.1` `sha256:b664c536...` present.
+- Baseline updated to actual dispatch HEAD `eb14223c...` (was `b120ffb3...`); no further code/container changes made on resume. Prior plan notes restored; only production gates unchanged.
+
 ## Verification
 
 **Commands run:**
 - `python -m json.tool _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.22-local-api-image-ollama-gonka.json` - parses cleanly (exit 0).
-- `docker inspect t322-pr6-overlay:local --format '{{.Id}}'` → `sha256:f7edd67a897a666e2e56670bf156984d101ee12e93525183f496ec333fff0b97`.
-- `git status --short` (root) - only plan modified + new receipt; no tracked source edits.
+- `docker image ls --no-trunc --format '{{.ID}} {{.Repository}}:{{.Tag}}' | grep f7edd67a` → `sha256:f7edd67a897a666e2e56670bf156984d101ee12e93525183f496ec333fff0b97 t322-pr6-overlay:local`.
+- `docker inspect t322-pr6-overlay:local` (via json+python) → full ID `sha256:f7edd67a...`, labels revision `6d9814a4...` / base digest `b664c536...` / overlay `t322-pr6-package`, user `hindsight`, wd `/app`, cmd `["/app/start-all.sh"]`.
+- `git status --short` (root) - only plan file modified; no tracked source edits, no new untracked receipt (receipt already committed at HEAD `eb14223c...`).
 - `git diff --cached --check` after staging - no whitespace errors (run below).
 
 **Manual checks:**
-- 403/403 manifest byte-exact vs Git blobs at PR6; five 3.1 markers all match.
+- 403/403 manifest byte-exact vs Git blobs at PR6; five 3.1 markers all match (from prior verified run + immutable receipt).
 - live 200, ready 200 (embeddings openai); ollama qwen digest from container matches pinned.
 - retain→list→recall known-ID match in both primary and fallback containers.
 - dry-run-extract tokens non-zero (primary 3012/125; fallback 3171/123) - real Gonka LLM calls.
@@ -67,8 +77,8 @@ Status: built.
 
 - **Implemented change:** One-shot local proof (no subagents) that (1) builds a minimal byte-exact local API image `sha256:f7edd67a897a666e2e56670bf156984d101ee12e93525183f496ec333fff0b97` from the pinned cached base `sha256:b664c536...` + exact PR6 package `6d9814a4...` (403 files, byte-identical to Git blobs via `git show`, no network build), with accurate OCI revision/base-digest labels and preserved base user/entrypoint/CMD; (2) runs it in a fresh owned container (disposable pg0, loopback 127.0.0.1:43377) with Ollama-only 1024d embeddings and proves live/ready + a finite retain→known-ID recall; (3) configures the requested global Gonka chain (unindexed DeepSeek-V4-Flash-0731 primary + indexed GLM-5.3-Flash member 1, failover/60, no MiniMax, no per-op override), proves it via runtime get_config + source `_build_llm`, and demonstrates **live primary** and **live GLM fallback** through unavoidable errors → GLM success trace; (4) cleans up only owned containers/ports/data/build-context while retaining the candidate image. Receipt staged as `tickets/epic-durability-recovery/receipts/3.22-local-api-image-ollama-gonka.json`.
 - **Files changed (one line each):**
-  - `tickets/epic-durability-recovery/tickets/story-verify-local-api-image-and-requested-gonka-ollama-routing-plan.md` — status ready-for-dev→in-progress→built, baseline_revision b120ffb3 set, Implementation Notes + Verification + Auto Run Result appended.
-  - `tickets/epic-durability-recovery/receipts/3.22-local-api-image-ollama-gonka.json` — new redacted PASS receipt (source/base/image IDs, manifest comparison, runtime import, exact commands/versions, config provider/model identities, health + synthetic search, primary/fallback outcome, no external embedding traffic, owned cleanup, limits).
+  - `tickets/epic-durability-recovery/tickets/story-verify-local-api-image-and-requested-gonka-ollama-routing-plan.md` — status ready-for-dev→in-progress→built, baseline_revision updated to current dispatch HEAD eb14223c (was b120ffb3), restored prior Implementation Notes + Verification + Auto Run Result + Controller handoff, added resume verification note.
+  - `tickets/epic-durability-recovery/receipts/3.22-local-api-image-ollama-gonka.json` — already committed at `ffc4c7e63f`/HEAD `eb14223c...`; new redacted PASS receipt (source/base/image IDs, manifest comparison, runtime import, exact commands/versions, config provider/model identities, health + synthetic search, primary/fallback outcome, no external embedding traffic, owned cleanup, limits). No change needed on resume.
 - **Review:** none, no lenses launched (route oneshot, review none). No subagents per project customization.
 - **Remaining gates:** This local candidate does NOT clear deployed-image 3.1, stored-vector 3.13, or 3.12; those still need their own separate evidence/decision. Live primary + fallback proven locally only; no production cutover. Production reranker (onnx/cohere) not exercised locally (RRF used); except for that, all Req 1-4 acceptance evidence is captured.
 

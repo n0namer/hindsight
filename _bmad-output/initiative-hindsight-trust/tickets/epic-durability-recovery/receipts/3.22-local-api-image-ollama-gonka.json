@@ -288,5 +288,27 @@
   },
   "story": "3.22",
   "summary": "Built a minimal byte-exact local API image from the pinned cached official base (sha256:b664c5365079f9c782f89d1bbe765709534c973bf02bd60c8f1fdcca9625aba3) overlaid with the exact accepted PR #6 package (6d9814a4cd507971e9c82b24d0181f75391b97e3, 403 files, 403/403 byte-identical to Git blobs), no network build (base layer CACHED). Runtime import resolves to /app/api/hindsight_api (overlay COPY target). All five 3.1 PR #6 markers MATCH. Candidate started in a fresh run-owned container with disposable embedded pg0 DB and loopback port; Ollama (172.29.96.1:11434) reachable from the container and pinned qwen3-embedding:0.6b (digest ac6da0...). Memory embeddings set to OpenAI-compatible Ollama only (1024d, accepted query/passage prefix contract). Live 200 / ready 200; one finite vector wire retain->known-ID recall PASS through a synthetic local bank. The requested global Gonka chain is unindexed DeepSeek-V4-Flash-0731 primary + indexed GLM-5.3-Flash member 1 (failover, cooldown 60), no MiniMax slot, no per-operation override - proven via runtime get_config() and source _build_llm. One bounded synthetic LLM operation (dry-run-extract, retain_extraction_mode=concise) succeeded and the llm-requests trace attributes it to deepseek-ai/DeepSeek-V4-Flash-0731 (primary). A controlled primary-unavailable container (dead primary endpoint) demonstrated GLM-5.3 fallback through the real Hindsight chain: trace shows deepseek errors then zai-org/GLM-5.3-Flash success on the same retain_extract_facts scope. Owned containers/ports/data removed; candidate image retained by immutable ID with compact recipe.",
-  "title": "Prepare a pinned local API image and verify Ollama and Gonka routing"
+  "title": "Prepare a pinned local API image and verify Ollama and Gonka routing",
+  "controller_post_restart_readback": {
+    "observed_at": "2026-12-29T09:25:01.659906+00:00",
+    "retained_image_id": "sha256:f7edd67a897a666e2e56670bf156984d101ee12e93525183f496ec333fff0b97",
+    "owned_running_or_stopped_containers": [],
+    "independent_prior_image_lineage": {
+      "observed_at_utc": "2026-12-29T06:52:10.893605+00:00",
+      "image_id": "sha256:f7edd67a897a666e2e56670bf156984d101ee12e93525183f496ec333fff0b97",
+      "runtime_import": "/app/api/hindsight_api/__init__.py",
+      "method": "git ls-tree -r -z and git cat-file --batch raw blobs (no checkout filters); isolated docker run --pull never --network none --read-only manifest",
+      "expected_file_count": 403,
+      "actual_file_count": 403,
+      "byte_identical_files": 403,
+      "extra_files": 0,
+      "raw_git_blob_to_3_1_receipt_marker_matches": 5,
+      "runtime_to_3_1_receipt_marker_matches": 5,
+      "exit": 0
+    },
+    "verified_prior_receipt_commit": "ffc4c7e63f",
+    "finalized_plan_commit": "d12106eb1d",
+    "session_recovery": "OpenCode WDA restarted with approval; original attempt receipts preserved and reverified; no live calls replayed",
+    "scope": "Read-only image and receipt readback. Local candidate only; production and historical vector gates remain open."
+  }
 }
