@@ -1,12 +1,10 @@
 ---
 title: "Evidence-first proactive knowledge gap detection"
 ticket: 7
-status: blocked
+status: ready-for-dev
 baseline_revision: 3503bbdb1536a485710bdd9a97cba7cdab40ac77
 route: oneshot
 review: none
-blocked_at: "2026-12-29"
-blocked_reason: "7.7 live complete-evidence gate still fails; Gonka MiniMax and DeepSeek via BMAD opencode-http return provider.auth HTTP 401. Original source and partial receipt retained."
 ---
 
 ## Implementation plan
