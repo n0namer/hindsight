@@ -294,5 +294,19 @@
     "header_commit_sha": "f2d50ea08f",
     "dispatch_head": "de1e52b9c0efb9ef1c16855be236415222c706a9",
     "usable": false
+  },
+  "bmad_controller_attempts": {
+    "run_id": "20261229-174048-0ab7",
+    "adapter": "opencode-http",
+    "status": "BLOCKED_HTTP_PROVIDER_AUTH",
+    "attempts": {
+      "4-8": "gonka/MiniMaxAI/MiniMax-M2.7",
+      "9": "gonka/deepseek-ai/DeepSeek-V4-Flash-0731"
+    },
+    "provider_error": "401 Missing or invalid router token",
+    "direct_mini_max": "HTTP 200 and local OpenCode standalone returned OK",
+    "direct_glm": "timeout",
+    "scope": "Original source commit retained; no additional HKM live acceptance or production writes resulted from these failed execution attempts.",
+    "next_gate": "Restore authentication through the BMAD-owned HTTP server and complete live 7.7 before starting 7.8/7.9."
   }
 }

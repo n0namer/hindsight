@@ -2,11 +2,11 @@
 title: "Evidence-first proactive knowledge gap detection"
 ticket: 7
 status: blocked
-baseline_revision: de1e52b9c0efb9ef1c16855be236415222c706a9
+baseline_revision: 3503bbdb1536a485710bdd9a97cba7cdab40ac77
 route: oneshot
 review: none
 blocked_at: "2026-12-29"
-blocked_reason: "implementation verification failed: live sufficient-evidence knowledge_assist call timed out through both configured curator models despite successful missing-gap call and 76 passing tests"
+blocked_reason: "7.7 live complete-evidence gate still fails; Gonka MiniMax and DeepSeek via BMAD opencode-http return provider.auth HTTP 401. Original source and partial receipt retained."
 ---
 
 ## Implementation plan
@@ -32,3 +32,12 @@ Restore/register real read-only knowledge_assist tool; inspect historical src/as
 - All observed live before/after inventories have identical six facts, three knowledge documents, and their respective write timestamps. The candidate listener stopped after tests. Original 3.23 manager health HTTP 200. No human-only acceptance action was identified; the unmet condition is an observed runtime verification failure.
 - Review: none (pinned), no review lenses launched. The workflow halted during verification as required.
 - Redacted evidence: [7.7-proactive-gap.json](../receipts/7.7-proactive-gap.json).
+
+## Escalation resolution — candidate curator inference
+
+Owner permits stable alternative models. The Hindsight 3.23 DeepSeek→GLM chain and running manager stay unchanged. Current bounded synthetic direct Gonka probes: DeepSeek returned 200 with content in 7.5 s, MiniMaxAI/MiniMax-M2.7 returned 200 with content in 15 s, GLM-5.3 timed out at 35 s. This does not prove full assist behavior. For the isolated candidate curator only, try MiniMax primary plus DeepSeek fallback, with concise structured response instructions and grounded evidence; use actual live complete-evidence and missing-gap calls. Preserve source commit f577ae00606fd9796c5138b6b35d237dd2718aee and original 7.7 partial receipt. Reuse 76 unit PASS from unchanged commit; if code changes rerun. No writes or duplicate seed. Do not claim completion based on a direct probe; exact live complete-evidence grounded next step with zero questions is required. If provider returns invalid data, fail closed and diagnose actual structured response without sensitive output. No subagents.
+
+
+## BMAD controller execution blocker
+
+Gonka MiniMax and DeepSeek were dispatched through the original run `20261229-174048-0ab7`. Both returned `provider.auth` HTTP 401. MiniMax separately returned HTTP 200 and responded via standalone OpenCode; the BMAD-owned HTTP path remains unresolved. The original source commit and verified partial receipt are retained. The run is stopped and subsequent tickets remain pending the live 7.7 acceptance gate.
