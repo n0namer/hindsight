@@ -57,12 +57,48 @@ hitl = false
 risk = "high"
 
 [[entry]]
+id = 7
+type = "story"
+title = "Evidence-first proactive knowledge gap detection"
+description = "Use knowledge_assist to retrieve scoped evidence, identify material knowledge gaps and contradictions, and ask one focused question to improve reusable knowledge."
+verify = "Missing-knowledge case returns one targeted question and real evidence IDs; complete evidence returns grounded next step; no repeated known facts, fabricated evidence, or writes."
+covers = ["R1", "R4", "R5", "R13"]
+after = [1, 3, 4]
+hitl = false
+refine = true
+risk = "medium"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Correlated clarification and reusable knowledge proposal"
+description = "Resume knowledge_assist with correlationId, priorContext and answers by questionId. Incorporate the answer and return an approval-aware proposal or next material question."
+verify = "Two-turn dialogue incorporates the answer, does not repeat it, preserves evidence/scope, emits next step, and has zero writes or stored pending prompts."
+covers = ["R4", "R5", "R13", "R14"]
+after = [7]
+hitl = false
+refine = true
+risk = "medium"
+
+[[entry]]
+id = 9
+type = "story"
+title = "E2E proactive dialogue to approved ingest, readback and replay"
+description = "Prove synthetic dialogue followed by existing preview, exact approval, canonical ingest, operation status, readback and strict project search."
+verify = "Confirmed answer becomes approved reusable fact/reference retrieved by expected ID with provenance; unapproved answer cannot write; exact replay creates no duplicates; conflicting content held for review; fresh disposable bank and cleanup evidence."
+covers = ["R4", "R5", "R13", "R14", "R15"]
+after = [5, 8]
+hitl = false
+refine = true
+risk = "high"
+
+[[entry]]
 id = 6
 type = "story"
 title = "Refactor sweep"
 description = "Cleanup only."
 verify = "Deferred findings closed or refiled; suite at baseline."
 covers = []
-after = [1, 2, 3, 4, 5]
+after = [1, 2, 3, 4, 5, 7, 8, 9]
 hitl = false
 risk = "low"

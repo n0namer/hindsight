@@ -22,7 +22,7 @@ Knowledge Manager guides a connecting agent instead of answering blindly: when t
 
 ## Outcome
 
-For the Hermes memory owner and any agent connecting to KM: an unconfigured caller is asked which project it works on instead of silently getting global advice, and a configured caller gets an inventory-checked setup checklist plus evidence-backed warnings that cite stored KM best practice; the advisor only reads and advises, so every write stays on the normal ingest path (parent R2/R3/R4 signal: no unbound caller, no silent fallback).
+For the Hermes memory owner and any agent connecting to KM: proactive dialogue identifies gaps in reusable knowledge, asks focused questions and incorporates answers into a grounded structured proposal; an unconfigured caller is asked which project it works on instead of silently getting global advice, and a configured caller gets an inventory-checked setup checklist plus evidence-backed warnings that cite stored KM best practice; the advisor only reads and advises, so every write stays on the normal ingest path (parent R2/R3/R4 signal: no unbound caller, no silent fallback).
 
 ## Requirements
 
@@ -39,6 +39,10 @@ For the Hermes memory owner and any agent connecting to KM: an unconfigured call
 - R11 (parent R2): a guest caller is never offered foreign banks - inventory and suggestions stay inside the caller's allowed banks.
 - R12 (parent R3): no second dispatcher - the advisor only proposes; permissions, bank selection and routing stay server-side (OperationValidator allowlist), and it never overrides or re-routes a server decision.
 
+- R13 (parent R4; dialogue contract 2026-12-10/11): retrieve scoped evidence, detect gaps in reusable knowledge, and ask at most one focused question per turn. Check evidence-bound questions, no fabricated IDs and no unnecessary questions if evidence is sufficient.
+- R14 (parent R4): resume with correlationId, priorContext and answers by questionId; incorporate answers, preserve scope/provenance, do not repeat answered questions, and return a reusable structured proposal requiring approval where applicable. Check a multi-turn synthetic dialogue and zero advisor writes.
+- R15 (parent R4): route confirmed new knowledge through existing preview, exact server-side approval, ingest, operation status, readback and replay. Check retrievable fact/reference with provenance, zero duplicate terminal writes, and no writes on unresolved or unapproved input.
+
 ## Boundaries
 
 - Advisor only: it reads and advises through the existing knowledge_assist / knowledge_inventory / knowledge_preview tools; it never writes, ingests or changes bank content.
@@ -48,6 +52,7 @@ For the Hermes memory owner and any agent connecting to KM: an unconfigured call
 
 ## Done when
 
+- [ ] Live synthetic dialogue detects a missing fact, asks one focused question, incorporates the correlated answer into a reusable proposal, and retrieves the approved canonical ingest by expected ID and provenance; replay creates no duplicates and unapproved input creates no writes.
 - [ ] An agent connecting without a project is asked which project it works on and is never given global advice or global search results (QA scenario (a) passes; explicit scope:global is the only exception).
 - [ ] Every advisor warning in the QA record cites its evidence (what was requested, what returned, counts/IDs) and the hermes-knowledge document id for the best practice it applies (scenarios (d), (e)).
 - [ ] Zero writes from the advisor in QA: before/after readback of banks, config and keys is unchanged across all pilot scenarios, and no ingest operation originates from an advisor call.
@@ -70,3 +75,5 @@ For the Hermes memory owner and any agent connecting to KM: an unconfigured call
 ## Notes
 
 - Decision 2026-12-24: sliced (epic was refined but had no stories). Tracer = story 1 (advisor contract + one fail-closed aspect: unknown project -> ask, never global). All stories read-only; no writes. DRAFT, awaiting approval.
+
+- Decision 2026-12-29: owner reaffirmed proactive knowledge enrichment. Restore acceptance from Conversational Knowledge Intelligence at n0namer/hindsight-knowledge-manager@ebe2d2151cc5d9a75e4c46b0514b323a614be688:docs/architecture/CONVERSATIONAL_KNOWLEDGE_INTELLIGENCE.md. Existing advisor read-only boundary stands; approved writes use canonical ingest.

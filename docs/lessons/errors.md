@@ -130,3 +130,13 @@ Canonical ledger for this project (created 2026-12-17 per Flywheel rule: no prio
 - Prevention rule: a Loop `running` flag is not proof of test execution, and Codex `task_complete` is not proof that the adapter terminated. Compare exact receipt, `resultless-stops`, nudge delivery, adapter process and configured grace before stopping or retrying. For no-code QA, mark unavailable architecture evidence separately and inspect current source/routes directly.
 - One focused regression check: on an isolated synthetic Loop fixture, deliberately return no result after one tool read; record worker Stop, nudge delivery/response, process liveness and state through the full grace window, then compare with a deliberate normal result. This check is proposed, not run; do not change hook trust from this incident.
 - Outcome: operator stop error corrected in the record; early worker final and continuation behavior unresolved. Local Hindsight 3.18 is accepted by separate evidence. Reviewer: controller plus Terra read-only diagnosis.
+
+## INC-20261229-11 · advisor ticket coverage omitted proactive dialogue acceptance
+
+- Thread/task: 01a2bc4c-35fa-7502-baa3-44e39ebde543, owner HKM requirements check and Flywheel go.
+- Evidence: dialogue contract ebe2d2151cc5d9a75e4c46b0514b323a614be688, original implementation 4fde216d96ad6847a55e842e87c550d197dbeb7f; epic 7 at b120ffb3a3a36d36d3e37715b150b3358d4051a4.
+- Cause (OBSERVED): advisor slice covered onboarding, warnings, citations and read-only regression; it omitted explicit correlated knowledge-enrichment E2E acceptance. Historical source and deployed markers did not prove live dialogue.
+- Corrective action: add R13–R15 and stories 7.7–7.9 to existing Advisor epic.
+- Prevention rule: map every original product journey to behavior-level E2E acceptance; infrastructure/search and static source checks cannot substitute for full product acceptance.
+- Regression: missing knowledge -> targeted question -> correlated answer -> reusable proposal -> approved canonical ingest -> readback -> replay without duplicates; unapproved input cannot write. Proposed, not executed.
+- Classification: LOCAL_ONLY; runtime acceptance pending. No new hook or supervisor.
