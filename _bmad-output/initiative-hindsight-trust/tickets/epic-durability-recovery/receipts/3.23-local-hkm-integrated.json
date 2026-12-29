@@ -1,0 +1,427 @@
+{
+  "status": "PASS_LOCAL_HKM_INTEGRATED",
+  "story": "3.23",
+  "observed_at": "2026-12-29T14:33:07.650645+00:00",
+  "acceptance_mode": "Direct Codex execution authorized by owner following repeated BMAD transport and engine interruptions; tracked BMAD acceptance, not a successful agent run.",
+  "prior_receipt": "3.22-local-api-image-ollama-gonka.json",
+  "api_image": "sha256:f7edd67a897a666e2e56670bf156984d101ee12e93525183f496ec333fff0b97",
+  "manager_image": "sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498",
+  "api_container": "151ca6fd7beaeaf47e8c736886747c95d8cedf6a7750f85624c18851e551f6c9",
+  "manager_container": "2074a0085205b6c512699455a7141e17001fb3bdc4fa9dc26c2408bd24ac6701",
+  "volume": "t323_hindsight_pg0_data",
+  "network": "hkm-t323-local",
+  "api_endpoint": "http://127.0.0.1:43379",
+  "manager_mcp_endpoint": "http://127.0.0.1:43380/mcp",
+  "restart_policy": "unless-stopped",
+  "qwen_model_digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "effective_nonsecret_config": {
+    "HINDSIGHT_API_EMBEDDINGS_PROVIDER": "openai",
+    "HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL": "http://172.29.96.1:11434/v1",
+    "HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL": "qwen3-embedding:0.6b",
+    "HINDSIGHT_API_EMBEDDINGS_OPENAI_DIMENSIONS": "1024",
+    "HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX": "Instruct: Retrieve relevant passages for the given query.\nQuery: ",
+    "HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX": "",
+    "HINDSIGHT_API_LLM_MODEL": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "HINDSIGHT_API_LLM_PROVIDER": "openai",
+    "HINDSIGHT_API_LLM_BASE_URL": "https://api.proxy.gonka.gg/v1",
+    "HINDSIGHT_API_LLM_1_MODEL": "zai-org/GLM-5.3-Flash",
+    "HINDSIGHT_API_LLM_1_PROVIDER": "openai",
+    "HINDSIGHT_API_LLM_1_BASE_URL": "https://api.proxy.gonka.gg/v1",
+    "HINDSIGHT_API_LLM_STRATEGY": "{\"mode\":\"failover\",\"cooldown_seconds\":60}",
+    "HINDSIGHT_API_RERANKER_PROVIDER": "rrf",
+    "HINDSIGHT_API_KB_EMBEDDINGS_PROVIDER": "openai",
+    "HINDSIGHT_API_KB_EMBEDDINGS_BASE_URL": "http://172.29.96.1:11434/v1",
+    "HINDSIGHT_API_KB_EMBEDDINGS_MODEL": "qwen3-embedding:0.6b",
+    "HINDSIGHT_API_KB_EMBEDDINGS_DIMENSIONS": "1024"
+  },
+  "prefix_actual_lf": true,
+  "prefix_literal_backslash_n": false,
+  "fixture_readback": {
+    "documents": [
+      "t323-doc-a",
+      "t323-doc-b",
+      "t323-doc-u"
+    ],
+    "memory_ids": {
+      "t323-mem-u": "ee6538d0-465c-423a-82f7-5f3767023381",
+      "t323-mem-b": "0788a364-711d-488e-aadd-e85eb31b0da1",
+      "t323-mem-a": "c4fe0436-5453-4422-81dc-f67578749f1d"
+    },
+    "memory_count": 3
+  },
+  "initial_http_mcp": {
+    "inventory": {
+      "http": 200,
+      "sha256": "2fe91bc5804449cb6d4b23536f51d2c6f0f9fd85db3c76bd42a3992fc8da5db1",
+      "keys": [
+        "apiVersion",
+        "defaultMemoryBankId",
+        "defaultKnowledgeBankId",
+        "defaultMemoryBankExists",
+        "defaultKnowledgeBankExists",
+        "memoryBanks",
+        "knowledgeBanks"
+      ]
+    },
+    "cases": [
+      {
+        "label": "unfiltered",
+        "project": null,
+        "http": 200,
+        "memory_ids": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1",
+          "c4fe0436-5453-4422-81dc-f67578749f1d",
+          "ee6538d0-465c-423a-82f7-5f3767023381"
+        ],
+        "document_ids": [
+          "t323-doc-b",
+          "t323-doc-a",
+          "t323-doc-u"
+        ],
+        "required": [
+          "c4fe0436-5453-4422-81dc-f67578749f1d",
+          "t323-doc-a",
+          "0788a364-711d-488e-aadd-e85eb31b0da1",
+          "t323-doc-b",
+          "ee6538d0-465c-423a-82f7-5f3767023381",
+          "t323-doc-u"
+        ],
+        "forbidden": [],
+        "response_sha256": "ce924ae8766f5e61ccc55c9f879c17e20d54c02a141925a74695007abead7756",
+        "pass": true
+      },
+      {
+        "label": "alpha shared",
+        "project": "t323-alpha",
+        "http": 200,
+        "memory_ids": [
+          "c4fe0436-5453-4422-81dc-f67578749f1d"
+        ],
+        "document_ids": [
+          "t323-doc-a"
+        ],
+        "required": [
+          "c4fe0436-5453-4422-81dc-f67578749f1d",
+          "t323-doc-a"
+        ],
+        "forbidden": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1",
+          "t323-doc-b",
+          "ee6538d0-465c-423a-82f7-5f3767023381",
+          "t323-doc-u"
+        ],
+        "response_sha256": "f2cd3fbcc6302ab809d27f60fc823d0ab5dda532b192f7497259bcdeceee3784",
+        "pass": true
+      },
+      {
+        "label": "beta shared",
+        "project": "t323-beta",
+        "http": 200,
+        "memory_ids": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1"
+        ],
+        "document_ids": [
+          "t323-doc-b"
+        ],
+        "required": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1",
+          "t323-doc-b"
+        ],
+        "forbidden": [
+          "c4fe0436-5453-4422-81dc-f67578749f1d",
+          "t323-doc-a",
+          "ee6538d0-465c-423a-82f7-5f3767023381",
+          "t323-doc-u"
+        ],
+        "response_sha256": "1c93f5ffefe7ce58041f00e110754111afed9d564654dc0936d327081dc1e011",
+        "pass": true
+      },
+      {
+        "label": "alpha foreign marker",
+        "project": "t323-alpha",
+        "http": 200,
+        "memory_ids": [
+          "c4fe0436-5453-4422-81dc-f67578749f1d"
+        ],
+        "document_ids": [
+          "t323-doc-a"
+        ],
+        "required": [],
+        "forbidden": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1",
+          "t323-doc-b",
+          "ee6538d0-465c-423a-82f7-5f3767023381",
+          "t323-doc-u"
+        ],
+        "response_sha256": "d3af8eb351746961ddf95f00914ca231b49079854d189e3dfc061207855aaa07",
+        "pass": true
+      },
+      {
+        "label": "alpha untagged marker",
+        "project": "t323-alpha",
+        "http": 200,
+        "memory_ids": [
+          "c4fe0436-5453-4422-81dc-f67578749f1d"
+        ],
+        "document_ids": [
+          "t323-doc-a"
+        ],
+        "required": [],
+        "forbidden": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1",
+          "t323-doc-b",
+          "ee6538d0-465c-423a-82f7-5f3767023381",
+          "t323-doc-u"
+        ],
+        "response_sha256": "9a4598143f11446d0db7ae4bc4a3607ea9d44fbf287e51286c56fa6968de24df",
+        "pass": true
+      },
+      {
+        "label": "beta foreign marker",
+        "project": "t323-beta",
+        "http": 200,
+        "memory_ids": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1"
+        ],
+        "document_ids": [
+          "t323-doc-b"
+        ],
+        "required": [],
+        "forbidden": [
+          "c4fe0436-5453-4422-81dc-f67578749f1d",
+          "t323-doc-a",
+          "ee6538d0-465c-423a-82f7-5f3767023381",
+          "t323-doc-u"
+        ],
+        "response_sha256": "6c9a4b015409171effbf3e6fd4f35f0cb3a436ea28b0a6f20aebde7852bac578",
+        "pass": true
+      },
+      {
+        "label": "beta untagged marker",
+        "project": "t323-beta",
+        "http": 200,
+        "memory_ids": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1"
+        ],
+        "document_ids": [
+          "t323-doc-b"
+        ],
+        "required": [],
+        "forbidden": [
+          "c4fe0436-5453-4422-81dc-f67578749f1d",
+          "t323-doc-a",
+          "ee6538d0-465c-423a-82f7-5f3767023381",
+          "t323-doc-u"
+        ],
+        "response_sha256": "9b312971e53b4686e0ef394f335e72df173e60b94e0532c63d788075699f8737",
+        "pass": true
+      }
+    ]
+  },
+  "after_restart": {
+    "health": {
+      "health/live": 200,
+      "health/ready": 200,
+      "manager": 200
+    },
+    "same_memory_ids": {
+      "t323-mem-u": "ee6538d0-465c-423a-82f7-5f3767023381",
+      "t323-mem-b": "0788a364-711d-488e-aadd-e85eb31b0da1",
+      "t323-mem-a": "c4fe0436-5453-4422-81dc-f67578749f1d"
+    },
+    "original_count": 3,
+    "derived_observations": [
+      {
+        "id": "ee0ebefe-b3c5-40ce-9826-bd231ef6417d",
+        "type": "observation",
+        "tags": [
+          "project:t323-alpha"
+        ],
+        "source_memory_ids": [
+          "c4fe0436-5453-4422-81dc-f67578749f1d",
+          "ee6538d0-465c-423a-82f7-5f3767023381"
+        ]
+      },
+      {
+        "id": "691b5342-404d-423d-b14a-9226e5c0af2f",
+        "type": "observation",
+        "tags": [
+          "project:t323-beta"
+        ],
+        "source_memory_ids": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1"
+        ]
+      },
+      {
+        "id": "969ce032-5284-4099-ab7b-e712e9abb722",
+        "type": "observation",
+        "tags": [
+          "project:t323-beta"
+        ],
+        "source_memory_ids": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1"
+        ]
+      }
+    ],
+    "total_memory_count": 6,
+    "same_document_ids": [
+      "t323-doc-a",
+      "t323-doc-b",
+      "t323-doc-u"
+    ],
+    "cli_cases": [
+      {
+        "label": "unfiltered",
+        "pass": true,
+        "all_results_project_tag": true,
+        "memory_ids": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1",
+          "969ce032-5284-4099-ab7b-e712e9abb722",
+          "c4fe0436-5453-4422-81dc-f67578749f1d",
+          "ee6538d0-465c-423a-82f7-5f3767023381",
+          "691b5342-404d-423d-b14a-9226e5c0af2f",
+          "ee0ebefe-b3c5-40ce-9826-bd231ef6417d"
+        ],
+        "document_ids": [
+          "t323-doc-b",
+          "t323-doc-a",
+          "t323-doc-u"
+        ],
+        "sha256": "2c4824c7a917f090aa4a8eded6b8a969bd2e9edd7f954897fc9a85c20b840d54"
+      },
+      {
+        "label": "alpha shared",
+        "pass": true,
+        "all_results_project_tag": true,
+        "memory_ids": [
+          "c4fe0436-5453-4422-81dc-f67578749f1d",
+          "ee0ebefe-b3c5-40ce-9826-bd231ef6417d"
+        ],
+        "document_ids": [
+          "t323-doc-a"
+        ],
+        "sha256": "9f1d8845b98e7c7d77441554fd91c5bf67a318227569983a979c80132a36f64c"
+      },
+      {
+        "label": "beta shared",
+        "pass": true,
+        "all_results_project_tag": true,
+        "memory_ids": [
+          "969ce032-5284-4099-ab7b-e712e9abb722",
+          "0788a364-711d-488e-aadd-e85eb31b0da1",
+          "691b5342-404d-423d-b14a-9226e5c0af2f"
+        ],
+        "document_ids": [
+          "t323-doc-b"
+        ],
+        "sha256": "3d0c0e664a2b28c5fb7033751f543cf0b798da87cc7af73cf50ca97723bc198a"
+      },
+      {
+        "label": "alpha foreign marker",
+        "pass": true,
+        "all_results_project_tag": true,
+        "memory_ids": [
+          "ee0ebefe-b3c5-40ce-9826-bd231ef6417d",
+          "c4fe0436-5453-4422-81dc-f67578749f1d"
+        ],
+        "document_ids": [
+          "t323-doc-a"
+        ],
+        "sha256": "9d23213e896b94421a7fef67dc1709abb9e692d55723b33673254c35726eef43"
+      },
+      {
+        "label": "alpha untagged marker",
+        "pass": true,
+        "all_results_project_tag": true,
+        "memory_ids": [
+          "ee0ebefe-b3c5-40ce-9826-bd231ef6417d",
+          "c4fe0436-5453-4422-81dc-f67578749f1d"
+        ],
+        "document_ids": [
+          "t323-doc-a"
+        ],
+        "sha256": "72464945f4ae3eb22f9f0c16f8fa4824b016427a7e7d34cab2f3bf1dba5453e3"
+      },
+      {
+        "label": "beta foreign marker",
+        "pass": true,
+        "all_results_project_tag": true,
+        "memory_ids": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1",
+          "691b5342-404d-423d-b14a-9226e5c0af2f"
+        ],
+        "document_ids": [
+          "t323-doc-b"
+        ],
+        "sha256": "ae671047939654df909df39f33c10ba27919402e32f5f43b23313fb3c7ac588c"
+      },
+      {
+        "label": "beta untagged marker",
+        "pass": true,
+        "all_results_project_tag": true,
+        "memory_ids": [
+          "0788a364-711d-488e-aadd-e85eb31b0da1",
+          "691b5342-404d-423d-b14a-9226e5c0af2f"
+        ],
+        "document_ids": [
+          "t323-doc-b"
+        ],
+        "sha256": "2d1baac04e2de428090e8b040ae1152c0d953ee94ce5aec18877377516dad0d1"
+      }
+    ],
+    "stdio": {
+      "initialized": true,
+      "strict_alpha_ids": [
+        "c4fe0436-5453-4422-81dc-f67578749f1d",
+        "ee0ebefe-b3c5-40ce-9826-bd231ef6417d",
+        "t323-doc-a"
+      ],
+      "pass": true
+    },
+    "direct_recall": {
+      "status": 200,
+      "ids": [
+        "c4fe0436-5453-4422-81dc-f67578749f1d",
+        "ee0ebefe-b3c5-40ce-9826-bd231ef6417d"
+      ],
+      "pass": true
+    },
+    "no_additional_retain": true
+  },
+  "llm_trace_counts": {
+    "hkm-t323-memory": {
+      "qwen3-embedding:0.6b|openai|success|embedding_query|recall": 16,
+      "qwen3-embedding:0.6b|openai|success|embedding_document|consolidation": 3,
+      "deepseek-ai/DeepSeek-V4-Flash-0731|openai|success|consolidation|consolidation": 3,
+      "qwen3-embedding:0.6b|openai|success|embedding_query|consolidation": 5,
+      "qwen3-embedding:0.6b|openai|success|embedding_document|retain": 3
+    }
+  },
+  "unauthenticated_mcp_http": 401,
+  "existing_local_lab": {
+    "banks": 27,
+    "nonempty": 11,
+    "facts": 5847
+  },
+  "source_head": "02a98dd4f068a48deaebdce469f5cca4a1646da8",
+  "unit_tests": {
+    "command": "npm --prefix <HKM source> test",
+    "pass": 64,
+    "fail": 0
+  },
+  "protected_recipe": {
+    "path": "C:\\Users\\USER\\AppData\\Local\\hindsight-engine-qa\\t323",
+    "api_recipe_sha256": "ff693073f179564f9461f85c4b45d157360881388b2a66c717755c9d78c1b860",
+    "manager_recipe_sha256": "23349d20dd010576b32d26f817cddd4746162815c3fc3c4508b2bfe66e911e67",
+    "local_cli_sha256": "e4196a81c07b4276528b579ef8494bcb7a0b1f6358dab984394f374bbbe62a8a",
+    "rollback_container": "hindsight-t323-local-hkm-rollback",
+    "auth_token_in_receipt": false
+  },
+  "limits": [
+    "No production/VPS change or historical vector parity claim; 3.1 and 3.13 remain separate gates.",
+    "3.22 prior live primary/fallback tests reused; current trace demonstrates actual Qwen calls and consolidation; no intentional live failover replay.",
+    "Local reranker is RRF; external neural reranker is a later scope.",
+    "Global HKM route unchanged; isolated local HTTP, CLI and stdio transport provided.",
+    "Original three memory rows and three documents persisted; generated observations are separate derived facts, not duplicate original records."
+  ]
+}

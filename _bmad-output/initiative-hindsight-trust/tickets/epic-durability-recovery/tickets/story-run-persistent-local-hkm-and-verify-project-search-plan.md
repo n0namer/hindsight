@@ -1,7 +1,7 @@
 ---
 title: "Run a persistent local HKM with the pinned API and verify project search"
 ticket: 23
-status: ready-for-dev
+status: done
 route: oneshot
 review: none
 baseline_revision: edc760a43faf0550be172d83f5179b7bfb9c1d19
@@ -23,3 +23,11 @@ Controller runtime readback: the owned container now returns live/ready 200, but
 Attempt 3 handoff: the exact previous 3.20 local launch and MCP test helpers still exist at C:/Users/USER/AppData/Local/Temp/opencode/t320r4/launch_hkm4.ps1, run4_auth_probe.mjs, and run4_evidence_run.mjs. Read/adapt their endpoint and fixture wiring to the existing owned container; never reuse old tokens or old ports blindly. Current API 127.0.0.1:43379 has zero banks, container hindsight-t323-local-hkm is running with dedicated volume t323_hindsight_pg0_data. Do not rediscover or create another service. Correct query-prefix LF before the acceptance search. The source story contains the full recovery handoff.
 
 Controller recipe shortcut: `docker inspect hindsight-t323-local-hkm` is the authoritative live recipe; no historical docker-run reconstruction is required. The exact image, port 127.0.0.1:43379:8888, bridge network, user hindsight, current env and labels, named volume t323_hindsight_pg0_data:/home/hindsight/.pg0 are present. Read env values only inside a local process, pass names and never print credentials. Update actual LF and durable restart policy on the same owned volume; confirm bank total remains zero before seed. See controller-live-container-recipe.json. Use existing 3.20 helpers named above for HKM.
+
+## Direct Codex acceptance (owner-authorized recovery)
+
+- Prior Loop attempts were interrupted before fixture writes; run `20261229-164632-7f21` stopped after confirming its engine was absent. Owner authorized direct execution. Receipt `../receipts/3.23-local-hkm-integrated.json` captures the actual accepted runtime, not a claimed successful model session.
+- Restored correct real-LF query prefix, exact 1024d Ollama Qwen model and DeepSeek/GLM failover; retained the dedicated pg0 volume, stopped rollback container, and set both owned containers to `unless-stopped`. API `http://127.0.0.1:43379`, HKM MCP `http://127.0.0.1:43380/mcp`, private bridge network `hkm-t323-local`. Both returned HTTP 200 after restart.
+- Seeded exactly three distinct synthetic memory documents and three knowledge documents in dedicated banks. Seven real MCP search cases passed, including strict alpha/beta isolation and foreign/untagged negatives. After restart the same original memory/document IDs were returned; seven local CLI cases, MCP stdio initialize/search and direct all_strict recall passed. Three separately derived observation rows are not duplicate original records. No extra retain was issued. Actual llm-request metadata showed local Qwen embeddings and DeepSeek consolidation success. Previous live controlled GLM fallback proof remains 3.22.
+- Current HKM source `02a98dd4f068a48deaebdce469f5cca4a1646da8`; `npm --prefix <HKM source> test` passed 64/64. Unauthenticated MCP rejected with 401. Existing local-lab remained healthy with 27 banks, 11 nonempty, 5847 facts. No production writes or publication.
+- Local runtime recipe and bearer token are in the owner profile `C:/Users/USER/AppData/Local/hindsight-engine-qa/t323`; `python .../hkm-local.py knowledge_inventory` or `knowledge_search --query <text> --project <slug>`; `--stdio` provides the isolated MCP transport. `docker restart hindsight-t323-local-hkm hkm-t323-manager` was exercised. The stopped rollback container retains the original settings. No global HKM route was changed. RRF is the local reranker; 3.1/3.13/3.12 production gates remain open.
