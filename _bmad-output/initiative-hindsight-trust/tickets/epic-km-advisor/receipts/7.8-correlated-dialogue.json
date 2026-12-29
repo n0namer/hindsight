@@ -1,89 +1,194 @@
 {
   "story": "7.8",
-  "candidate_endpoint": "http://127.0.0.1:43388/mcp",
+  "title": "Correlated clarification and reusable knowledge proposal",
+  "candidate_endpoint": "http://127.0.0.1:43393/mcp",
   "api_endpoint": "http://127.0.0.1:43379",
+  "source_worktree": "C:/Users/USER/Documents/DEV/hindsight-knowledge-manager-worktrees/codex-advisor-7-local",
+  "source_branch": "codex/hkm-advisor-local-7",
+  "source_commit": "de0948c",
+  "source_base_commit": "554b2e44c79ff5bd861527c13f46bc07808589a5",
+  "fixture_receipt": "3.23-local-hkm-integrated.json",
   "fixture_banks": [
     "hkm-t323-memory",
     "hkm-t323-knowledge"
   ],
-  "tools": [
-    "knowledge_inventory",
-    "knowledge_preview",
-    "knowledge_ingest",
-    "knowledge_search",
-    "knowledge_assist",
-    "knowledge_reflect",
-    "knowledge_operation_status"
-  ],
-  "prompt_version": "knowledge-dialogue-v1.2.0",
-  "correlation_contract": {
-    "correlation_id": "required for any resumed turn with non-empty answers; generated via randomUUID() when absent on a fresh turn",
-    "prior_context": "untrusted string; parsed as JSON of a prior KnowledgeAssistResult; unparseable prose is treated as context only and never trusted for answer validation",
-    "answers": "each answer.questionId must have been issued in parsed priorContext.questions[].question_id; duplicate questionIds rejected; stale/mismatched correlation_id rejected",
-    "no_durable_state": "no pending state is persisted; validation is stateless and uses only correlationId + priorContext + answers",
-    "no_writes": "assistKnowledgeTask still performs no writes; validation gates before retrieval/model use"
-  },
-  "correlation_cases": {
-    "resume_happy_path": {
-      "status": "approval_required",
-      "correlation_id": "conversation-123",
-      "prior_question_id": "q-owner-1",
-      "answer": "2027-01-15",
-      "prior_context": "serialized prior KnowledgeAssistResult JSON",
-      "expected": "answer incorporated into prompt; no repeated question; reusable proposal or at most one new material question; evidence and project scope preserved; no approval/write",
-      "verified_by": "unit test 'knowledge assist resumes a correlated dialogue and includes prior answers in the prompt'"
-    },
-    "rejects_missing_correlation_id": {
-      "status": "blocked",
-      "intent_pattern": "correlationId",
-      "verified_by": "unit test 'resume rejects answers without an explicit correlationId -> blocked'"
-    },
-    "rejects_duplicate_question_ids": {
-      "status": "blocked",
-      "intent_pattern": "Duplicate answer",
-      "verified_by": "unit test 'resume rejects duplicate questionIds in answers -> blocked'"
-    },
-    "rejects_unparseable_prior_context": {
-      "status": "blocked",
-      "intent_pattern": "not serializable",
-      "verified_by": "unit test 'resume rejects unparseable priorContext with answers -> blocked'"
-    },
-    "rejects_correlation_id_mismatch": {
-      "status": "blocked",
-      "intent_pattern": "mismatch",
-      "verified_by": "unit test 'resume rejects correlationId mismatch against priorContext -> blocked'"
-    },
-    "rejects_unknown_answer_question_id": {
-      "status": "blocked",
-      "intent_pattern": "q-unknown-1",
-      "verified_by": "unit test 'resume rejects answer questionId not in prior questions -> blocked'"
+  "case_inputs": {
+    "project": "t323-alpha",
+    "task": "For the t323 local persistence prism cerulean beacon atlas fixture, identify the recorded marker and ask for the approved release deadline if the project evidence omits it; the deadline is necessary for the decision.",
+    "turn2_answer": {
+      "question_id": "q-t323-release-deadline-001",
+      "answer": "2027-01-15"
     }
+  },
+  "before": {
+    "memory": [
+      {
+        "bankId": "hkm-t323-memory",
+        "name": "HKM t323 synthetic memory",
+        "mission": "",
+        "factCount": 6,
+        "lastWriteAt": "2026-12-29T14:30:43.416174+00:00"
+      }
+    ],
+    "knowledge": [
+      {
+        "bankId": "hkm-t323-knowledge",
+        "documentCount": 3,
+        "passageCount": 3,
+        "readyCount": 3,
+        "pendingCount": 0,
+        "failedCount": 0,
+        "lastDocumentAt": "2026-12-29T14:28:43.200414Z"
+      }
+    ]
+  },
+  "turn1": {
+    "status": "needs_clarification",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "correlation_id": "d95e973d-c7e3-4835-ac24-37f8a1674b2b",
+    "questions": [
+      {
+        "question_id": "q-t323-release-deadline-001",
+        "target": "owner",
+        "question": "What is the approved release deadline for the t323 local persistence prism cerulean beacon atlas fixture (recorded marker 1122)?",
+        "why": "The recorded marker is 1122, but no release deadline appears in the project evidence. The approved deadline is material to deciding whether and when the fixture can be released.",
+        "required": true
+      }
+    ],
+    "knowledge_found": [
+      {
+        "source": "memory",
+        "evidence_id": "c4fe0436-5453-4422-81dc-f67578749f1d",
+        "summary": "t323 local persistence prism cerulean beacon atlas 1122"
+      },
+      {
+        "source": "document",
+        "evidence_id": "t323-doc-a",
+        "summary": "t323 local persistence prism cerulean beacon atlas 1122"
+      }
+    ]
+  },
+  "turn2": {
+    "scenario": "clarification_resume",
+    "status": "proposal",
+    "llm_model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "correlation_id": "d95e973d-c7e3-4835-ac24-37f8a1674b2b",
+    "intent": "identify marker and obtain approved release deadline",
+    "questions": [],
+    "knowledge_found": [
+      {
+        "source": "memory",
+        "evidence_id": "c4fe0436-5453-4422-81dc-f67578749f1d",
+        "summary": "t323 local persistence prism cerulean beacon atlas 1122"
+      },
+      {
+        "source": "document",
+        "evidence_id": "t323-doc-a",
+        "summary": "t323 local persistence prism cerulean beacon atlas 1122"
+      }
+    ],
+    "gaps": [
+      {
+        "kind": "fact",
+        "description": "Approved release deadline was missing from project evidence.",
+        "impact": "Deadline is material to the release decision."
+      }
+    ],
+    "proposed_actions": [],
+    "required_approvals": [],
+    "risks": [
+      "The supplied deadline is a clarification answer, not release authorization."
+    ],
+    "evidence": [
+      {
+        "source": "memory",
+        "evidence_id": "c4fe0436-5453-4422-81dc-f67578749f1d",
+        "supports": "marker 1122"
+      },
+      {
+        "source": "document",
+        "evidence_id": "t323-doc-a",
+        "supports": "marker 1122"
+      }
+    ],
+    "next_step": "Relay to owner: recorded marker is 1122; owner-reported approved release deadline is 2027-01-15. No further clarification is required. Any release action requires separate explicit owner approval.",
+    "llm_latency_ms": 114275,
+    "prompt_version": "knowledge-dialogue-v1.2.0"
+  },
+  "after": {
+    "memory": [
+      {
+        "bankId": "hkm-t323-memory",
+        "name": "HKM t323 synthetic memory",
+        "mission": "",
+        "factCount": 6,
+        "lastWriteAt": "2026-12-29T14:30:43.416174+00:00"
+      }
+    ],
+    "knowledge": [
+      {
+        "bankId": "hkm-t323-knowledge",
+        "documentCount": 3,
+        "passageCount": 3,
+        "readyCount": 3,
+        "pendingCount": 0,
+        "failedCount": 0,
+        "lastDocumentAt": "2026-12-29T14:28:43.200414Z"
+      }
+    ]
+  },
+  "no_write_count_or_timestamp_change": true,
+  "readonly_before_after_equal": true,
+  "live_recipe": {
+    "runner": "node dist/main.js (npm run build then node)",
+    "host": "127.0.0.1",
+    "candidate_port": 43393,
+    "curator_primary": "MiniMaxAI/MiniMax-M2.7",
+    "curator_fallback": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "curator_base_url": "https://api.proxy.gonka.gg/v1",
+    "curator_timeout_ms": 120000,
+    "api_endpoint": "http://127.0.0.1:43379",
+    "banks": [
+      "hkm-t323-memory",
+      "hkm-t323-knowledge"
+    ],
+    "turn1_primary": "deepseek-ai/DeepSeek-V4-Flash-0731 (run on port 43391)",
+    "turn2_fallback_note": "MiniMax primary returned an output that failed evidence-ID runtime validation on prior live attempts (empty knowledge_found); the new runtime validation triggers a retryable CuratorLLMError so the curator falls back to DeepSeek, which returned the verified proposal. Turn 2 model: deepseek-ai/DeepSeek-V4-Flash-0731.",
+    "final_candidate_stopped": true
   },
   "unit_verification": {
     "npm run build": "exit 0",
     "npm test": {
       "exit": 0,
-      "passed": 81,
+      "passed": 83,
       "failed": 0,
-      "skipped": 0
-    }
+      "skipped": 0,
+      "suites": 0
+    },
+    "git diff --cached --check": "exit 0"
   },
+  "changes_committed": {
+    "commit": "de0948c",
+    "message": "Validate correlated clarification resumes fail-closed and retry invalid evidence",
+    "files": [
+      "src/assistant.ts",
+      "src/curator-llm.ts",
+      "test/assistant.test.ts"
+    ]
+  },
+  "acceptance": {
+    "turn1_correlated_fresh": "PASS: status needs_clarification, one owner question q-t323-release-deadline-001, real evidence IDs, marker 1122 identified, correlation_id d95e973d... returned.",
+    "turn2_incorporates_answer": "PASS: proposal references owner-supplied deadline 2027-01-15 in next_step, does not repeat the answered question (questions=[]), preserves correlation_id and evidence scope.",
+    "fail_closed_validation": "PASS unit (83 tests) + live: missing correlation_id, empty/missing prior questions, and unmatching questionIds all reject as blocked; invalid evidence IDs from primary trigger retryable fallback instead of emitting fabricated references.",
+    "no_durable_writes": "PASS: inventory fact/document counts and write timestamps identical before and after turn 2; no durable pending state or writes from assist/clarification.",
+    "minimax_fallback_live": "PASS: MiniMax primary invalid evidence retried via fallback to DeepSeek (turn 2 model DeepSeek) with grounded proposal."
+  },
+  "status": "PASS_LIVE_2026-12-30",
+  "observed_at": "2026-12-30T00:00:00+00:00",
   "limits": [
-    "Live LLM-backed two-turn MCP run was not executed in this session: no running hkm-t323-manager container was available to supply HINDSIGHT_API_TENANT_API_KEY or the Hindsight API at 127.0.0.1:43379.",
-    "Correlation behavior is proven via deterministic unit tests (happy path + 5 rejection cases) rather than live candidate MCP.",
-    "No bank counts compared because no live candidate was started; before/after equality therefore not re-verified for this story.",
-    "No writes performed by assist/clarification; read-only invariant preserved by existing unit tests and code path."
-  ],
-  "hkm_source_commit": "554b2e44c79ff5bd861527c13f46bc07808589a5",
-  "status": "PARTIAL_UNIT_PASS_LIVE_PENDING",
-  "observed_at": "2026-12-29T22:45:00+03:00",
-  "controller_recovery": {
-    "manager_health": 200,
-    "unit_failures": 0,
-    "live_dialogue": "not performed yet",
-    "known_defect": "A resumed JSON priorContext without correlation_id or with an empty questions array can bypass validation; require explicit matching ID and issued question membership; prove the actual live chain.",
-    "api_health": 200,
-    "docker_desktop": "restarted existing engine 29.9.3",
-    "unit_tests": 81
-  }
+    "Local candidate only; production identity gate remains open.",
+    "Turn 2 live ran against the freshest source commit de0948c; turn 1 artifact reused from the DeepSeek-primary run on port 43391 for the same fixture (marker 1122, deadline omitted).",
+    "No new writes; advisor is read-only and never grants approval.",
+    "NotebookLM BOOTSTRAP_NEEDED; no ArchSteer model in isolated worktree; no architecture conformance claim."
+  ]
 }

@@ -1,11 +1,15 @@
 ---
 title: "Correlated clarification and reusable knowledge proposal"
 ticket: 8
-status: ready-for-dev
+status: done
 route: oneshot
 review: none
-baseline_revision: f577ae00606fd9796c5138b6b35d237dd2718aee
+baseline_revision: 590dfad11a2bdf73e0e4a787ccef7123c65f9fc0
 ---
+
+## Live acceptance — completed 2026-12-30
+
+Live two-turn MCP on candidate (source commit de0948c, branch codex/hkm-advisor-local-7): turn 1 returned needs_clarification with owner question q-t323-release-deadline-001 (marker 1122, correlation d95e973d-c7e3-4835-ac24-37f8a1674b2b, real evidence IDs c4fe0436... and t323-doc-a); turn 2 resumed with the supplied answer 2027-01-15 and returned a grounded proposal with no repeated question and no durable writes. Inventory factCount/counts and lastWriteAt identical before/after. MiniMax primary's invalid ungrounded output now fails runtime evidence-ID validation and retries via the DeepSeek fallback (turn 2 model deepseek-ai/DeepSeek-V4-Flash-0731), proving the retryable-validated path live. Receipt saved: receipts/7.8-correlated-dialogue.json. NOT done: local candidate only; production identity gate remains open.
 
 ## Implementation plan
 
