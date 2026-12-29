@@ -1,7 +1,7 @@
 ---
 title: "Run a persistent local HKM with the pinned API and verify project search"
 ticket: 23
-status: in-progress
+status: ready-for-dev
 route: oneshot
 review: none
 baseline_revision: edc760a43faf0550be172d83f5179b7bfb9c1d19
