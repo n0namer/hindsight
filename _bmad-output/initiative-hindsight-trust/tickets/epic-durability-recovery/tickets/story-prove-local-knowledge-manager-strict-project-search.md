@@ -14,7 +14,7 @@ risk: high
 
 ## Description
 
-Use the accepted 3.19 startup/auth/inventory receipt as a **recipe and identity checkpoint**, then start a fresh run-owned local HKM + QA API/pg0/Ollama setup with new nonce bank IDs. In one 5–20 minute run, prove real `/mcp` `knowledge_search` project isolation over three synthetic knowledge-bank documents: A, B and untagged. No 3.19 process, bank or secret is reused. This is local source behavior only; deployed HKM and production Gonka DeepSeek → GLM 5.3 routing remain separate.
+Use the accepted 3.19 startup/auth/inventory receipt as a **recipe and identity checkpoint**, then start a fresh run-owned local freshly built HKM + QA API/pg0/Ollama setup with new nonce bank IDs. In a focused recovery run, prove real `/mcp` `knowledge_search` project isolation over three synthetic knowledge-bank documents: A, B and untagged. No 3.19 process, bank or secret is reused. This is local source behavior only; deployed HKM and production Gonka DeepSeek → GLM 5.3 routing remain separate.
 
 ## Requirements
 
@@ -42,15 +42,24 @@ Verify: Source routes are `src/server.ts` (`knowledge_inventory` and project-fil
 
 ## Boundaries
 
-- write_scope: run-owned local HKM/API/pg0/proxies/sink with the pinned existing HKM dist entry; unique synthetic local banks/documents; new redacted `../receipts/3.20-local-hkm-strict-search.json` only.
+- write_scope: run-owned local HKM/API/pg0/proxies/sink with a fresh HKM build from the pinned source, including a backup of the prior generated dist; unique synthetic local banks/documents; new redacted `../receipts/3.20-local-hkm-strict-search.json` only.
 - read_scope: accepted 3.19 receipt, pinned HKM source/rules, current QA API routes, local model identity.
-- Must not change: 3.19 receipt, either source repository, shared services/banks, `hkm.cmd`, SSH/VPS, deployed Manager, Coolify, production provider settings or secrets.
+- Must not change: 3.19 receipt, tracked HKM/API source, shared services/banks, `hkm.cmd`, SSH/VPS, deployed Manager, Coolify, production provider settings or secrets.
 
 ## References
 
 - prerequisite — story-prove-local-knowledge-manager-inventory-and-strict-project-search.md; accepted `../receipts/3.19-local-hkm-startup-inventory-v2.json` required
 - HKM source — `C:\Users\USER\Documents\DEV\hindsight-knowledge-manager\src\server.ts`, `src/hindsight-client.ts`, `test/isolation.test.ts` at `02a98dd4f068a48deaebdce469f5cca4a1646da8`
 - QA source — `hindsight-api-slim/hindsight_api/knowledge/routes.py`
+
+
+## Recovery after run 20261229-012134-ca02, attempt 3
+
+Attempt 3 was stopped on its token budget. The redacted controller partial is `.bmad-loop/runs/20261229-012134-ca02/3.20-attempt3-controller-partial.json`. Three documents reached ready; all six scoped cases returned a forbidden ID. The capture records `tags_match=all` and `dist/server.js` disagrees with pinned `src/server.ts` (`all_strict`). Initial unfiltered controls were empty, whereas later direct API tests found the three documents. The cause of the timing difference is not proven. The original run services and HKM listener were stopped. Curator sink count and complete disposable data removal were not established. Do not mark the previous attempt PASS.
+
+Recovery is authorized to back up the generated HKM `dist` outside the repo, run the sibling checkout's existing `npm run build` at pinned HEAD, verify source remains unchanged, and run `npm test` (or its focused isolation test). Check every runtime module hash plus all three strict-filter call sites; explicitly revalidate the changed build against 3.19. Only the generated local build may change. Keep the prior build available for rollback.
+
+Reuse the actual attempt-3 harness at `C:/Users/USER/AppData/Local/Temp/opencode/t320/` (not its old state, secrets, IDs, services or ports). Copy scripts to a fresh run directory and adapt nonce and ports; the corrected `t320_api_restart.sh` has the KB embedding variables that must be set from the first launch, alongside memory embeddings. The previous shell helpers were slow with nested quoting: prefer a script file, direct subprocess arguments, and one orchestrated run with cleanup in finally. Initialize the rejecting sink's counter file at zero when it starts so a zero call count is verifiable. Poll unfiltered controls until each ID is actually returned with bounded retries before scoped checks. The receipt must distinguish actual failure from unverified conditions. Use the existing plan; do not generate another harness from scratch or introduce subagents.
 
 ## Notes
 
