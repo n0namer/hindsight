@@ -1,0 +1,298 @@
+{
+  "story": "7.7",
+  "candidate_endpoint": "http://127.0.0.1:43387/mcp",
+  "api_endpoint": "http://127.0.0.1:43379",
+  "fixture_receipt": "3.23-local-hkm-integrated.json",
+  "fixture_banks": [
+    "hkm-t323-memory",
+    "hkm-t323-knowledge"
+  ],
+  "tools": [
+    "knowledge_inventory",
+    "knowledge_preview",
+    "knowledge_ingest",
+    "knowledge_search",
+    "knowledge_assist",
+    "knowledge_reflect",
+    "knowledge_operation_status"
+  ],
+  "before": {
+    "memory": [
+      {
+        "bankId": "hkm-t323-memory",
+        "name": "HKM t323 synthetic memory",
+        "mission": "",
+        "factCount": 6,
+        "lastWriteAt": "2026-12-29T14:30:43.416174+00:00"
+      }
+    ],
+    "knowledge": [
+      {
+        "bankId": "hkm-t323-knowledge",
+        "documentCount": 3,
+        "passageCount": 3,
+        "readyCount": 3,
+        "pendingCount": 0,
+        "failedCount": 0,
+        "lastDocumentAt": "2026-12-29T14:28:43.200414Z"
+      }
+    ]
+  },
+  "cases": {
+    "no_project": {
+      "status": "needs_clarification",
+      "intent": "Project scope is required.",
+      "knowledge_found": [],
+      "gaps": [
+        {
+          "kind": "source",
+          "description": "Project scope is required.",
+          "impact": "Grounded advice requires scoped evidence."
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "project-scope",
+          "target": "hermes",
+          "question": "Which project should this assessment use?",
+          "why": "Project scope is required.",
+          "required": true
+        }
+      ],
+      "candidates": [],
+      "proposed_actions": [],
+      "required_approvals": [],
+      "risks": [],
+      "evidence": [],
+      "correlation_id": "73bf9fc3-154d-4e0e-b9c2-113e89c70182",
+      "next_step": "Which project should this assessment use?",
+      "llm_model": "none",
+      "llm_latency_ms": 0,
+      "prompt_version": "knowledge-dialogue-v1.2.0"
+    },
+    "missing": {
+      "status": "needs_clarification",
+      "intent": "clarify",
+      "knowledge_found": [
+        {
+          "source": "memory",
+          "evidence_id": "c4fe0436-5453-4422-81dc-f67578749f1d",
+          "summary": "t323 local persistence prism cerulean beacon atlas 1122"
+        },
+        {
+          "source": "document",
+          "evidence_id": "t323-doc-a",
+          "summary": "t323 local persistence prism cerulean beacon atlas 1122"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "authorization",
+          "description": "approved release deadline",
+          "impact": "release decision cannot be finalized"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "q-t323-deadline-001",
+          "target": "owner",
+          "question": "What is the approved release deadline for the t323 local persistence prism cerulean beacon atlas fixture?",
+          "why": "The recorded marker is known, but the project evidence omits the approved release deadline; the deadline is necessary for the release decision.",
+          "required": true
+        }
+      ],
+      "candidates": [],
+      "proposed_actions": [],
+      "required_approvals": [],
+      "risks": [],
+      "evidence": [
+        {
+          "source": "memory",
+          "evidence_id": "c4fe0436-5453-4422-81dc-f67578749f1d",
+          "supports": "recorded marker 1122"
+        },
+        {
+          "source": "document",
+          "evidence_id": "t323-doc-a",
+          "supports": "recorded marker 1122"
+        }
+      ],
+      "correlation_id": "6fd2343d-e5f4-4fde-a927-02c22772c78e",
+      "next_step": "Ask owner for approved release deadline",
+      "llm_model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "llm_latency_ms": 28141,
+      "prompt_version": "knowledge-dialogue-v1.2.0"
+    },
+    "complete": {
+      "error": "Curator LLM request failed: The operation was aborted due to timeout"
+    },
+    "empty": {
+      "status": "needs_clarification",
+      "intent": "No evidence was returned for the requested scope.",
+      "knowledge_found": [],
+      "gaps": [
+        {
+          "kind": "source",
+          "description": "No evidence was returned for the requested scope.",
+          "impact": "Grounded advice requires scoped evidence."
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "missing-evidence",
+          "target": "hermes",
+          "question": "What authoritative fact or source should I use to assess this task?",
+          "why": "No evidence was returned for the requested scope.",
+          "required": true
+        }
+      ],
+      "candidates": [],
+      "proposed_actions": [],
+      "required_approvals": [],
+      "risks": [],
+      "evidence": [],
+      "correlation_id": "de47178b-99f0-481b-bfd7-12acc41cc365",
+      "next_step": "What authoritative fact or source should I use to assess this task?",
+      "llm_model": "none",
+      "llm_latency_ms": 0,
+      "prompt_version": "knowledge-dialogue-v1.2.0"
+    }
+  },
+  "after": {
+    "memory": [
+      {
+        "bankId": "hkm-t323-memory",
+        "name": "HKM t323 synthetic memory",
+        "mission": "",
+        "factCount": 6,
+        "lastWriteAt": "2026-12-29T14:30:43.416174+00:00"
+      }
+    ],
+    "knowledge": [
+      {
+        "bankId": "hkm-t323-knowledge",
+        "documentCount": 3,
+        "passageCount": 3,
+        "readyCount": 3,
+        "pendingCount": 0,
+        "failedCount": 0,
+        "lastDocumentAt": "2026-12-29T14:28:43.200414Z"
+      }
+    ]
+  },
+  "no_write_count_or_timestamp_change": true,
+  "expected_scoped_evidence_ids": [
+    "c4fe0436-5453-4422-81dc-f67578749f1d",
+    "ee0ebefe-b3c5-40ce-9826-bd231ef6417d",
+    "t323-doc-a"
+  ],
+  "status": "FAIL_LIVE_COMPLETE_PROVIDER_TIMEOUT",
+  "observed_at": "2026-12-29T15:02:17.453221+00:00",
+  "hkm_source_commit": "f577ae00606fd9796c5138b6b35d237dd2718aee",
+  "hkm_baseline": "02a98dd4f068a48deaebdce469f5cca4a1646da8",
+  "qa_dispatch_baseline": "de1e52b9c0efb9ef1c16855be236415222c706a9",
+  "unit_verification": {
+    "npm run build": "exit 0",
+    "npm test": {
+      "exit": 0,
+      "passed": 76,
+      "failed": 0,
+      "skipped": 0
+    },
+    "git diff --cached --check": "exit 0"
+  },
+  "forbidden_evidence_ids": [
+    "ee0ebefe-b3c5-40ce-9826-bd231ef6417d",
+    "ee6538d0-465c-423a-82f7-5f3767023381",
+    "0788a364-711d-488e-aadd-e85eb31b0da1",
+    "t323-doc-b",
+    "t323-doc-u"
+  ],
+  "allowed_direct_evidence_ids": [
+    "c4fe0436-5453-4422-81dc-f67578749f1d",
+    "t323-doc-a"
+  ],
+  "case_inputs": {
+    "missing": {
+      "project": "t323-alpha",
+      "task": "For the t323 local persistence prism cerulean beacon atlas fixture, identify the recorded marker and ask for the approved release deadline if the project evidence omits it; the deadline is necessary for the decision."
+    },
+    "no_project": {
+      "task": "Assess unknown project"
+    },
+    "empty": {
+      "project": "t77-empty-scope",
+      "task": "Assess the project deadline"
+    }
+  },
+  "first_attempt": {
+    "outcome": "Curator LLM request failed: The operation was aborted due to timeout",
+    "timeout_ms": 60000,
+    "provider_probes": {
+      "python_short": "HTTP 200, 0.9s",
+      "node_short": "HTTP 200, 325ms",
+      "strict_schema_short": "HTTP 200, 1.9s"
+    },
+    "cause": "Provider request timeout observed; underlying inference latency cause undetermined."
+  },
+  "candidate_runtime": {
+    "source": "npm run build then node dist/main.js",
+    "host": "127.0.0.1",
+    "port": 43387,
+    "curator_primary": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "curator_fallback": "zai-org/GLM-5.3-Flash",
+    "curator_timeout_ms": 90000,
+    "scope": "existing t323 synthetic banks, read-only",
+    "original_manager_health_after": "HTTP 200 healthy",
+    "final_candidate_stopped": true
+  },
+  "limits": [
+    "Local candidate only; production identity gate remains open.",
+    "No new writes; inventory counts and write timestamps compared, write methods unavailable in the assist client.",
+    "NotebookLM BOOTSTRAP_NEEDED; ArchSteer model missing in HKM candidate and QA graph invalid; local source and tests only.",
+    "Conflict and fabricated-ID negative cases exercised via deterministic tests; live curator uses existing synthetic data."
+  ],
+  "additional_complete_attempts": [
+    {
+      "task": "What is the t323 local persistence prism cerulean beacon atlas marker? State the matching source and the next step for verifying it.",
+      "scenario": "task_assessment",
+      "timeout_per_model_ms": 45000,
+      "result": {
+        "error": "Curator LLM request failed: The operation was aborted due to timeout"
+      },
+      "readback_unchanged": true
+    },
+    {
+      "task": "What is the t323 local persistence prism cerulean beacon atlas marker?",
+      "scenario": "auto",
+      "timeout_per_model_ms": 180000,
+      "result": {
+        "error": "Curator LLM request failed: The operation was aborted due to timeout"
+      },
+      "readback_unchanged": true
+    }
+  ],
+  "diagnostic_probes": {
+    "exact_complete_payload_1024": "HTTP 200 finish_reason length, empty message content, 22.0s",
+    "exact_complete_payload_4096": "read timeout 45.3s",
+    "thinking_disabled_probe": "read timeout 40.2s",
+    "json_object_probe": "read timeout 40.3s",
+    "scope": "Diagnostic requests used only the synthetic fixture; no product provider settings changed."
+  },
+  "acceptance": {
+    "missing_knowledge_live": "PASS: one question about deadline, direct memory and document IDs, no question repeating the recorded marker",
+    "unknown_scope_live": "PASS: one question, no model call",
+    "empty_scope_live": "PASS: one question, no fabricated IDs",
+    "complete_evidence_unit": "PASS: grounded next step without questions",
+    "complete_evidence_live": "FAIL: both configured curator attempts timed out across all bounded candidate runs",
+    "foreign_and_fabricated_evidence": "PASS unit; actual missing response cites only two expected direct IDs, no cross-scope observation",
+    "advisor_writes": "PASS: identical fact/document counts and write timestamps across observed runs"
+  },
+  "archsteer_qa_graph": {
+    "model_size_bytes": 167348880,
+    "header_repo_name": "hindsight-engine-qa",
+    "header_commit_sha": "f2d50ea08f",
+    "dispatch_head": "de1e52b9c0efb9ef1c16855be236415222c706a9",
+    "usable": false
+  }
+}
