@@ -1,0 +1,14 @@
+{
+  "actions": [
+    "Build and deploy a staging/production API image from accepted PR #6 head 6d9814a4cd507971e9c82b24d0181f75391b97e3 via Coolify, so the deployed api/http.py and engine/memory_engine.py byte-hashes match PR #6 source.",
+    "After that deploy, re-run the 3.1 read-only verification (same checks recorded in the receipt) to demonstrate lineage \u2014 all five file hashes equal and the revision label resolves to PR #6 head \u2014 and record a PASS in _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.1-api-markers.json.",
+    "Capture a live /health/ready 503 with reason embeddings_unavailable on the deployed digest during the next embeddings outage (or a controlled one) to bind the readiness-degradation path to a digest for the record."
+  ],
+  "followup_review_recommended": false,
+  "parked_at": "2026-12-29",
+  "ref": "3.1",
+  "run_id": "20261229-052536-9210",
+  "source": "tickets",
+  "spec_file": "_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/tickets/story-deploy-embeddings-aware-readiness-and-prove-its-markers-in-p-plan.md",
+  "story_key": "3.1"
+}
