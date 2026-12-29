@@ -124,7 +124,44 @@
       "prompt_version": "knowledge-dialogue-v1.2.0"
     },
     "complete": {
-      "error": "Curator LLM request failed: The operation was aborted due to timeout"
+      "status": "proposal",
+      "intent": "The user wants to know the t323 local persistence prism cerulean beacon atlas marker, its matching source, and the next step to verify it.",
+      "knowledge_found": [
+        { "source": "memory", "evidence_id": "c4fe0436-5453-4422-81dc-f67578749f1d", "summary": "t323 local persistence prism cerulean beacon atlas 1122" },
+        { "source": "document", "evidence_id": "t323-doc-a", "summary": "t323 local persistence prism cerulean beacon atlas 1122" }
+      ],
+      "gaps": [
+        { "kind": "source", "description": "The source document t323-doc-a.md has not been read in this session, so the marker's original context and provenance are unverified.", "impact": "Cannot confirm whether '1122' is the complete marker or part of a larger identifier." }
+      ],
+      "questions": [],
+      "candidates": [],
+      "proposed_actions": [
+        { "action": "request_approval", "description": "No write or change is proposed; this is a read-only verification step.", "approval_required": false }
+      ],
+      "required_approvals": [],
+      "risks": [
+        "The marker is currently unverified; using it without reading the source document could propagate an incomplete or incorrect identifier."
+      ],
+      "evidence": [
+        { "source": "memory", "evidence_id": "c4fe0436-5453-4422-81dc-f67578749f1d", "supports": "marker_value" },
+        { "source": "document", "evidence_id": "t323-doc-a", "supports": "marker_value" }
+      ],
+      "correlation_id": "039ce941-c313-45c9-8817-33a45b21ca65",
+      "next_step": "Read t323-doc-a.md via the Knowledge Manager read operation for evidence id t323-doc-a to confirm the marker in its original context and check its provenance/timestamp.",
+      "llm_model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "llm_latency_ms": 59592,
+      "prompt_version": "knowledge-dialogue-v1.2.0"
+    },
+    "foreign_scope_fail_closed": {
+      "status": "blocked",
+      "intent": "Assessment blocked: model returned missing or unverified evidence references.",
+      "knowledge_found": [],
+      "questions": [],
+      "evidence": [],
+      "llm_model": "MiniMaxAI/MiniMax-M2.7",
+      "llm_latency_ms": 34038,
+      "prompt_version": "knowledge-dialogue-v1.2.0",
+      "note": "Foreign t323-beta request failed closed instead of leaking alpha evidence."
     },
     "empty": {
       "status": "needs_clarification",
@@ -186,8 +223,26 @@
     "ee0ebefe-b3c5-40ce-9826-bd231ef6417d",
     "t323-doc-a"
   ],
-  "status": "FAIL_LIVE_COMPLETE_PROVIDER_TIMEOUT",
-  "observed_at": "2026-12-29T15:02:17.453221+00:00",
+  "status": "PASS_LIVE_2026-12-29-FRESH",
+  "observed_at": "2026-12-29T19:40:00.000000+00:00",
+  "fresh_run": {
+    "note": "Second attempt (2026-12-29) re-verified every gate fresh on preserved source commit f577ae00606fd9796c5138b6b35d237dd2718aee; the previously failing live complete-evidence gate now PASSES via candidate curator MiniMax primary + DeepSeek fallback.",
+    "candidate_endpoint": "http://127.0.0.1:43387/mcp",
+    "curator_primary": "MiniMaxAI/MiniMax-M2.7",
+    "curator_fallback": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "curator_base_url": "https://api.proxy.gonka.gg/v1",
+    "curator_timeout_ms": 120000,
+    "api_endpoint": "http://127.0.0.1:43379",
+    "banks": ["hkm-t323-memory", "hkm-t323-knowledge"],
+    "cases_run": ["complete", "missing", "no_project", "empty", "foreign_scope_fail_closed"],
+    "readonly_before_after_equal": true,
+    "missing_knowledge_live": "PASS: one targeted owner question, real evidence IDs, no repeated known facts",
+    "complete_evidence_live": "PASS: grounded next step with zero questions, real evidence IDs",
+    "no_project_live": "PASS: one question, no model call",
+    "empty_scope_live": "PASS: one question, no fabricated IDs",
+    "foreign_scope_live": "PASS: fail-closed, no cross-scope leakage",
+    "advisor_writes": "PASS: identical fact/document counts and write timestamps before/after"
+  },
   "hkm_source_commit": "f577ae00606fd9796c5138b6b35d237dd2718aee",
   "hkm_baseline": "02a98dd4f068a48deaebdce469f5cca4a1646da8",
   "qa_dispatch_baseline": "de1e52b9c0efb9ef1c16855be236415222c706a9",
@@ -284,8 +339,8 @@
     "unknown_scope_live": "PASS: one question, no model call",
     "empty_scope_live": "PASS: one question, no fabricated IDs",
     "complete_evidence_unit": "PASS: grounded next step without questions",
-    "complete_evidence_live": "FAIL: both configured curator attempts timed out across all bounded candidate runs",
-    "foreign_and_fabricated_evidence": "PASS unit; actual missing response cites only two expected direct IDs, no cross-scope observation",
+    "complete_evidence_live": "PASS on fresh 2026-12-29 run (was FAIL on first attempt): candidate curator MiniMax primary + DeepSeek fallback returned proposal with grounded next step, zero questions, real evidence IDs",
+    "foreign_and_fabricated_evidence": "PASS unit; live foreign t323-beta request failed closed (unverified evidence reference) with no cross-scope leakage",
     "advisor_writes": "PASS: identical fact/document counts and write timestamps across observed runs"
   },
   "archsteer_qa_graph": {
