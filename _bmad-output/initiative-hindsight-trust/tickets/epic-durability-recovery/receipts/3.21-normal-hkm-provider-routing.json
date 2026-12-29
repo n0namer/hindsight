@@ -100,26 +100,6 @@
       "base_url_host_stripped": "opencode.ai (path /zen/go/v1)",
       "timeout_ms": 60000
     },
-    "api_llm_primary": {
-      "provider": "openai",
-      "model": "MiniMaxAI/MiniMax-M2.7",
-      "base_url_host_stripped": "api.proxy.gonka.gg (path /v1)",
-      "strategy": {
-        "mode": "failover",
-        "cooldown_seconds": 60
-      }
-    },
-    "api_llm_secondary_glm53": {
-      "provider": "openai",
-      "model": "zai-org/GLM-5.3-Flash",
-      "base_url_host_stripped": "api.proxy.gonka.gg (path /v1)"
-    },
-    "api_llm_legacy_deepseek": {
-      "provider": "openai",
-      "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
-      "base_url_host_stripped": "api.proxy.gonka.gg (path /v1)",
-      "note": "HINDSIGHT_API_LLM_* unindexed primary slot; Gonka DeepSeek seen here"
-    },
     "memory_embeddings": {
       "provider": "openai",
       "model": "qwen3-embedding-0.6b",
@@ -145,13 +125,35 @@
       "cohere_base_url_host_stripped": "rerank-chunk:8080 (path /v1/rerank)",
       "max_candidates_low": 40
     },
-    "readback_note": "Configured provider/model/base host are read back; credentials remain in their owning environment. API indexed primary is MiniMax, secondary is GLM 5.3, legacy DeepSeek is set. This differs from the requested DeepSeek primary; current memory embeddings use PlusVibe, not the pinned local Qwen endpoint. No cutover or real failover was performed.",
+    "readback_note": "Configured provider/model/base host and runtime parser readback establish DeepSeek as member 0, MiniMax as indexed member 1, and GLM 5.3 as member 2; the failover strategy is global and no per-operation override was present. Requested two-member chain still differs because MiniMax is an intermediate fallback. Current memory embeddings use PlusVibe, not the pinned local Qwen endpoint. No cutover or real failover was performed.",
     "credential_presence": {
       "GONKA_API_KEY": true,
       "CURATOR_LLM_API_KEY": true,
       "HINDSIGHT_API_TENANT_API_KEY": true,
       "MANAGER_AUTH_TOKEN": true,
       "PLUSVIBE_RERANKER_API_KEY": true
+    },
+    "api_llm_primary": {
+      "provider": "openai",
+      "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "base_url_host_stripped": "api.proxy.gonka.gg (path /v1)",
+      "slot": "unindexed member 0, effective primary",
+      "strategy": {
+        "mode": "failover",
+        "cooldown_seconds": 60
+      }
+    },
+    "api_llm_first_fallback_minimax": {
+      "provider": "openai",
+      "model": "MiniMaxAI/MiniMax-M2.7",
+      "base_url_host_stripped": "api.proxy.gonka.gg (path /v1)",
+      "slot": "indexed member 1, first fallback"
+    },
+    "api_llm_second_fallback_glm53": {
+      "provider": "openai",
+      "model": "zai-org/GLM-5.3-Flash",
+      "base_url_host_stripped": "api.proxy.gonka.gg (path /v1)",
+      "slot": "indexed member 2, second fallback"
     }
   },
   "api_health": {
@@ -209,5 +211,23 @@
     "readback_exit": 0,
     "temporary_api_environment_file_absent": true,
     "proof_scope": "normal non-fanOut path; independent read-only deployed source check"
+  },
+  "controller_llm_order_verification": {
+    "observed_at_utc": "2026-12-29T05:25:25.118744+00:00",
+    "host": "srv1904412",
+    "api_container": "api-iimetojv5mvhtoffvtuqirrr",
+    "deployed_source": "/app/api/hindsight_api/engine/memory_engine.py line 1038: return MultiLLMProvider([base, *extra], strategy)",
+    "runtime_readback": "read-only get_config() executed in live API container; projected provider/model/host/strategy only; exit 0",
+    "effective_global_order": [
+      "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "MiniMaxAI/MiniMax-M2.7",
+      "zai-org/GLM-5.3-Flash"
+    ],
+    "strategy": {
+      "mode": "failover",
+      "cooldown_seconds": 60
+    },
+    "per_operation_overrides_present": false,
+    "correction": "The previous inference that indexed member 1 was primary was incorrect. No actual provider call or failover was induced."
   }
 }
