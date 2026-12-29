@@ -7,7 +7,7 @@ parent: initiative-hindsight-trust
 covers: [R2, R3, R4]
 sources: []
 companions: []
-after: [epic-identity-binding]
+after: []
 assignee: ""
 refined: true
 hitl: false
@@ -77,3 +77,5 @@ For the Hermes memory owner and any agent connecting to KM: proactive dialogue i
 - Decision 2026-12-24: sliced (epic was refined but had no stories). Tracer = story 1 (advisor contract + one fail-closed aspect: unknown project -> ask, never global). All stories read-only; no writes. DRAFT, awaiting approval.
 
 - Decision 2026-12-29: owner reaffirmed proactive knowledge enrichment. Restore acceptance from Conversational Knowledge Intelligence at n0namer/hindsight-knowledge-manager@ebe2d2151cc5d9a75e4c46b0514b323a614be688:docs/architecture/CONVERSATIONAL_KNOWLEDGE_INTELLIGENCE.md. Existing advisor read-only boundary stands; approved writes use canonical ingest.
+
+- Decision 2026-12-29: owner requested local 7.7–7.9 acceptance before VPS rollout. Local synthetic advisor development can precede production identity migration; production 7.1–7.6 and deployment remain gated by epic-identity-binding. Local 7.7–7.9 must prove scoped evidence, fail-closed behavior, explicit approval, and no duplicates in the isolated local instance.

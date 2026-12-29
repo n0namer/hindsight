@@ -1,4 +1,4 @@
-﻿# Initiative: Hindsight production trust. Table order = build order.
+# Initiative: Hindsight production trust. Table order = build order.
 # Generated 2026-12-18 by Sofia (bmad-agent-po) from run 20261217-135145-f28f evidence.
 
 [[epic]]
@@ -51,7 +51,7 @@ slug = "epic-km-advisor"
 title = "KM as Advisor"
 description = "Knowledge Manager guides a connecting agent instead of answering blindly: when the caller has no project, key or bank it asks which project the agent works on, runs a short onboarding survey, cites stored best practices, and gives exact key and config steps; it never writes and never advises global by default. Serves parent R2 (identity), R4 (routing) and R3 (no silent fallback)."
 covers = ["R2", "R3", "R4"]
-after = [{ epic = 2, needs = "caller identity binding" }]
+after = [] # local 7.7–7.9 acceptance; production identity gate retained on production stories
 
 [[epic]]
 id = 8
