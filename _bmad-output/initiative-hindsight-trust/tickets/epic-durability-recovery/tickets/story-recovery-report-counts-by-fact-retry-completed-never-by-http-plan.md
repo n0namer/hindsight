@@ -3,7 +3,7 @@ title: 'Recovery report counts by fact (retry_completed), never by HTTP 200'
 type: 'feature'
 ticket: 5
 created: '2026-12-30'
-status: 'done'
+status: ready-for-dev
 baseline_revision: '5a62c961baefd95a0e16b3a62ce48a7b13532749'
 final_revision: 'dc39e148c4f7aa6c4817d9e84c8d908e4876a4f5'
 route: 'oneshot'
@@ -97,3 +97,7 @@ Oneshot: the deliverable is one small stdlib script (~90 lines) plus two JSON fi
 - **Follow-up review recommended:** false (single small offline stdlib artifact; no review-driven fixes).
 - **Verification performed:** all four plan commands run from the repo root on Python 3.15.2 — (1) canonical fixture → exit 0 PASS (retry_completed=1, retry_failed=1, http200_not_completed=1 with correct id sets); (2) negative fixture → exit 0 PASS (retry_completed=0, all three in http200_not_completed); (3) mutated negative (recorded retry_completed count forced to 2) → exit 1 FAIL "count 1 != recorded count 2" (fabricated 200-with-incomplete is never counted as completed); (4) `python -m py_compile` → exit 0. Manual: README points contract → check → fixtures; `git status` shows only new PD5 files plus this plan.
 - **Residual risks:** Offline/deterministic only — no live `hindsight-heal.py` or service was exercised; the live report-vs-`GET /operations` comparison and the parent card's owner release gate remain open on `t_506ca9b4`. Verification command 3 is documented for Windows PowerShell (`$env:TEMP\mutated_count.json`); POSIX shells would use `$TMPDIR`-equivalent paths.
+
+## Independent controller QA RED — JSON verified flag coercion
+
+Existing terminal and 200-not-terminal samples independently PASS, but `check_snapshot` accepts a mutated canonical completed record whose literal JSON `verified` is the string `"false"`, rather than the boolean `true`: it returns the completed ID and zero errors. This violates the recovery-report contract and the user's explicit typed JSON validation requirement. Root: `bool(op.get("verified"))` coerces nonempty strings. Add focused regression for literal boolean type, malformed `verified` and missing/duplicate operation identity (no double count); reject malformed source data, preserve legitimate completed/failed/incomplete buckets and exact 3.18 accepted receipt. Local deterministic contract only; actual deployed outage remains 3.4. Existing 3.5 original native run is paused dev-verify after self-marking done, preserved commits `dc39e148c4` and `3768431004`; reopen and repair with BMAD, final status built rather than self-done. Keep 7.9 global admission priority before new repair, no shared DB writes, no other agents, push or merge.
