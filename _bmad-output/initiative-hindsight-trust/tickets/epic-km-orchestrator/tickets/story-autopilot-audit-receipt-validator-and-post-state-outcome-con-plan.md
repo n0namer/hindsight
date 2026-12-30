@@ -9,8 +9,8 @@ route: 'full'
 route_source: 'auto'
 risk: 'medium'
 review: 'quick'
+lenses_ran: ['quick']
 review_source: 'pinned'
-lenses_ran: []
 review_loop_iteration: 0
 followup_review_recommended: false
 context: []
@@ -110,3 +110,6 @@ The validator is a pure function so a "simulated result" legitimately proves onl
 
 **Manual checks (if no CLI):**
 - Inspect `RESULTS.md` for recorded baseline SHA `5a62c961baefd95a0e16b3a62ce48a7b13532749`, exact commands, actual pytest summary, and a redacted receipt (no tokens/keys).
+## Independent controller QA RED — typed reversal contract
+
+The existing candidate 18/18 suite passed, but direct actual `validate_receipt` diverges from its Pydantic schema: numeric `reversal:42` returns valid/success while schema rejects; string `irreversible:"true"` also returns success, and `irreversible:true` plus numeric `reversal_reason:42` throws AttributeError from `.strip()`. Three focused parametrized regression cases are now present, `pytest -k invalid_reversal_field_types` 3 FAILED (18 deselected). Root cause is duplicate custom field checks bypassing declared JSON types and applying string operations without validating types. Repair local validator and schema parity, never coerce malformed JSON into execution success, never throw for invalid receipt fields. Preserve existing behavior and all other 18 tests; verify 21/21 and receipt output. Exact local source only, no registry mutation, deployment, push/merge, or new agent; same BMAD owner, FCM/fcm. 15 minute replan.

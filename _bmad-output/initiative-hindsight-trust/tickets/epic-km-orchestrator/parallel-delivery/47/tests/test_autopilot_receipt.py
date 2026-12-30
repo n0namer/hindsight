@@ -1,4 +1,4 @@
-"""Focused regression: autopilot audit receipt validator (ticket 9.47).
+﻿"""Focused regression: autopilot audit receipt validator (ticket 9.47).
 
 Maps every verify clause and every I/O & Edge-Case Matrix row to a test.
 Pure local unit tests: pydantic + pytest only; no DB/network/LLM.
@@ -85,6 +85,13 @@ def test_missing_required_field_fails_naming_field(name, field):
     assert any(field in e for e in verdict.errors)
 
 
+def test_malformed_trace_fails():
+    verdict = validate_receipt(load("malformed_trace.json"))
+    assert verdict.valid is False
+    assert verdict.success is False
+    assert any("otel_trace_id" in e for e in verdict.errors)
+
+
 def test_unknown_decision_fails():
     verdict = validate_receipt(load("unknown_decision.json"))
     assert verdict.valid is False
@@ -100,6 +107,15 @@ def test_executed_with_unchanged_post_state_fails():
     assert verdict.valid is False
     assert verdict.success is False
     assert any("unchanged" in e or "executed" in e for e in verdict.errors)
+
+
+def test_action_taken_missing_post_state_fails():
+    rec = dict(load("positive_action.json"))
+    rec.pop("post_state")
+    verdict = validate_receipt(rec)
+    assert verdict.valid is False
+    assert verdict.success is False
+    assert any("post_state" in e for e in verdict.errors)
 
 
 # ---- Matrix: REQUEST_SCOPE (request is a valid scope) ----
@@ -139,5 +155,17 @@ def test_verdict_shape():
 
 def test_non_dict_receipt_fails_gracefully():
     verdict = validate_receipt("not-a-dict")  # type: ignore[arg-type]
+    assert verdict.valid is False
+    assert verdict.success is False
+
+@pytest.mark.parametrize("patch", [
+    {"reversal": 42},
+    {"irreversible": "true"},
+    {"irreversible": True, "reversal_reason": 42},
+])
+def test_invalid_reversal_field_types_never_count_as_executed(patch):
+    receipt = load("positive_action.json")
+    receipt.update(patch)
+    verdict = validate_receipt(receipt)
     assert verdict.valid is False
     assert verdict.success is False
