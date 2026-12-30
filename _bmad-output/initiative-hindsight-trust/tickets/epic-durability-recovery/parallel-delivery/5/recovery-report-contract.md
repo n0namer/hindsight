@@ -47,14 +47,16 @@ Ticket 3.5 (epic-durability-recovery, R3): the recovery report counts by verifie
 
 | Field | Type | Meaning |
 |---|---|---|
-| `operation_id` | string | Stable identifier for the report to list; falls back to `id_sha256`. |
+| `operation_id` | string | Stable identifier for the report to list; falls back to `id_sha256`. Required: at least one of `operation_id` / `id_sha256` must be a non-empty string. |
 | `id_sha256` | string | SHA-256 of the durable operation identity (from receipt). |
 | `submit_http` | int | HTTP status returned on the async retain submit. |
 | `submit_async` | bool | Whether the operation is async. |
 | `terminal` | string | Observed terminal status in durable `async_operations` record. One of `completed`, `failed`, `pending`, `processing`, `cancelled`. |
-| `verified` | bool | Whether the `terminal` value was observed (as opposed to a default/assumed value). |
+| `verified` | bool | **Literal JSON boolean only.** Whether the `terminal` value was observed (as opposed to a default/assumed value). A string such as `"false"` or `"true"` is malformed and rejected — it is never truthy-coerced. |
 | `poll_count` | int | Number of poll attempts (0 if never polled). |
 | `polls` | list | Audit trail; `status` field at each poll (pending→completed or failed). |
+
+Typed-data rule: `verified` must be the JSON literal `true`/`false`. The bucketing predicate is `verified is true` (strict equality to the boolean literal) — `bool(verified)` is forbidden because it coerces non-empty strings such as `"false"` into `True`, which would falsely count an unverified operation as completed.
 
 An operation with no `polls` array is still "observed" if `verified` is `true` and the `terminal` value is recorded in the durable record — the polling evidence is provable separately.
 
@@ -108,6 +110,7 @@ No operation can appear in more than one bucket's id list.
 2. **Existence:** every id listed in any bucket's `ids` list exists as an `operation_id` (or `id_sha256` fallback) in the `async_operations` array.
 3. **No fabrication:** a "200-with-incomplete" row — `submit_http = 200`, `verified = false` — is excluded from `retry_completed`. This is the proof point of R3.
 4. **HTTP 200 ≠ completion:** `submit_http == 200` (or 202) proves only that the async operation was accepted by the service. It does not prove completion. `verified_terminal == true` and `terminal == "completed"` (as observed by bounded polling) is the only completion predicate.
+5. **Typed JSON (reject, never coerce):** source data is validated before bucketing. `verified` must be a literal JSON boolean; `terminal` must be a string; each operation must carry a usable identity (non-empty `operation_id` or `id_sha256`); and operation ids must be unique. Any violation is a hard failure (exit 1) reported by the check script — malformed rows are never silently coerced, never bucketed under a "<missing-id>" placeholder, and never double-counted because of a duplicated id.
 
 ---
 
@@ -125,6 +128,10 @@ Source: `../../receipts/3.18-local-search-e2e.json`
 Identity: `wire315-1798483575-35313` | operation_id_sha256 `0bb5d9694a085313ddcc2df22471c96e8dfa5195cdf6116018e315161297aa80` | model `qwen3-embedding:0.6b` | source_sha `c37bad24e16caaa35cf95aab07eeb643c4879f0d`  
 `steps.async_retain` http 200 async true | `steps.operation` see above (pending×4→completed, elapsed 4.032 s).  
 Derived fixture: `samples/sample_recovery_terminal.json`.
+
+## Regression fixture
+
+`sample_recovery_verified_string_false.json` — canonical completed op mutated so literal JSON `verified` is the string `"false"` instead of boolean `true`. Must FAIL exit 1: schema validation rejects non-literal `verified`, never truthy-coerced.
 
 ---
 

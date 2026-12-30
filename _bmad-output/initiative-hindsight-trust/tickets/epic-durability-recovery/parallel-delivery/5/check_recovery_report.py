@@ -46,27 +46,48 @@ def _is_2xx(http: Any) -> bool:
     return isinstance(http, int) and 200 <= http < 300
 
 
-def _op_id(op: dict[str, Any]) -> str:
-    """The id the report lists: stable operation_id, falling back to the sha256."""
-    return str(op.get("operation_id") or op.get("id_sha256") or "<missing-id>")
+def _op_id(op: dict[str, Any]) -> str | None:
+    """The id the report lists: stable operation_id, falling back to the sha256.
+
+    Returns ``None`` when neither is a usable non-empty string. Schema
+    validation rejects such rows, so a missing identity can never silently
+    degrade to "<missing-id>".
+    """
+    for key in ("operation_id", "id_sha256"):
+        value = op.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return None
 
 
 def bucket_operations(async_operations: list[dict[str, Any]]) -> dict[str, list[str]]:
-    """Bucket each operation by its verified terminal fact (never by submit HTTP)."""
+    """Bucket each operation by its verified terminal fact (never by submit HTTP).
+
+    Only a literal JSON boolean ``true`` counts as verified: a string like
+    ``"false"`` (or any other truthy non-boolean) is never accepted. An
+    operation with no usable identity, or a duplicate id, is skipped here and
+    reported as a schema error by ``validate_schema`` — it is never bucketed
+    under "<missing-id>" and never double-counted.
+    """
     buckets: dict[str, list[str]] = {
         "retry_completed": [],
         "retry_failed": [],
         "http200_not_completed": [],
     }
+    seen: set[str] = set()
     for op in async_operations:
-        verified = bool(op.get("verified"))
+        oid = _op_id(op)
+        if oid is None or oid in seen:
+            continue
+        seen.add(oid)
+        verified = op.get("verified") is True
         terminal = op.get("terminal")
         if verified and terminal == "completed":
-            buckets["retry_completed"].append(_op_id(op))
+            buckets["retry_completed"].append(oid)
         elif verified and terminal == "failed":
-            buckets["retry_failed"].append(_op_id(op))
+            buckets["retry_failed"].append(oid)
         elif _is_2xx(op.get("submit_http")):
-            buckets["http200_not_completed"].append(_op_id(op))
+            buckets["http200_not_completed"].append(oid)
     return buckets
 
 
@@ -105,11 +126,71 @@ def _sorted_expect(ids: list[str]) -> list[str]:
     return sorted(ids)
 
 
+def validate_schema(snapshot: Any) -> list[str]:
+    """Strict typed-JSON validation against the contract schema.
+
+    Rejects malformed source data instead of silently coercing it: ``verified``
+    must be a literal JSON boolean (a string like ``"false"`` is malformed),
+    ``terminal`` must be a string, every operation must carry a usable identity
+    (non-empty ``operation_id`` or ``id_sha256``), and duplicate operation ids
+    are rejected so an operation is never counted twice. Returns a list of
+    human-readable error messages (empty when the snapshot is conformant).
+    """
+    errors: list[str] = []
+    if not isinstance(snapshot, dict):
+        return ["snapshot root must be a JSON object"]
+
+    async_operations = snapshot.get("async_operations")
+    if not isinstance(async_operations, list):
+        return ["'async_operations' must be a list"]
+
+    for index, op in enumerate(async_operations):
+        location = f"async_operations[{index}]"
+        if not isinstance(op, dict):
+            errors.append(f"{location}: operation must be an object")
+            continue
+
+        verified = op.get("verified")
+        if not isinstance(verified, bool):
+            errors.append(
+                f"{location}: 'verified' must be a literal JSON boolean "
+                f"(true/false), got {json.dumps(verified)}"
+            )
+
+        terminal = op.get("terminal")
+        if not isinstance(terminal, str):
+            errors.append(
+                f"{location}: 'terminal' must be a string, got {json.dumps(terminal)}"
+            )
+
+        if _op_id(op) is None:
+            errors.append(
+                f"{location}: operation identity missing — 'operation_id' or "
+                f"'id_sha256' must be a non-empty string"
+            )
+
+    # Duplicate usable ids would double-count the same operation.
+    seen: set[str] = set()
+    for op in async_operations:
+        if not isinstance(op, dict):
+            continue
+        oid = _op_id(op)
+        if oid is None:
+            continue
+        if oid in seen:
+            errors.append(f"duplicate operation id '{oid}' (would double-count)")
+        seen.add(oid)
+
+    return errors
+
+
 def check_snapshot(snapshot: dict[str, Any]) -> tuple[dict[str, list[str]], list[str]]:
     """Bucket the snapshot and assert counts + id sets match the expected block."""
     errors: list[str] = []
+    errors.extend(validate_schema(snapshot))
+
     async_operations = snapshot.get("async_operations", [])
-    all_ids = [_op_id(op) for op in async_operations]
+    all_ids = [oid for oid in (_op_id(op) for op in async_operations) if oid is not None]
     buckets = bucket_operations(async_operations)
 
     errors.extend(check_invariants(buckets, all_ids))

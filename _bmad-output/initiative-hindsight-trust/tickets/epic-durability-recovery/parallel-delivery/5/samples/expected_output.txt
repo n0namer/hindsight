@@ -1,6 +1,6 @@
-﻿snapshot: samples\sample_recovery_terminal.json
+snapshot: _bmad-output\initiative-hindsight-trust\tickets\epic-durability-recovery\parallel-delivery\5\samples\sample_recovery_terminal.json
 captured_at: 2026-12-30T00:00:00Z
   retry_completed       = 1  ids=0bb5d9694a085313ddcc2df22471c96e8dfa5195cdf6116018e315161297aa80
   retry_failed          = 1  ids=op-verified-failed-0001
   http200_not_completed = 1  ids=op-fabricated-200-incomplete-0002
-RESULT: PASS тАФ counts and ids reproduced; every reported completion is a verified terminal fact
+RESULT: PASS — counts and ids reproduced; every reported completion is a verified terminal fact
