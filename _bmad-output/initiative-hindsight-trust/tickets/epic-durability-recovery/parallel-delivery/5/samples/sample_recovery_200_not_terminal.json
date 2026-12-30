@@ -1,0 +1,58 @@
+{
+  "captured_at": "2026-12-30T00:00:00Z",
+  "canonical": false,
+  "source": "synthetic negative: every operation is a 200-with-incomplete (submit accepted, terminal never fact-verified completed)",
+  "async_operations": [
+    {
+      "operation_id": "op-200-pending-0001",
+      "id_sha256": "c03100000000000000000000000000000000000000000000000000000000000000",
+      "submit_http": 200,
+      "submit_async": true,
+      "verified": false,
+      "terminal": "pending",
+      "poll_count": 0,
+      "polls": []
+    },
+    {
+      "operation_id": "op-202-inflight-0002",
+      "id_sha256": "d04200000000000000000000000000000000000000000000000000000000000000",
+      "submit_http": 202,
+      "submit_async": true,
+      "verified": false,
+      "terminal": "processing",
+      "poll_count": 2,
+      "polls": [
+        {"poll": 1, "status": "pending"},
+        {"poll": 2, "status": "processing"}
+      ]
+    },
+    {
+      "operation_id": "op-200-fabricated-complete-0003",
+      "id_sha256": "e05300000000000000000000000000000000000000000000000000000000000000",
+      "submit_http": 200,
+      "submit_async": true,
+      "verified": false,
+      "terminal": "completed",
+      "poll_count": 0,
+      "polls": []
+    }
+  ],
+  "expected": {
+    "retry_completed": {
+      "count": 0,
+      "ids": []
+    },
+    "retry_failed": {
+      "count": 0,
+      "ids": []
+    },
+    "http200_not_completed": {
+      "count": 3,
+      "ids": [
+        "op-200-pending-0001",
+        "op-202-inflight-0002",
+        "op-200-fabricated-complete-0003"
+      ]
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "captured_at": "2026-12-30T00:00:00Z",
+  "canonical": true,
+  "source": "accepted receipt ../receipts/3.18-local-search-e2e.json (op 0bb5d969...) + synthetic verified-failed row + synthetic fabricated-200-with-incomplete row (exclusion proof)",
+  "async_operations": [
+    {
+      "operation_id": "0bb5d9694a085313ddcc2df22471c96e8dfa5195cdf6116018e315161297aa80",
+      "id_sha256": "0bb5d9694a085313ddcc2df22471c96e8dfa5195cdf6116018e315161297aa80",
+      "submit_http": 200,
+      "submit_async": true,
+      "verified": true,
+      "terminal": "completed",
+      "poll_count": 5,
+      "polls": [
+        {"poll": 1, "status": "pending"},
+        {"poll": 2, "status": "pending"},
+        {"poll": 3, "status": "pending"},
+        {"poll": 4, "status": "pending"},
+        {"poll": 5, "status": "completed"}
+      ]
+    },
+    {
+      "operation_id": "op-verified-failed-0001",
+      "id_sha256": "a001111111111111111111111111111111111111111111111111111111111111",
+      "submit_http": 200,
+      "submit_async": true,
+      "verified": true,
+      "terminal": "failed",
+      "poll_count": 3,
+      "polls": [
+        {"poll": 1, "status": "pending"},
+        {"poll": 2, "status": "pending"},
+        {"poll": 3, "status": "failed"}
+      ]
+    },
+    {
+      "operation_id": "op-fabricated-200-incomplete-0002",
+      "id_sha256": "b00200000000000000000000000000000000000000000000000000000000000000",
+      "submit_http": 200,
+      "submit_async": true,
+      "verified": false,
+      "terminal": "pending",
+      "poll_count": 0,
+      "polls": []
+    }
+  ],
+  "expected": {
+    "retry_completed": {
+      "count": 1,
+      "ids": ["0bb5d9694a085313ddcc2df22471c96e8dfa5195cdf6116018e315161297aa80"]
+    },
+    "retry_failed": {
+      "count": 1,
+      "ids": ["op-verified-failed-0001"]
+    },
+    "http200_not_completed": {
+      "count": 1,
+      "ids": ["op-fabricated-200-incomplete-0002"]
+    }
+  }
+}
