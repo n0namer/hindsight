@@ -3,7 +3,7 @@ title: 'Recovery report counts by fact (retry_completed), never by HTTP 200'
 type: 'feature'
 ticket: 5
 created: '2026-12-30'
-status: in-progress
+status: built
 baseline_revision: '5a62c961baefd95a0e16b3a62ce48a7b13532749'
 final_revision: 'dc39e148c4f7aa6c4817d9e84c8d908e4876a4f5'
 route: 'oneshot'
