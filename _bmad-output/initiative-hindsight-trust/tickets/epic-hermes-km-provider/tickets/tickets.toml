@@ -1,13 +1,26 @@
 # Stories for epic-hermes-km-provider (build order). Tests go in every story.
 
 [[entry]]
+id = 13
+type = "story"
+title = "Local Hermes KM provider skeleton and MCP client contract"
+description = "Implement the owner-independent local provider config and read-only MCP client boundary that 8.1 consumes. Use exact installed Hermes plugin API/version, isolated provider source and test fixtures, no default/production plugin installation, owner credentials or shared bank mutation. Actual plugin discovery and owner-approved profile setup stay with 8.1."
+verify = "Focused tests prove configured endpoint/token passed only via env, read-only MCP knowledge_search, missing auth fails closed, no write or fallback, redacted receipt. Existing API source/version verified. Simulated fixture proves local unit only; no actual 8.1 gate closure."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-hermes-km-provider/parallel-delivery/13/"]
+read_scope = ["8.1 requirements, installed local Hermes plugin API/source, approved redacted local HKM receipts"]
+parallel_scope = "isolated worktree and deterministic local fixture; no shared runtime or production"
+[[entry]]
 id = 1
 type = "story"
 title = "Provider skeleton and KM MCP client"
 description = "Registers a third-party Hermes memory provider named km (memory.provider=km), loads its config (KM endpoint + token from env), opens the KM MCP session and performs one knowledge_search; logs a redacted receipt. Proves the plugin is discoverable and the MCP client works from inside Hermes. Prove discoverability and read-only search in a separate local Hermes profile with the existing authorized isolated QA transport. Do not install into production Hermes or mutate banks. Owner-only credential/setup prerequisites remain explicit. Dedicated output _bmad-output/initiative-hindsight-trust/tickets/epic-hermes-km-provider/parallel-delivery/1/; isolated worktree/DB or read-only input; never use active 7.9 fixture."
 verify = "In a Hermes session with memory.provider=km, one knowledge_search returns bank facts and the log shows the provider name and no token. Record actual local provider discovery and MCP response; if plugin API or token unavailable name the blocker."
 covers = ["R1"]
-after = []
+after = [13]
 hitl = true
 risk = "high"
 write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-hermes-km-provider/parallel-delivery/1/"]
