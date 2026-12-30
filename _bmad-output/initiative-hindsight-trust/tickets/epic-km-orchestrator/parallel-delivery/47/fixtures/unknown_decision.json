@@ -1,0 +1,11 @@
+{
+  "scope": "project",
+  "bank_id": "bank_demo_stargrad",
+  "decision": "banana",
+  "otel_trace_id": "0123456789abcdef0123456789abcdef",
+  "reversal": "undo via bank txn lookup",
+  "post_state": {
+    "registry_version": 3,
+    "applied_facts": 2
+  }
+}

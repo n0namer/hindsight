@@ -1,0 +1,17 @@
+{
+  "scope": "project",
+  "bank_id": "bank_demo_stargrad",
+  "decision": "action_taken",
+  "otel_trace_id": "ffffffffffffffffffffffffffffffff",
+  "reversal": "undo via bank txn lookup",
+  "post_state": {
+    "registry_version": 4,
+    "applied_facts": 2,
+    "authority": "readback-after-apply"
+  },
+  "occurred_at": "2026-12-30T10:00:00Z",
+  "observed_at": "2026-12-30T10:00:03Z",
+  "source_sha": "5a62c961baefd95a0e16b3a62ce48a7b13532749",
+  "model": "fcm/fcm",
+  "prompt_hash": "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+}

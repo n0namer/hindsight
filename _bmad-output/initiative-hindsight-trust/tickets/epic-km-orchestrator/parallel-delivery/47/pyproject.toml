@@ -1,0 +1,17 @@
+[project]
+name = "autopilot-receipt-47"
+version = "0.1.0"
+description = "Isolated autopilot audit receipt validator + focused regression (ticket 9.47)"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,12 @@
+{
+  "scope": "project",
+  "bank_id": "bank_demo_stargrad",
+  "decision": "rejected",
+  "otel_trace_id": "00112233445566778899aabbccddeeff",
+  "reversal": "no action applied; rejection was recorded for the audit trail",
+  "post_state": {
+    "registry_version": 2,
+    "applied_facts": 0,
+    "authority": "no-change-recorded"
+  }
+}

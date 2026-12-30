@@ -1,0 +1,12 @@
+{
+  "scope": "request",
+  "bank_id": "bank_demo_stargrad",
+  "decision": "action_taken",
+  "otel_trace_id": "fedcba9876543210fedcba9876543210",
+  "reversal": "owner override: reverse only the override-applied edits, keep prior state",
+  "post_state": {
+    "registry_version": 5,
+    "override_applied": true,
+    "authority": "readback-after-override"
+  }
+}

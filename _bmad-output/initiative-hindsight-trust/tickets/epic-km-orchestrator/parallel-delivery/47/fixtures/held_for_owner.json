@@ -1,0 +1,12 @@
+{
+  "scope": "request",
+  "bank_id": "bank_demo_stargrad",
+  "decision": "held_for_owner",
+  "otel_trace_id": "aabbccddeeff00112233445566778899",
+  "reversal": "action halted pending owner approval; no edits applied",
+  "post_state": {
+    "registry_version": 2,
+    "applied_facts": 0,
+    "authority": "no-change-recorded"
+  }
+}

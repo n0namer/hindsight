@@ -1,0 +1,12 @@
+{
+  "scope": "request",
+  "bank_id": "bank_demo_stargrad",
+  "decision": "refusal",
+  "otel_trace_id": "99aabbccddeeff001122334455667788",
+  "reversal": "action refused by policy; nothing applied",
+  "post_state": {
+    "registry_version": 2,
+    "applied_facts": 0,
+    "authority": "no-change-recorded"
+  }
+}
