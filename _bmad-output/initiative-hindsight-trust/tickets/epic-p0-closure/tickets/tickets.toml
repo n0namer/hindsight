@@ -5,12 +5,15 @@
 id = 1
 type = "story"
 title = "Build the P0/P1 checklist from Kanban with evidence links"
-description = "Enumerate every P0/P1 card on the hindsight board and map each to: closed with independent acceptance (link verify artifact) OR open with an explicit owner gate, reason and unblock condition. No self-report."
-verify = "The checklist lists every P0/P1 card with its disposition and a link (verify artifact path or owner-gate record); no row is 'open' without a reason."
+description = "Enumerate every P0/P1 card on the hindsight board and map each to: closed with independent acceptance (link verify artifact) OR open with an explicit owner gate, reason and unblock condition. No self-report. Enumerate the current Kanban snapshot now, distinguishing verified existing acceptance and owner-gated open entries. Read-only board, no premature closure. Dedicated output _bmad-output/initiative-hindsight-trust/tickets/epic-p0-closure/parallel-delivery/1/; isolated worktree/DB or read-only input; never use active 7.9 fixture."
+verify = "The checklist lists every P0/P1 card with its disposition and a link (verify artifact path or owner-gate record); no row is 'open' without a reason. Attach the actual snapshot time and source card IDs; do not imply final initiative completion."
 covers = ["R1", "R2"]
 after = []
 hitl = false
 risk = "low"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-p0-closure/parallel-delivery/1/"]
+read_scope = ["epic requirements, existing referenced source/receipts"]
+parallel_hint = "independent lane; shared production acceptance retained"
 
 [[entry]]
 id = 2
@@ -41,6 +44,6 @@ title = "Refactor sweep"
 description = "Cleanup only."
 verify = "Checklist and register committed with links; no orphan rows."
 covers = []
-after = [1, 2, 3]
+after = [1, 2, 3, "epic-manager-scope", "epic-identity-binding", "epic-durability-recovery", "epic-e2e-acceptance", "epic-ops-observability"]
 hitl = false
 risk = "low"

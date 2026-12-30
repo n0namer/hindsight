@@ -4,7 +4,7 @@ type: story
 title: "Registry redaction policy for bank ids that embed tenant/user"
 parent: epic-km-orchestrator
 covers: [R4]
-after: [20]
+after: [20, 45]
 hitl: false
 risk: medium
 ---

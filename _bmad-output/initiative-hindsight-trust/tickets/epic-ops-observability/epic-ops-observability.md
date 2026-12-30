@@ -50,3 +50,5 @@ For the Hermes memory owner: the service can be watched, backed up, rolled back 
 ## Notes
 
 - Decision 2026-12-24: tracer bullet is entry 1 (queue gauges read back from the deployed service), because the /metrics readback is the cheapest proof that the observability path works end to end; the memory cap follows independently. Refined and sliced by the Sentinel on the owner's go; stories drafted, awaiting approval.
+
+- Decision 2026-12-30 (owner-directed parallel delivery): separate independent local/read-only work from production and shared-fixture acceptance. Keep original identifiers, all acceptance criteria, owner gates and active workers. Every lane uses its own worktree and fixture; final integration remains a barrier. 5.3 pre-change backup capture can run while 5.2 is parked; 5.4 actual rollback rehearsal consumes backup and owner authorization.

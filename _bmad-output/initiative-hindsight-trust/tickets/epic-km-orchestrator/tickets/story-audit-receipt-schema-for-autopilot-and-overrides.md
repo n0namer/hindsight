@@ -4,7 +4,7 @@ type: story
 title: "Audit receipt schema for autopilot and overrides"
 parent: epic-km-orchestrator
 covers: [R7]
-after: [8]
+after: [8, 47]
 hitl: false
 risk: medium
 ---

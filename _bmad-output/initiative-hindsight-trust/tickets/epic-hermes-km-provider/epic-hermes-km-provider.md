@@ -7,7 +7,7 @@ parent: initiative-hindsight-trust
 covers: ["R2", "R4", "R7"]
 sources: []
 companions: []
-after: ["epic-identity-binding"]
+after: []
 assignee: ""
 refined: true
 hitl: false
@@ -65,3 +65,5 @@ Hermes должен работать с нашим Knowledge Manager как с �
 - Assumption: Hermes plugin API supports a third-party provider package (the hindsight plugin is the working example).
 - Open question: где Hermes хранит реестр провайдеров (`memory.provider=km` discovery) и нужна ли установка пакета в образ.
 - Open question: fallback политика по умолчанию (очередь vs Hindsight fallback) — решается в story 6 по результатам теста.
+
+- Decision 2026-12-30 (owner-directed parallel delivery): separate independent local/read-only work from production and shared-fixture acceptance. Keep original identifiers, all acceptance criteria, owner gates and active workers. Every lane uses its own worktree and fixture; final integration remains a barrier. 8.1 local provider skeleton is independent of production identity deployment. 8.3 and 8.6 retain explicit identity gates; 8.9 full E2E consumes both.

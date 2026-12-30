@@ -4,7 +4,7 @@ type: story
 title: "Fail-closed client cache policy (generation fence, session reset, TTL)"
 parent: epic-km-orchestrator
 covers: [R9]
-after: [17]
+after: [17, 46]
 hitl: false
 risk: medium
 ---

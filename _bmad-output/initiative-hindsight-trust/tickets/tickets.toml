@@ -28,7 +28,7 @@ slug = "epic-e2e-acceptance"
 title = "End-to-end acceptance with fault injection"
 description = "One documented E2E scenario (health -> retain -> terminal operation -> readback -> recall, plus injected embeddings and provider faults) runs against the production-equivalent QA stand and records IDs, SHAs and verdicts; the isolation E2E script is part of it."
 covers = ["R6"]
-after = [{ epic = 1, needs = "strict Manager" }, { epic = 2, needs = "bound caller identity" }]
+after = [{ epic = 1, needs = "strict Manager at 4.2" }, { epic = 2, needs = "bound identity at 4.2" }, { epic = 3, needs = "pinned local QA receipt 3.23 at 4.1" }] # declared interface dependencies; actual gates on leaves
 
 [[epic]]
 id = 5
@@ -43,7 +43,7 @@ slug = "epic-p0-closure"
 title = "P0/P1 closure"
 description = "Every P0/P1 card is either closed by independent acceptance or carries an explicit owner gate with its reason; the P0 DoD checklist shows no open row without evidence."
 covers = ["R8"]
-after = [{ epic = 1, needs = "strict Manager accepted" }, { epic = 2, needs = "identity binding accepted" }, { epic = 3, needs = "durability accepted" }, { epic = 4, needs = "E2E accepted" }, { epic = 5, needs = "ops accepted" }]
+after = [{ epic = 1, needs = "strict Manager" }, { epic = 2, needs = "identity" }, { epic = 3, needs = "durability" }, { epic = 4, needs = "E2E" }, { epic = 5, needs = "ops" }] # declared interface dependencies; actual gates on leaves
 
 [[epic]]
 id = 7
@@ -51,7 +51,7 @@ slug = "epic-km-advisor"
 title = "KM as Advisor"
 description = "Knowledge Manager guides a connecting agent instead of answering blindly: when the caller has no project, key or bank it asks which project the agent works on, runs a short onboarding survey, cites stored best practices, and gives exact key and config steps; it never writes and never advises global by default. Serves parent R2 (identity), R4 (routing) and R3 (no silent fallback)."
 covers = ["R2", "R3", "R4"]
-after = [] # local 7.7–7.9 acceptance; production identity gate retained on production stories
+after = [{ epic = 2, needs = "identity at production 7.1" }] # declared interface dependencies; actual gates on leaves
 
 [[epic]]
 id = 8
@@ -59,7 +59,7 @@ slug = "epic-hermes-km-provider"
 title = "Hermes KM memory provider"
 description = "Hermes runs on ONE memory provider that writes every turn through the Knowledge Manager (curation, dedupe, project routing, readback) and recalls through it, with Hindsight fallback when KM is unavailable: a thin MemoryProvider plugin `km` over the KM MCP, deterministic auto-recall/auto-retain hooks, read-only tools for subagents, and no duplicate native retain. Serves parent R2 (identity), R4 (routing) and R7 (ops)."
 covers = ["R2", "R4", "R7"]
-after = [{ epic = 2, needs = "caller identity binding" }]
+after = [{ epic = 2, needs = "caller identity at 8.3/8.6" }] # declared interface dependencies; actual gates on leaves
 
 [[epic]]
 id = 9

@@ -42,12 +42,15 @@ risk = "high"
 id = 3
 type = "story"
 title = "Warm recovery after a failed embeddings init"
-description = "Make a provider that failed its first init (TEI, Cohere, LiteLLM SDK, Gemini) recover without a process restart: single-flight re-init on the next request, guarded by a reachability ping, and no thundering herd."
-verify = "With the endpoint dead at startup and restored later, the first operation after restore succeeds without restarting the container; concurrent requests trigger exactly one re-init; the flag clears only after a successful ping."
+description = "Make a provider that failed its first init (TEI, Cohere, LiteLLM SDK, Gemini) recover without a process restart: single-flight re-init on the next request, guarded by a reachability ping, and no thundering herd. Run against an isolated local instance/provider stub; 3.2 remains the deployed-image fault acceptance gate. The production outage is not needed to implement or prove single-flight startup recovery. Dedicated output _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/3/; isolated worktree/DB or read-only input; never use active 7.9 fixture."
+verify = "With the endpoint dead at startup and restored later, the first operation after restore succeeds without restarting the container; concurrent requests trigger exactly one re-init; the flag clears only after a successful ping. Use a fresh scratch container, verify exactly one re-init across concurrent requests."
 covers = ["R1"]
-after = [2]
+after = [16]
 hitl = false
 risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/3/"]
+read_scope = ["epic requirements, existing referenced source/receipts"]
+parallel_hint = "independent lane; shared production acceptance retained"
 
 [[entry]]
 id = 4
@@ -64,12 +67,15 @@ risk = "high"
 id = 5
 type = "story"
 title = "Recovery report counts by fact (retry_completed), never by HTTP 200"
-description = "The recovery report derives each count from verified terminal operation states; an operation that answered 200 but never completed is not counted; the report carries the operation ids it counted."
-verify = "A fabricated 200-with-incomplete operation is absent from the report; retry_completed equals the number of operations whose terminal state is verified; each count lists its ids."
+description = "The recovery report derives each count from verified terminal operation states; an operation that answered 200 but never completed is not counted; the report carries the operation ids it counted. Implement the report and deterministic contract against terminal operation fixtures and the accepted local retain receipt; production queue drain remains 3.4. Dedicated output _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/5/; isolated worktree/DB or read-only input; never use active 7.9 fixture."
+verify = "A fabricated 200-with-incomplete operation is absent from the report; retry_completed equals the number of operations whose terminal state is verified; each count lists its ids. Include a real accepted terminal receipt and negative synthetic 200/nonterminal fixture."
 covers = ["R3"]
-after = [4]
+after = [18]
 hitl = false
 risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/5/"]
+read_scope = ["epic requirements, existing referenced source/receipts"]
+parallel_hint = "independent lane; shared production acceptance retained"
 
 [[entry]]
 id = 6
@@ -86,12 +92,15 @@ risk = "medium"
 id = 7
 type = "story"
 title = "Reflect deadline end-to-end with a healthy provider"
-description = "The M1 reflect-deadline fix (330 s default) was never proven end to end because the C2 probe hit a provider 503. Re-probe a real reflect against a healthy provider and record the latency against the deadline."
-verify = "A reflect that previously aborted at ~62 s completes within the configured deadline; the journal shows no client-side abort while the API is still processing; the measured latency is recorded."
+description = "The M1 reflect-deadline fix (330 s default) was never proven end to end because the C2 probe hit a provider 503. Re-probe a real reflect against a healthy provider and record the latency against the deadline. Use a separate local candidate and healthy cheap authorized provider; the prior provider-outage test is not a prerequisite to measuring a healthy reflect deadline. Dedicated output _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/7/; isolated worktree/DB or read-only input; never use active 7.9 fixture."
+verify = "A reflect that previously aborted at ~62 s completes within the configured deadline; the journal shows no client-side abort while the API is still processing; the measured latency is recorded. Use a unique QA namespace; preserve the observed actual latency and client/server deadline evidence."
 covers = ["R1"]
-after = [4]
+after = [23]
 hitl = false
 risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/7/"]
+read_scope = ["epic requirements, existing referenced source/receipts"]
+parallel_hint = "independent lane; shared production acceptance retained"
 
 [[entry]]
 id = 8
@@ -261,13 +270,41 @@ refine = true
 risk = "high"
 
 [[entry]]
+id = 24
+type = "story"
+title = "Local isolated embeddings outage and recovery receipt"
+description = "Run a real pinned local API clone with a dedicated scratch database and controllable embeddings endpoint. Kill only that clone endpoint, submit a unique owned test retain, restore, observe terminal readback and readiness/liveness. Reuse 3.16/3.18 scripts, never replay a prior operation. Own only _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/24/ and the corresponding isolated source branch/fixture; no edits to an active owner, shared LAB, production bank or shared config. Handoff: 3.2 consumes local harness/receipt; deployed-image proof remains 3.2."
+verify = "Observe actual 503 embeddings reason, live 200, conserved operation ID, terminal state and readback after restore; revert clone configuration hash and show no shared DB activity Record source SHA, commands, actual results and redacted receipt in _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/24/; a simulated result may prove the named local unit only."
+covers = ["R1", "R2"]
+after = [16, 18]
+hitl = false
+risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/24/"]
+read_scope = ["3.16 preflight and 3.18 isolated retain receipts", "existing accepted receipts and exact pinned source"]
+parallel_hint = "independent local lane; owner-gated integration remains with the named consumer"
+
+[[entry]]
+id = 25
+type = "story"
+title = "Local isolated LLM outage and queue drain receipt"
+description = "Run a separate pinned local API clone with its own scratch database, controllable cheap test LLM endpoint and unique operation IDs. Inject bounded provider failure and restore; execute real retain queue state transitions (no production fault). Own only _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/25/ and the corresponding isolated source branch/fixture; no edits to an active owner, shared LAB, production bank or shared config. Handoff: 3.4 consumes this local harness and still requires its deployed-image proof."
+verify = "Actual operation stays pending during fault, drains to terminal with readback on recovery, no repeated retain and exact retry count Record source SHA, commands, actual results and redacted receipt in _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/25/; a simulated result may prove the named local unit only."
+covers = ["R1"]
+after = [18, 23]
+hitl = false
+risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/25/"]
+read_scope = ["3.18 local retain and 3.23 persistent local HKM receipts", "existing accepted receipts and exact pinned source"]
+parallel_hint = "independent local lane; owner-gated integration remains with the named consumer"
+
+[[entry]]
 id = 9
 type = "story"
 title = "Refactor sweep"
 description = "Cleanup only: deferred findings from this epic's plans and reviews."
 verify = "The epic's deferred findings are closed or refiled; the full suite stays at its baseline."
 covers = []
-after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 17, 18, 19, 20, 12, 23]
+after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 17, 18, 19, 20, 12, 23, 24, 25]
 hitl = false
 risk = "low"
 

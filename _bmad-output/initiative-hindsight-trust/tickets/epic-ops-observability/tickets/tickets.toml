@@ -31,12 +31,15 @@ risk = "high"
 id = 3
 type = "story"
 title = "Compose backups captured for every touched service"
-description = "Take and store a timestamped backup of every compose file and env this project can change (Manager, API, Hermes), with a restore instruction and a sha256 manifest."
-verify = "Each backup restores byte-identical (sha256 before/after) in a scratch directory; the manifest lists every file; no secret value is printed in the artifact."
+description = "Take and store a timestamped backup of every compose file and env this project can change (Manager, API, Hermes), with a restore instruction and a sha256 manifest. Capture the pre-change configuration using existing authorized read-only access and protected local storage; if access is absent report exactly which files cannot be obtained. Do not apply a memory cap or change configuration. Dedicated output _bmad-output/initiative-hindsight-trust/tickets/epic-ops-observability/parallel-delivery/3/; isolated worktree/DB or read-only input; never use active 7.9 fixture."
+verify = "Each backup restores byte-identical (sha256 before/after) in a scratch directory; the manifest lists every file; no secret value is printed in the artifact. No credentials in Git, restore only in scratch, manifest redacted."
 covers = ["R3"]
-after = [2]
+after = []
 hitl = false
 risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-ops-observability/parallel-delivery/3/"]
+read_scope = ["epic requirements, existing referenced source/receipts"]
+parallel_hint = "independent lane; shared production acceptance retained"
 
 [[entry]]
 id = 4

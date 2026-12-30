@@ -7,7 +7,7 @@ parent: initiative-hindsight-trust
 covers: [R6]
 sources: []
 companions: []
-after: [epic-manager-scope, epic-identity-binding]
+after: []
 refined: true
 hitl: false
 risk: medium
@@ -51,3 +51,5 @@ For the Hermes memory owner: one repeatable E2E run proves the whole memory path
 ## Notes
 
 - Decision 2026-12-24: sliced after the fact of partial delivery (production E2E core + isolation script exist). Tracer = story 1 (one runnable script that produces the receipt). Fault legs stay blocked on a production-equivalent stand and on the identity gate for the negative-control leg. DRAFT, awaiting approval.
+
+- Decision 2026-12-30 (owner-directed parallel delivery): separate independent local/read-only work from production and shared-fixture acceptance. Keep original identifiers, all acceptance criteria, owner gates and active workers. Every lane uses its own worktree and fixture; final integration remains a barrier. 4.1 core local receipt is independent; 4.2 requires strict Manager and caller identity. Fault legs retain the actual QA stand and owner gates.

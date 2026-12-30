@@ -7,12 +7,15 @@
 id = 1
 type = "story"
 title = "One E2E script produces a per-step receipt (ids, sha, verdict)"
-description = "A single runnable script executes health -> retain -> terminal operation -> readback -> recall and emits a JSON receipt with operation IDs, input SHAs and a PASS/FAIL/SKIP verdict per step. Reuses the existing harness where possible."
-verify = "Running the script on the QA stand produces a JSON receipt with all fields populated; a rerun is idempotent (no duplicate bank pollution) and the receipt is diffable."
+description = "A single runnable script executes health -> retain -> terminal operation -> readback -> recall and emits a JSON receipt with operation IDs, input SHAs and a PASS/FAIL/SKIP verdict per step. Reuses the existing harness where possible. Use a separate production-equivalent local fixture and preserve real receipt/idempotency. Actual identity/strict negative leg remains 4.2. Dedicated output _bmad-output/initiative-hindsight-trust/tickets/epic-e2e-acceptance/parallel-delivery/1/; isolated worktree/DB or read-only input; never use active 7.9 fixture."
+verify = "Running the script on the QA stand produces a JSON receipt with all fields populated; a rerun is idempotent (no duplicate bank pollution) and the receipt is diffable. Verify the complete core on the pinned local candidate with independent evidence."
 covers = ["R1", "R2"]
-after = []
+after = ["3.23"]
 hitl = false
 risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-e2e-acceptance/parallel-delivery/1/"]
+read_scope = ["epic requirements, existing referenced source/receipts"]
+parallel_hint = "independent lane; shared production acceptance retained"
 
 [[entry]]
 id = 2
@@ -21,7 +24,7 @@ title = "Isolation E2E (positive+negative, both directions) green in the suite"
 description = "Wire the existing isolation E2E script (hkm-isolation-e2e.ps1) into the suite so it runs as a named leg and records its verdict."
 verify = "The isolation leg passes both directions (A not in B, B not in A) and the negative case; its verdict is recorded in the same receipt."
 covers = ["R3"]
-after = [1]
+after = [1, "epic-manager-scope", "epic-identity-binding"]
 hitl = false
 risk = "medium"
 

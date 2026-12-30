@@ -4,12 +4,15 @@
 id = 1
 type = "story"
 title = "Provider skeleton and KM MCP client"
-description = "Registers a third-party Hermes memory provider named km (memory.provider=km), loads its config (KM endpoint + token from env), opens the KM MCP session and performs one knowledge_search; logs a redacted receipt. Proves the plugin is discoverable and the MCP client works from inside Hermes."
-verify = "In a Hermes session with memory.provider=km, one knowledge_search returns bank facts and the log shows the provider name and no token."
+description = "Registers a third-party Hermes memory provider named km (memory.provider=km), loads its config (KM endpoint + token from env), opens the KM MCP session and performs one knowledge_search; logs a redacted receipt. Proves the plugin is discoverable and the MCP client works from inside Hermes. Prove discoverability and read-only search in a separate local Hermes profile with the existing authorized isolated QA transport. Do not install into production Hermes or mutate banks. Owner-only credential/setup prerequisites remain explicit. Dedicated output _bmad-output/initiative-hindsight-trust/tickets/epic-hermes-km-provider/parallel-delivery/1/; isolated worktree/DB or read-only input; never use active 7.9 fixture."
+verify = "In a Hermes session with memory.provider=km, one knowledge_search returns bank facts and the log shows the provider name and no token. Record actual local provider discovery and MCP response; if plugin API or token unavailable name the blocker."
 covers = ["R1"]
 after = []
 hitl = true
 risk = "high"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-hermes-km-provider/parallel-delivery/1/"]
+read_scope = ["epic requirements, existing referenced source/receipts"]
+parallel_hint = "independent lane; shared production acceptance retained"
 
 [[entry]]
 id = 2

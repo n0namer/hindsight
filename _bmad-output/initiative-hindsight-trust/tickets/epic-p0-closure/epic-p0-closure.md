@@ -7,7 +7,7 @@ parent: initiative-hindsight-trust
 covers: [R8]
 sources: []
 companions: []
-after: [epic-manager-scope, epic-identity-binding, epic-durability-recovery, epic-e2e-acceptance, epic-ops-observability]
+after: []
 refined: true
 hitl: false
 risk: medium
@@ -48,3 +48,4 @@ For the Hermes memory owner: no open P0/P1 is hidden, and each remaining one is 
 
 - Decision 2026-12-24: closure is bookkeeping + independent acceptance, never self-report. Tracer = story 1 (build the checklist from Kanban + final-audit). DRAFT, awaiting approval.
 
+- Decision 2026-12-30 (owner-directed parallel delivery): separate independent local/read-only work from production and shared-fixture acceptance. Keep original identifiers, all acceptance criteria, owner gates and active workers. Every lane uses its own worktree and fixture; final integration remains a barrier. 6.1 checklist and gate discovery may run now; 6.4 final closure retains the original cross-epic gates.
