@@ -2,13 +2,69 @@
 # Drafted 2026-12-24 by Sofia (bmad-agent-po) from epic-km-advisor.md (R1-R7).
 
 [[entry]]
+id = 10
+type = "story"
+title = "Local Advisor response contract and unknown-project refusal"
+description = "Independently verify and, only if missing, prepare the local typed response/evidence contract and unknown/missing project refusal from frozen HKM source. No global query or response when project unknown. Local identity fixture only; production identity remains 7.1."
+verify = "Actual frozen-source tests prove question with requested/returned/why evidence, no Hindsight/model call on invalid scope and no write. Record exact schema and source hash, positive/negative tests."
+covers = ["R1", "R3", "R5"]
+after = []
+hitl = false
+risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-km-advisor/parallel-delivery/10/"]
+read_scope = ["epic-km-advisor requirements; pinned HKM commit 14d1b2da59ea11d41abdf3235cf85bffc2474178 and accepted redacted 3.20,7.7,7.8,7.9 receipts"]
+parallel_scope = "isolated local deterministic artifact/source snapshot; no shared fixture or production"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Local onboarding survey and inventory-checked setup checklist contract"
+description = "Implement a discrete reusable deterministic onboarding survey/checklist component using project slug, owner/guests, approved banks beyond own, optional personal bank and inventory evidence. Missing fields prompt one material question; configured case returns precise checklist, no credential values or write. Original 7.2 integrates under identity gate."
+verify = "Local unit fixtures for missing project/key/bank, unknown project, configured inventory, missing bank, malformed evidence; exact requested/returned/why fields, no config/key/bank mutation, actual tests."
+covers = ["R2", "R4", "R5"]
+after = []
+hitl = false
+risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-km-advisor/parallel-delivery/11/"]
+read_scope = ["epic-km-advisor requirements; pinned HKM commit 14d1b2da59ea11d41abdf3235cf85bffc2474178 and accepted redacted 3.20,7.7,7.8,7.9 receipts"]
+parallel_scope = "isolated local deterministic artifact/source snapshot; no shared fixture or production"
+
+[[entry]]
+id = 12
+type = "story"
+title = "Local evidence-bound KM best-practice citation contract"
+description = "Prepare reusable typed evidence-citation validation for KM-architecture-and-usage. Citation must be actual retrieved document ID supplied by scoped trusted evidence, never assumed or fabricated. Missing, foreign or mismatched document yields citation unavailable. Original 7.4 owns live retrieval/integration."
+verify = "Local fixture tests for exact existing evidence ID, absent target, wrong target, invented ID, unauthorized scope and missing evidence; actual redacted test results, no real policy invented."
+covers = ["R5", "R6", "R7"]
+after = []
+hitl = false
+risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-km-advisor/parallel-delivery/12/"]
+read_scope = ["epic-km-advisor requirements; pinned HKM commit 14d1b2da59ea11d41abdf3235cf85bffc2474178 and accepted redacted 3.20,7.7,7.8,7.9 receipts"]
+parallel_scope = "isolated local deterministic artifact/source snapshot; no shared fixture or production"
+
+[[entry]]
+id = 13
+type = "story"
+title = "Local advisor read-only and fail-closed aspect matrix QA"
+description = "Independently audit frozen HKM candidate and execute local controlled tests for inventory miss, untagged/foreign evidence, empty tags reflect, preview lacking project, operation not_found/long pending and archive wrong bank. Assert advisor never calls ingest/config/key/permission writes. Report any missing case as actual gap, no production identity. 7.3/7.5 consume evidence."
+verify = "Actual frozen-source unit/mock call trace with each named aspect, expected ask/warn/refuse, no zero-write violation. Include precise uncovered cases, no production claim; no false PASS for missing tests."
+covers = ["R1", "R4", "R5", "R7"]
+after = []
+hitl = false
+risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-km-advisor/parallel-delivery/13/"]
+read_scope = ["epic-km-advisor requirements; pinned HKM commit 14d1b2da59ea11d41abdf3235cf85bffc2474178 and accepted redacted 3.20,7.7,7.8,7.9 receipts"]
+parallel_scope = "isolated local deterministic artifact/source snapshot; no shared fixture or production"
+
+[[entry]]
 id = 1
 type = "story"
 title = "Advisor contract + unknown-project fail-closed (tracer)"
 description = "Define the advisor response contract (message/question/warning/checklist, with evidence fields) and implement the first fail-closed behavior: a caller with no project is asked which project it works on and receives no global advice."
 verify = "A request with no project yields a question (not an answer) and no global search; the response carries the evidence fields (requested, returned, why); no write occurs."
 covers = ["R1", "R2", "R3", "R5"]
-after = ["epic-identity-binding"]
+after = ["epic-identity-binding", 10]
 hitl = false
 risk = "medium"
 
@@ -19,7 +75,7 @@ title = "Inventory/onboarding survey and setup checklist"
 description = "When caller context is missing (project/key/bank), run the short survey (project slug, owner/guests, banks read beyond own, personal bank?) and return an inventory-checked setup checklist with exact key/config steps."
 verify = "An unconfigured caller gets the survey then a checklist; a configured caller gets the checklist verified against inventory; no config/key is written."
 covers = ["R1", "R2", "R4"]
-after = [1]
+after = [1, 11]
 hitl = false
 risk = "medium"
 
@@ -30,7 +86,7 @@ title = "Fail-closed aspect behaviors (inventory miss, untagged, wrong bank, not
 description = "Implement the table-driven fail-closed behaviors: inventory miss, project question without project, empty reflect tags, preview with tags but no project, untagged legacy flagged (not quoted as project fact), repeated source, not_found/long-pending operation, archive on wrong bank/parser."
 verify = "Each named case returns ask/warn/refuse as specified with evidence; none proceeds silently; untagged legacy is flagged, never quoted as project fact."
 covers = ["R1", "R3", "R5", "R7"]
-after = [1]
+after = [1, 13]
 hitl = false
 risk = "medium"
 
@@ -41,7 +97,7 @@ title = "Cite KM best-practice document by id (no model memory)"
 description = "Warnings and advice cite the hermes-knowledge best-practice document \"KM-architecture-and-usage\" by document id; the advisor never invents policy from model memory."
 verify = "Each warning includes the cited document id; removing the document makes the advisor state the citation is unavailable rather than guessing."
 covers = ["R6", "R5"]
-after = [1]
+after = [1, 12]
 hitl = false
 risk = "medium"
 
@@ -52,7 +108,7 @@ title = "Read-only guarantee and regression tests"
 description = "Prove the advisor performs no writes/ingest/config/key/permission changes across all aspects; add regression tests for the fail-closed table."
 verify = "A run over all aspects produces zero write/ingest calls (asserted by mock); the fail-closed cases from the table each have a passing test."
 covers = ["R4", "R7"]
-after = [2, 3, 4]
+after = [2, 3, 4, 13]
 hitl = false
 risk = "high"
 

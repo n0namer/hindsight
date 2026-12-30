@@ -1,0 +1,34 @@
+---
+title: Local Advisor response contract and unknown-project refusal
+ticket: 10
+status: ready-for-dev
+baseline_revision: 9ddd4347c00ec144fde161f0e890a0d4b313b586
+route: oneshot
+review: none
+---
+
+## Intent
+
+Independently verify and, only if missing, prepare the local typed response/evidence contract and unknown/missing project refusal from frozen HKM source. No global query or response when project unknown. Local identity fixture only; production identity remains 7.1.
+
+## Boundaries & Constraints
+
+15 min independent local unit. Own only `_bmad-output/initiative-hindsight-trust/tickets/epic-km-advisor/parallel-delivery/10/` and this plan. Read pinned HKM source commit 14d1b2da59ea11d41abdf3235cf85bffc2474178 via git show or a dedicated private local worktree; never edit the active 7.9 source. Existing root source and local captured receipts are read-only input. No shared DB/banks, production identity, live credentials, new provider configuration, external effects, other agents, push or merge. Existing source snapshot may be used for actual existing tests; if adding helper/test code use own output or private source branch and explicitly record integration needs.
+
+## Tasks & Acceptance Criteria
+
+1. Read exact local source/tests and the matching epic requirement; distinguish existing function, actual evidence, and missing integration.
+2. Actual frozen-source tests prove question with requested/returned/why evidence, no Hindsight/model call on invalid scope and no write. Record exact schema and source hash, positive/negative tests.
+3. Run focused local deterministic tests, save source SHA, exact command/results and redacted receipt. Record any unmet case precisely. Native built only after own actual criteria pass; this is a local contribution, no production/identity acceptance claim. Stop after 15 min unit or exact missing input.
+
+## Implementation Notes
+
+Independent local work prepared while 7.9 executes its separate actual correction.
+
+## Plan Change Log
+
+- 2026-12-31: Sofia/PO split local Advisor component from original blocked integration gates.
+
+## Review Triage Log
+
+- Independent QA pending.
