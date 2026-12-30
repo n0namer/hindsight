@@ -264,7 +264,7 @@ title = "Persist the Qwen3 embedder in Coolify and restore HKM search"
 description = "After 3.11 technical QA, 3.13 stored-vector compatibility, 3.14 synthetic SDK wire proof, 3.16 startup/recovery preflight proof, 3.17 no-TenantExtension baseline batch proof and 3.1 marker checks pass, back up Coolify Compose/settings, pin the API image verified by 3.14 and sidecar from 3.11 by digest, switch embeddings to local endpoint, redeploy, and verify bounded HKM search. Create and stage a redacted repo receipt at _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json. Keep Gonka DeepSeek primary and GLM 5.3 fallback, reranker and stored vectors unchanged. write_scope: [Coolify Hindsight Compose and API embedding settings, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json]; read_scope: [3.1/3.11/3.13/3.14/3.16/3.17 repo QA receipts, current production Compose/settings, HKM inventory/search]; role: Codex BMad Build; risk: high. Owner clarification 2026-12-30: Qwen stays on WDA; do not install or migrate the model to VPS. Current production LLM FCM route is preserved; do not assume FCM embeds or an external WDA endpoint is reachable. Any revised production embedding connection remains owner-approved after local 7.9/3.26, protected rollback and 3.13 decision."
 verify = "The staged redacted repo receipt records 3.11/3.13/3.14/3.1 gates, backup checksum and protected restore pointer, QA API/sidecar digests, readiness/retry marker carryover, Compose/read-back exit codes, two redeploy checks, bounded health/HKM search status and case hashes, zero PlusVibe embedding traffic evidence, rollback result if used, and limits. No private memory text, secrets or raw Compose is committed. A failed gate restores backup and records post-rollback probes."
 covers = ["R1", "R2"]
-after = [1, 11, 13, 14, 16, 17]
+after = [1, 11, 13, 14, 16, 17, 26, 27]
 hitl = false
 refine = true
 risk = "high"
@@ -304,7 +304,7 @@ title = "Refactor sweep"
 description = "Cleanup only: deferred findings from this epic's plans and reviews."
 verify = "The epic's deferred findings are closed or refiled; the full suite stays at its baseline."
 covers = []
-after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 17, 18, 19, 20, 12, 23, 24, 25]
+after = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 15, 14, 16, 17, 18, 19, 20, 12, 23, 24, 25, 26, 27]
 hitl = false
 risk = "low"
 
@@ -332,3 +332,14 @@ risk = "medium"
 write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/26/", "dedicated local candidate config/container/DB/namespace only"]
 read_scope = ["3.11/3.14/3.16/3.17/3.18/3.22/3.23 accepted QA receipts", "controller 3.13 current-vs-candidate empty-prefix and semantic-question diagnostic receipts"]
 parallel_hint = "independent local isolated QA only; production cutover remains blocked"
+
+[[entry]]
+id = 27
+type = "story"
+title = "Preserve typed embeddings unavailable on recall"
+description = "Actual 3.26 pinned local image outage returned HTTP500 although readiness was 503 embeddings_unavailable and live 200; restored proxy read recovered same known ID. Runtime traceback shows MemoryEngine.recall_async broad wrapper converts EmbeddingsUnavailableError into RuntimeError, and api_recall also has a broad exception handler. Repair typed propagation through both boundaries so the existing structured 503 handler receives it, preserve cancellation/other errors and durable state. Own isolated source worktree and focused regression tests only; no existing t326/t323/7.9 fixture mutation, no production deploy, push or merge. Record exact RED/GREEN and local scratch proof. Production cutover remains separately approved."
+verify = "Actual failing regression demonstrates structured HTTP503 with embeddings_unavailable and Retry-After on recall when embedding provider fails; after fix typed exception traverses engine and HTTP route, readiness 503/live 200 and same-process recovery to known-ID recall 200. Other runtime failures remain 500, cancellation and authorization unchanged, tests pass. Use owned mock/provider stub or disposable API image; no shared outage/replay. Exact source SHA, commands, results, redacted receipt and any missing live candidate gate recorded."
+covers = ["R1", "R2"]
+after = [26]
+hitl = false
+risk = "medium"

@@ -1,7 +1,7 @@
 ---
 title: 'QA exact current-provider empty-prefix pinned Qwen candidate'
 ticket: 26
-status: in-progress
+status: done
 baseline_revision: b3730b0d8097e46020fb3ab0b3f30294b282f6bc
 route: oneshot
 review: none
@@ -42,3 +42,7 @@ No accepted technical output yet. Actual existing 3.23 pinned route and post-Doc
 - Previous plan incorrectly used container port 8000, /app as data mount, nonexistent entrypoint, and an API in place of HKM. Read-only inspection confirmed invalid Created container had no accepted output; original resources were isolated. Correct contract is above.
 
 - Existing isolated FCM owner run 20261230-223156-8ab1/3.26-dev-2. Actual dedicated API and loopback proxy are running; technical receipt pending. Do not duplicate from root.
+
+## Controller technical acceptance — 2026-12-31
+
+Accepted isolated lane source/evidence commit `d3425fe15a15d13b7b6880a13abe1efa905dee75`, actual `parallel-delivery/26/t326-final-search.json` status PASS_LOCAL_SEARCH_WIRE_AND_RECOVERY_WITH_HTTP500_DEFECT, exit 0. Pinned exact image/local WDA Qwen, core memory query/passage empty prefixes and real finite1024 wire, one true two-input batch under default tenant, configured-dimension startup actual ready/live and first provider request; actual strict local HKM alpha memory+document and beta isolation with four owned memory docs, two KB docs, one completed async batch, no replay/shared write. KB has a separate fixed title/text and task/query template verified byte-for-byte by actual hashes, not a configurable core prefix. Actual owned proxy outage gave recall HTTP500, readiness503 reason embeddings_unavailable, liveness200; restored proxy gave same known recall200 and readiness200. Typed error status defect is explicit new 3.27, no production approval or historical vector parity claim. Earlier failed assertion receipts preserved in same lane. Local technical 3.26 scope accepted with documented downstream defect and 3.13 decision unchanged.
