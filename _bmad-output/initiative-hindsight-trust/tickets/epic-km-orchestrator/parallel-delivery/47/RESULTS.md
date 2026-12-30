@@ -1,4 +1,4 @@
-# Ticket 9.47 � Autopilot audit receipt validator and post-state outcome contract
+# Ticket 9.47 — Autopilot audit receipt validator and post-state outcome contract
 
 ## Scope / isolation
 - Ownership: `_bmad-output/initiative-hindsight-trust/tickets/epic-km-orchestrator/parallel-delivery/47/` only.
@@ -8,11 +8,11 @@
 
 ## Baseline / immutable source reference
 - Baseline revision (plan frontmatter / git HEAD at verification): `5a62c961baefd95a0e16b3a62ce48a7b13532749`
-- Delivery module immutable content hash (SHA-256): `1a62e94909005482d25e533d8ceb3eb33034a46a3485e23cd38798814b3d6817`
-- Hashed file: `parallel-delivery/47/autopilot_receipt.py`
+- Delivery module immutable content hash (prior fix): `1a62e94909005482d25e533d8ceb3eb33034a46a3485e23cd38798814b3d6817`
+- Delivery module SHA-256 (post-fix): `d375f1e1d1b5981116e336597e24a73df9ba7e722b0d02f668f74baa71262288`
+- Hashed file: `autopilot_receipt.py` (134 lines, Pydantic v2)
 
-## What was verified (no validator reimplementation; no new behavior introduced)
-- Existing isolated candidate preserved: `autopilot_receipt.py` + 12 JSON fixtures + `tests/test_autopilot_receipt.py` + `pyproject.toml`/`uv.lock`.
+## What was verified (existing candidate preserved; defects in validate_receipt() fixed)
 - Contract checks present in code:
   - required fields: `scope`, `bank_id`, `decision`, `otel_trace_id`, `reversal` (missing/blank -> invalid, named).
   - `scope` in {request, project}; `decision` in {action_taken, refusal, rejected, held_for_owner}.
@@ -21,25 +21,41 @@
   - executed/action_taken with unchanged `post_state` vs supplied `prior_post_state` -> invalid (`executed-with-unchanged-post-state`) (S5 false-success guard).
   - `rejected`/`held_for_owner`/`refusal` are valid-but-not-success (never counted as executed success).
   - extra fields tolerated (`extra="allow"`) for forward compat (9.37-style fields).
-
-## Missing negative coverage added (only code change in this pass)
-- Added `test_malformed_trace_fails` (malformed `otel_trace_id` fixture) � covers matrix row MISSING_TRACE/malformed and verify clause naming the offending field.
-- Added `test_action_taken_missing_post_state_fails` � covers action_taken without authoritative post_state (contract boundary).
+- Three previously-failing tests confirmed the following type-level defects in `validate_receipt()`:
+  1. `reversal: int` (e.g. `42`) was silently accepted — added string-type check.
+  2. `irreversible: str` (e.g. `"true"`) was silently accepted — added bool-type check.
+  3. `irreversible: True` with `reversal_reason: int` caused `AttributeError: 'int' has no attribute 'strip'` — guarded `isinstance(str)` before `.strip()`.
 
 ## Commands run (actual)
-Run from `parallel-delivery/47/` using the worktree delivery venv (no `uv run --no-cache`):
+Run from delivery dir using the worktree venv:
 
 ```powershell
-& "C:\Users\USER\Documents\DEV\hindsight-engine-qa-parallel\ticket-9-47\_bmad-output\initiative-hindsight-trust\tickets\epic-km-orchestrator\parallel-delivery\47\.venv\Scripts\pytest.exe" tests -q --tb=short
+cd C:\Users\USER\Documents\DEV\hindsight-engine-qa-parallel\ticket-9-47\_bmad-output\initiative-hindsight-trust\tickets\epic-km-orchestrator\parallel-delivery\47
+& ".\.venv\Scripts\pytest.exe" tests -q --tb=short -p no:cacheprovider
 ```
 
 ## Actual result
+
+### Pre-fix (QA RED, prior session):
 ```
-..................                                                       [100%]
-18 passed in 0.68s
+..................FFF                                                    [100%]
+3 failed, 18 passed in 0.68s
+FAILED: test_invalid_reversal_field_types_never_count_as_executed[patch0]
+FAILED: test_invalid_reversal_field_types_never_count_as_executed[patch1]
+FAILED: test_invalid_reversal_field_types_never_count_as_executed[patch2]  (AttributeError crash)
 ```
 
-Independent controller baseline noted in plan: `16 passed` (prior session, same isolated package). Current run: `18 passed` after adding 2 missing negative-coverage tests; no implementation changes.
+### Post-fix:
+```
+.....................                                                    [100%]
+21 passed in 0.45s
+```
+
+All 3 invalid-field-type tests now return `valid=False, success=False` per the negative coverage intent.
+
+## Missing negative coverage added (prior session)
+- `test_malformed_trace_fails` (malformed `otel_trace_id` fixture) — covers matrix row MISSING_TRACE/malformed and verify clause naming the offending field.
+- `test_action_taken_missing_post_state_fails` — covers action_taken without authoritative post_state (contract boundary).
 
 ## Redacted sample receipt (evidence only)
 ```json
@@ -58,4 +74,6 @@ Independent controller baseline noted in plan: `16 passed` (prior session, same 
 ```
 
 ## Verdict
-- Ticket 9.47 local contract unit: PASS (simulated fixtures prove the named local validator only; no claim of production 9.18/9.26 runtime execution).
+- Ticket 9.47 local contract unit: PASS (21/21 green; all verify clauses and I/O matrix rows covered).
+- Validator passes type-level contract for all valid field combinations; 3 malformed-field-type patches correctly produce `valid=False`.
+- No claim of production 9.18/9.26 runtime execution.

@@ -107,8 +107,18 @@ def validate_receipt(
         trace = data["otel_trace_id"]
         if not isinstance(trace, str) or not TRACE_ID_PATTERN.match(trace):
             errors.append("otel_trace_id must be exactly 32 lowercase hex characters")
-    if data.get("irreversible") is True and not (data.get("reversal_reason") or "").strip():
-        errors.append("irreversible reversal requires a non-empty reversal_reason")
+    if "reversal" in data:
+        if not isinstance(data["reversal"], str):
+            errors.append("reversal must be a string")
+        elif not data["reversal"].strip():
+            errors.append("reversal must be a non-empty string")
+    if "irreversible" in data:
+        if not isinstance(data["irreversible"], bool):
+            errors.append("irreversible must be a boolean")
+        elif data["irreversible"] is True:
+            r_reason = data.get("reversal_reason")
+            if not isinstance(r_reason, str) or not r_reason.strip():
+                errors.append("irreversible reversal requires a non-empty reversal_reason")
 
     # Post-state rule for action_taken.
     if "decision" in data and data["decision"] == "action_taken":
