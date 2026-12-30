@@ -1,7 +1,7 @@
 ---
 title: "E2E proactive dialogue to approved ingest, readback and replay"
 ticket: 9
-status: in-progress
+status: ready-for-dev
 baseline_revision: 5cb448f0cf7eda7a2fa53770e502eee19f96dbb7
 route: oneshot
 review: none
