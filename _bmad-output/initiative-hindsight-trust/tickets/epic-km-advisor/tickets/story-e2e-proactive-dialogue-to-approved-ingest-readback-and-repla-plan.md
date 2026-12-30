@@ -2,10 +2,22 @@
 title: "E2E proactive dialogue to approved ingest, readback and replay"
 ticket: 9
 status: ready-for-dev
-baseline_revision: 5cb448f0cf7eda7a2fa53770e502eee19f96dbb7
+baseline_revision: 65bc7eac2cfd35dd194ee82c644b91e1777bf380
 route: oneshot
 review: none
 ---
+
+## Active continuation — execute this checkpoint first
+
+The original owner run `20261230-114216-5cff/7.9-dev-7` was stopped safely after committing the source fix `14d1b2da59ea11d41abdf3235cf85bffc2474178` on the existing HKM branch. Independent focused regression passed on those exact clean committed file hashes, receipt `.bmad-loop/runs/20261230-114216-5cff/7.9-independent-uncertainty-contract-green.json`. Do not reimplement or reread old source fixes. The 23:02 attempt failed during Docker preflight, before a new acceptance receipt. Docker has recovered, 43379 and 43380 health returned 200, and the controller used read-only endpoints to prove that all four owned memory document IDs and both original batch-retain operations still match, no incomplete operation, and original t323 document/operation IDs unchanged since the recorded drift. Receipt `.bmad-loop/runs/20261230-114216-5cff/7.9-post-docker-stop-readonly-reconciliation.json`. No live acceptance harness is running.
+
+**Do not execute the old harness unchanged.** Use this exact existing file `C:/Users/USER/Documents/DEV/hindsight-engine-qa/.bmad-loop/runs/20261230-002953-c0f4/live_79_approval_contract.py`. The previous worker ignored two existing plan requirements and attempted to run the stale version. First modify this test harness, preserving all other checks:
+
+1. Around lines 318–325, retain `proposed` only in the redacted historical dialogue receipt. Remove the procedural proposal and storage authorization boilerplate from the correction `content` string. Form it solely from the exact prior real AI `answers`, source version context, and permanent marker COBALT-731. Keep exact separate owner approval calls and the actual positive and negative checks. Do not change the production source commit to make a test pass.
+2. Before preview, read and record the current original t323 exact document IDs, operation IDs and inventory, verifying against the controller reconciliation above. Preserve the historical drift incident and original prior receipt. Compare the final original inventory and exact IDs/operations to **this new interval's** baseline, not to the pre-incident historical `original_before`. Keep checking the exact four owned 7.9 docs and two original ops, no seed/final replay. Run a read-only preflight and syntax check before any live write. Any unexpected effect, missing fixture or changed scope stops this attempt for reconciliation.
+3. Execute the corrected harness once from this exact path in the existing FCM/Gonka environment. The expected positive is actual preview willWrite, separate authorization, single new correction, signed proof and readback, replay skipped, fresh search/assist reuses both details without repeated storage approval, foreign scope clean; also actual pending/contradiction held. Capture the redacted result and actual operation/document IDs. If a timeout occurs after write initiation, reconcile exact effects before any retry; do not resubmit. Do not spend another turn researching old receipts already identified here.
+4. Record the actual result in this plan and the BMAD QA repo, preserve source fix and do not self-mark DONE. No production changes, global configuration, push, merge, or additional workers. Stop for reassessment if this narrow continuation cannot progress in 20 minutes or evidence is contradictory.
+
 
 ## Implementation plan
 
