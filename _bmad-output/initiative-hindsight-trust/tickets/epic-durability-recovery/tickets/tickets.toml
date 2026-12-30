@@ -261,7 +261,7 @@ risk = "medium"
 id = 12
 type = "story"
 title = "Persist the Qwen3 embedder in Coolify and restore HKM search"
-description = "After 3.11 technical QA, 3.13 stored-vector compatibility, 3.14 synthetic SDK wire proof, 3.16 startup/recovery preflight proof, 3.17 no-TenantExtension baseline batch proof and 3.1 marker checks pass, back up Coolify Compose/settings, pin the API image verified by 3.14 and sidecar from 3.11 by digest, switch embeddings to local endpoint, redeploy, and verify bounded HKM search. Create and stage a redacted repo receipt at _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json. Keep Gonka DeepSeek primary and GLM 5.3 fallback, reranker and stored vectors unchanged. write_scope: [Coolify Hindsight Compose and API embedding settings, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json]; read_scope: [3.1/3.11/3.13/3.14/3.16/3.17 repo QA receipts, current production Compose/settings, HKM inventory/search]; role: Codex BMad Build; risk: high."
+description = "After 3.11 technical QA, 3.13 stored-vector compatibility, 3.14 synthetic SDK wire proof, 3.16 startup/recovery preflight proof, 3.17 no-TenantExtension baseline batch proof and 3.1 marker checks pass, back up Coolify Compose/settings, pin the API image verified by 3.14 and sidecar from 3.11 by digest, switch embeddings to local endpoint, redeploy, and verify bounded HKM search. Create and stage a redacted repo receipt at _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json. Keep Gonka DeepSeek primary and GLM 5.3 fallback, reranker and stored vectors unchanged. write_scope: [Coolify Hindsight Compose and API embedding settings, _bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.12-hkm-cutover.json]; read_scope: [3.1/3.11/3.13/3.14/3.16/3.17 repo QA receipts, current production Compose/settings, HKM inventory/search]; role: Codex BMad Build; risk: high. Owner clarification 2026-12-30: Qwen stays on WDA; do not install or migrate the model to VPS. Current production LLM FCM route is preserved; do not assume FCM embeds or an external WDA endpoint is reachable. Any revised production embedding connection remains owner-approved after local 7.9/3.26, protected rollback and 3.13 decision."
 verify = "The staged redacted repo receipt records 3.11/3.13/3.14/3.1 gates, backup checksum and protected restore pointer, QA API/sidecar digests, readiness/retry marker carryover, Compose/read-back exit codes, two redeploy checks, bounded health/HKM search status and case hashes, zero PlusVibe embedding traffic evidence, rollback result if used, and limits. No private memory text, secrets or raw Compose is committed. A failed gate restores backup and records post-rollback probes."
 covers = ["R1", "R2"]
 after = [1, 11, 13, 14, 16, 17]
@@ -318,3 +318,17 @@ covers = ["R1", "R2", "R3"]
 after = [9]
 hitl = false
 risk = "high"
+
+[[entry]]
+id = 26
+type = "story"
+title = "QA exact current-provider empty-prefix pinned Qwen candidate"
+description = "The predeclared marker vector top5 misses with existing instructed-prefix local candidate. New diagnostic current production PlusVibe effective EMPTY query/passage prefix has marker rank 97; pinned local empty prefix rank 95; prospective semantic QA question yields both rank 1 and identical top5 with empty prefix, while instructed prefix gives only 3/5 overlap. Build and verify a NEW isolated candidate configuration using same pinned Qwen3 digest and PR6 API image with explicit empty query/passage prefixes, 1024d (actual empty LF no injected instruction), real API query/passage wire, baseline batch/no tenant override, startup/recovery and actual strict local HKM search using a fresh dedicated fixture. Keep Gonka DeepSeek and GLM fallback; no production changes and no existing t323/7.9/shared LAB access except reference receipts read-only. This is technical QA for a revised candidate, not historical stored-vector compatibility or acceptance of a changed production gate. Handoff: 3.13 prospective semantic canary decision and 3.12 only after explicit owner acceptance."
+verify = "Actual pinned candidate isolated container and fixture, exact model/image digest and effective empty prefixes; recorded query and passage vectors finite 1024d, batch and startup preflight receipts, strict local own known canary and wrong scope absent. Reuse 3.14/3.16/3.17/3.18 harnesses with unique resources and no replay. Preserve original instructed-prefix receipts; show actual commands, model/route settings, fixture evidence and zero shared/production writes. No hidden threshold change and no claim of production compatibility."
+covers = ["R1", "R2"]
+after = [11, 14, 16, 17, 23]
+hitl = false
+risk = "medium"
+write_scope = ["_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/parallel-delivery/26/", "dedicated local candidate config/container/DB/namespace only"]
+read_scope = ["3.11/3.14/3.16/3.17/3.18/3.22/3.23 accepted QA receipts", "controller 3.13 current-vs-candidate empty-prefix and semantic-question diagnostic receipts"]
+parallel_hint = "independent local isolated QA only; production cutover remains blocked"
