@@ -1,0 +1,18 @@
+{
+  "_provenance": {
+    "source_receipt": "story-machine-readable-read-response-state-contract-plan.md (9.48 plan, Tasks 2-3): preserve valid no-hit shape and document unresolved policy if evidence cannot determine it. A legitimate no-hit is resolved with an explicit empty in-scope result and NO scope exclusion, so the caller can distinguish 'nothing found' from 'only foreign matches exist'."
+  },
+  "envelope": {
+    "state": "resolved",
+    "tool": "knowledge_search",
+    "scope": { "project": "alpha-app" },
+    "no_hit": true,
+    "evidence": {
+      "result_count": 0,
+      "in_scope_hit": false,
+      "foreign_matches": { "exist": false },
+      "scope_exclusion_proven": false
+    },
+    "results": []
+  }
+}

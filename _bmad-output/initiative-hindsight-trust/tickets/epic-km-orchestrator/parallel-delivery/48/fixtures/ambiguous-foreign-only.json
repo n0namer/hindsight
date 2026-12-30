@@ -1,0 +1,24 @@
+{
+  "_provenance": {
+    "source_receipt": "_bmad-output/initiative-hindsight-trust/tickets/epic-durability-recovery/receipts/3.20-local-hkm-strict-search.json",
+    "source_sha256": "4035400ca61afa549e473186cc261654e2572bc4c54692658ae4458a9f5fd5db",
+    "source_hkm_head": "02a98dd4f068a48deaebdce469f5cca4a1646da8",
+    "note": "Proven foreign-only filtered matches: 3.20 scoped-a-foreign-marker queried a foreign marker; returned an in-scope id while required_ids_sha256 was empty and forbidden_present false. The foreign match was excluded by project scope -> ambiguous. Empty required_ids plus no forbidden leak proves exclusion; it is not a bare no-hit."
+  },
+  "envelope": {
+    "state": "ambiguous",
+    "tool": "knowledge_search",
+    "scope": { "project": "alpha-app" },
+    "evidence": {
+      "foreign_marker_targeted": true,
+      "returned_ids": [
+        "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f"
+      ],
+      "required_ids": [],
+      "forbidden_present": false,
+      "scope_exclusion_proven": true
+    },
+    "results": [],
+    "reason": "foreign_scope_excluded"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "_provenance": {
+    "source_note": "Negative fixture: unknown state value must be rejected (9.48 plan Task 2: reject unknown or contradictory statuses; no arbitrary coercion).",
+    "simulated": true
+  },
+  "envelope": {
+    "state": "mystery",
+    "tool": "knowledge_search",
+    "evidence": { "result_count": 1, "in_scope_hit": true },
+    "results": [
+      { "id_sha256": "e2101ce3c058e57f6cfd119e36531f8f979908d5d1d19cd18b82d1c54ba9844f" }
+    ]
+  }
+}

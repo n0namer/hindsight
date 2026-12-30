@@ -1,0 +1,24 @@
+{
+  "_provenance": {
+    "source_receipt": "story-explicit-response-state-resolved-ambiguous-unavailable-on-re-plan.md (9.35 plan; blocked, owner-gated). RESP-UNAVAILABLE: same three tools while KM is stopped/draining (readiness 503) -> state unavailable with a retry-safe indicator; no silent fallback to hermes/other bank. PRD D7 fail-closed.",
+    "source_note": "Contract-derived default envelope; no 7.9 dialogue/search/assist receipt file exists in this worktree, so the unavailable shape follows the documented 9.35 semantics directly.",
+    "simulated": true
+  },
+  "envelope": {
+    "state": "unavailable",
+    "tool": "knowledge_search",
+    "scope": { "project": "alpha-app" },
+    "error": {
+      "code": "BANK_UNAVAILABLE",
+      "message": "Knowledge bank readiness returned 503; bank is stopped or draining."
+    },
+    "backend_unavailable": true,
+    "retry_safe": true,
+    "evidence": {
+      "bank": "hindsight-project-stargrad-knowledge-manager-1",
+      "readiness": 503,
+      "fallback_used": false
+    },
+    "results": []
+  }
+}
