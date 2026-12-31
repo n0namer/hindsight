@@ -3,7 +3,7 @@ title: "Autopilot audit receipt validator and post-state outcome contract"
 type: 'feature'
 ticket: 47
 created: '2026-12-30'
-status: built
+status: ready-for-dev
 baseline_revision: '5a62c961baefd95a0e16b3a62ce48a7b13532749'
 route: 'full'
 route_source: 'auto'
@@ -128,3 +128,6 @@ Status: built
 **Evidence:** `parallel-delivery/47/RESULTS.md` — baseline SHA `5a62c961b`, post-fix SHA `d375f1e1d`, pytest pre/post-fix results, redacted receipt sample.
 
 **Acceptance Criteria:** all satisfied. Ticket 9.47 built.
+
+## Recovery handoff (2026-12-31)
+Existing implementation and Auto Run Result are committed and independently re-tested (21/21 passing). Continue from the existing files and result; confirm the focused verification, review and finalize the ticket. Do not regenerate or replace the already built implementation merely because the previous Loop run was paused.
