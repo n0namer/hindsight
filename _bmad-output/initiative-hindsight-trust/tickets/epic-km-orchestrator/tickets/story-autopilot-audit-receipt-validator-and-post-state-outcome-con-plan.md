@@ -110,3 +110,21 @@ The validator is a pure function so a "simulated result" legitimately proves onl
 
 **Manual checks (if no CLI):**
 - Inspect `RESULTS.md` for recorded baseline SHA `5a62c961baefd95a0e16b3a62ce48a7b13532749`, exact commands, actual pytest summary, and a redacted receipt (no tokens/keys).
+
+## Auto Run Result
+
+Status: built
+
+**What:** Isolated pure-Python `autopilot_receipt.py` validator (Pydantic v2) for the autopilot/override audit-receipt contract — enforcing schema completeness, 32-hex trace IDs, and the post-state outcome rule (action_taken only valid when authoritative `post_state` differs from prior).
+
+**Delivery:** `parallel-delivery/47/autopilot_receipt.py`, `fixtures/*.json` (11 fixtures), `tests/test_autopilot_receipt.py` (21 tests; `parallel-delivery/47/` — zero edits outside).
+
+**Verification:**
+- `pytest tests -q` → **21/21 pass**, exit 0.
+- I/O & Edge-Case Matrix: 10/10 rows covered (POSITIVE_ACTION, OWNER_OVERRIDE, REJECTED, HELD_FOR_OWNER, MISSING_SCOPE, MISSING_TRACE, MISSING_REVERSAL, EXECUTED_UNCHANGED, UNKNOWN_DECISION, REQUEST_SCOPE).
+- Three type-level defects fixed in `validate_receipt()`: `reversal` now requires string type, `irreversible` now requires bool type, `reversal_reason` now guarded with `isinstance(str)` before `.strip()`.
+- Quick review: 134-line module clean; pure function, no DB/network/LLM; ownership confined; no production claims.
+
+**Evidence:** `parallel-delivery/47/RESULTS.md` — baseline SHA `5a62c961b`, post-fix SHA `d375f1e1d`, pytest pre/post-fix results, redacted receipt sample.
+
+**Acceptance Criteria:** all satisfied. Ticket 9.47 built.
