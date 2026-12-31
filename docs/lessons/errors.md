@@ -151,3 +151,14 @@ Canonical ledger for this project (created 2026-12-17 per Flywheel rule: no prio
 
 - Observed: `git worktree add` for 3.27 failed with No space left on device (<0.2 GiB free). Failed checkout directory automatically absent; branch persisted. Nine completed clean, inactive lane checkouts held duplicate tracked docs assets (approximately 0.18 GiB each).
 - Corrective action: reversible Git sparse checkout excluding `hindsight-docs` in those nine completed clean lanes, all commits/source evidence retained, actual free space 1.83 GiB. Generated-cache recursive deletion rejected by policy and not bypassed. New 3.27 worktree uses `--no-checkout` and cone sparse checkout of BMAD/source/test/docs only; actual ~40 MiB additional. Standard local project-skills junction restored and native validation confirmed project-tree skill resolution (Opencode 1.19.6 disables external skills despite user_roots). Original zero-token crashed run resumed; actual FCM session-start. Prevent: check actual free disk and scope new worktree to code/evidence, preserve original owner and reversible source checkout; do not copy binary/docs trees per lane or assume user-roots work in the older adapter. LOCAL_ONLY; no hook/global changes.
+
+## INC-20261231-15 — fcm/fcm model fails to initialize: sessions stall silently, stories deferred with 0 commits
+
+- Original thread/task: bmad-loop run 20261231-110901-3250 (story 5.5), WDA.
+- Source snapshot: logs 5.5-dev-{1,2,3}.log, server.out: `process ... error="Failed to initialize provider: fcm"` repeated every ~2-3 min.
+- Observed symptom: dev sessions sat idle with no tokens; after ~20 min each was declared stalled; 5.5 deferred twice with 0 commits (worktree kept), run completed with no work.
+- Cause (OBSERVED): opencode could not initialize the `fcm` provider; the worker kept retrying and produced no output. Not a code/ticket failure.
+- Corrective action: switched `.bmad-loop/policy.toml [adapter] model` from `fcm/fcm` to `gonka/deepseek-ai/DeepSeek-V4-Flash-0731` (verified working in the 23:16 run) and relaunched.
+- Prevention rule: before a wave, verify the configured model actually initializes (one `session-start` + first SSE frame within minutes); treat repeated `Failed to initialize provider: <id>` in server.out as a MODEL/ENV fault and switch to the next free working model instead of letting the run defer.
+- One focused regression check: after launching, assert a dev session produces an SSE frame and non-zero token usage within ~5 minutes; else kill and switch model.
+- Outcome: fixed for this host (policy updated). Reviewer: Sentinel.
