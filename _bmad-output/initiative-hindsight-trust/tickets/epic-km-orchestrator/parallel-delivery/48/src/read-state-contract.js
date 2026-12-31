@@ -345,29 +345,43 @@ function classifyReadResponse(raw, ctx) {
   }
 
   const state = raw.state;
-  if (typeof state !== 'string' || !READ_STATE_VALUES.includes(state)) {
-    const hasExcl = hasProvenScopeExclusion(raw);
-    const hasFail = hasExplicitFailure(raw);
-    const hasEvid = hasResolvedEvidence(raw);
-    const hasNoHit = isLegitimateNoHit(raw);
+  if (typeof state !== 'undefined' && (typeof state !== 'string' || !READ_STATE_VALUES.includes(state))) {
+    pushError(
+      errors,
+      'UNKNOWN_STATE',
+      'classify',
+      `state "${state}" is explicitly invalid and cannot be coerced to any known value`
+    );
+    pushError(
+      errors,
+      'UNKNOWN_OR_MISSING_STATE',
+      'classify',
+      `no machine-readable state found (raw has "${state}") and evidence is not conclusive`
+    );
+    return { state: null, envelope: raw, errors, diagnostics: errors };
+  }
 
-    if (hasFail && hasRetrySafeIndicator(raw)) {
-      raw = { ...raw, state: READ_STATES.UNAVAILABLE };
-    } else if (hasExcl && !hasEvid && !hasFail) {
-      raw = { ...raw, state: READ_STATES.AMBIGUOUS };
-    } else if (hasEvid || hasNoHit) {
-      raw = { ...raw, state: READ_STATES.RESOLVED };
-    }
+  const hasExcl = hasProvenScopeExclusion(raw);
+  const hasFail = hasExplicitFailure(raw);
+  const hasEvid = hasResolvedEvidence(raw);
+  const hasNoHit = isLegitimateNoHit(raw);
 
-    if (typeof raw.state !== 'string' || !READ_STATE_VALUES.includes(raw.state)) {
-      pushError(
-        errors,
-        'UNKNOWN_OR_MISSING_STATE',
-        'classify',
-        `no machine-readable state found (raw has "${state}") and evidence is not conclusive`
-      );
-      return { state: null, envelope: raw, errors, diagnostics: errors };
-    }
+  if (hasFail && hasRetrySafeIndicator(raw)) {
+    raw = { ...raw, state: READ_STATES.UNAVAILABLE };
+  } else if (hasExcl && !hasEvid && !hasFail) {
+    raw = { ...raw, state: READ_STATES.AMBIGUOUS };
+  } else if (hasEvid || hasNoHit) {
+    raw = { ...raw, state: READ_STATES.RESOLVED };
+  }
+
+  if (!READ_STATE_VALUES.includes(raw.state)) {
+    pushError(
+      errors,
+      'UNKNOWN_OR_MISSING_STATE',
+      'classify',
+      `no machine-readable state found (raw has "${raw.state}") and evidence is not conclusive`
+    );
+    return { state: null, envelope: raw, errors, diagnostics: errors };
   }
 
   const result = validateResponseState(raw);
