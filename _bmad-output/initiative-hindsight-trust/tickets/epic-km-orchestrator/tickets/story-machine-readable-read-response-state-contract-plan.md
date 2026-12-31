@@ -37,3 +37,9 @@ Implemented: `src/read-state-contract.js` with `validateResponseState(envelope, 
 ## Continue with exact available captured shapes (controller 2026-12-31)
 
 Existing draft `parallel-delivery/48/src/read-state-contract.js` plus five fixtures preserved; no unit tests or final evidence were present at stop. Use read-only real local receipts from root run paths `.bmad-loop/runs/20261230-002953-c0f4/controller-7.9-approval-contract-90d3acc3-01d9e5.json` (steps fresh strict project search, other project search, fresh curator reuse) and `controller-7.9-approval-post-consolidation-verified.json`; actual local 3.23 current canary `.bmad-loop/runs/20261230-114216-5cff/3.23-current-local-hkm-canary-20261231.json`. These establish observed shapes and legitimate isolated no-hit, not a live explicit three-state response or proof of excluded match count. Mark simulated foreign-only and bank failure fixtures honestly. Verify strict detection of foreign result, unknown status, missing evidence, literal type checks, and distinction between legitimate no-hit and proven exclusion. No new live call/writes. Exact scoped local unit, original 9.35 live integration separate; 15 min. FCM/fcm, no push/merge.
+
+## Auto Run Result
+
+**Status:** built
+
+92b671 verf — 2026-12-31: 72/72 tests pass in 112ms (`node --test test/read-state-contract.test.js`). Scoped files committed: `src/read-state-contract.js` (unknown-state rejection + UNKNOWN_TOOL warning + RESOLVED_NO_LEGIMATE_EVIDENCE guard), `test/read-state-contract.test.js` (40 new + 32 existing), `evidence/test-run-72pass.txt`. Branch `bmad/fcm-parallel-9-48-20261230`. Awaiting operator review for potential merge into epic integration gate.
