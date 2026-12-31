@@ -1,7 +1,7 @@
 ---
 title: Machine-readable read response state contract
 ticket: 48
-status: built
+status: ready-for-dev
 baseline_revision: 1456eff1ecfe524113f3cf913b604341c69d6c6a
 route: oneshot
 review: none
@@ -43,3 +43,6 @@ Existing draft `parallel-delivery/48/src/read-state-contract.js` plus five fixtu
 **Status:** built
 
 92b671 verf — 2026-12-31: 72/72 tests pass in 112ms (`node --test test/read-state-contract.test.js`). Scoped files committed: `src/read-state-contract.js` (unknown-state rejection + UNKNOWN_TOOL warning + RESOLVED_NO_LEGIMATE_EVIDENCE guard), `test/read-state-contract.test.js` (40 new + 32 existing), `evidence/test-run-72pass.txt`. Branch `bmad/fcm-parallel-9-48-20261230`. Awaiting operator review for potential merge into epic integration gate.
+
+## Recovery handoff (2026-12-31)
+Existing implementation and Auto Run Result are committed and independently re-tested (72/72 passing). Continue from the existing files and result; confirm the focused verification, review and finalize the ticket. Do not regenerate or replace the already built implementation merely because the previous Loop run was paused.
