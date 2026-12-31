@@ -1,7 +1,7 @@
 ---
 title: Machine-readable read response state contract
 ticket: 48
-status: ready-for-dev
+status: built
 baseline_revision: 1456eff1ecfe524113f3cf913b604341c69d6c6a
 route: oneshot
 review: none
@@ -24,7 +24,7 @@ Own only _bmad-output/initiative-hindsight-trust/tickets/epic-km-orchestrator/pa
 
 ## Implementation Notes
 
-No implementation or acceptance yet.
+Implemented: `src/read-state-contract.js` with `validateResponseState(envelope, ctx)` and `classifyReadResponse(raw, ctx)` functions plus helper predicates (`hasProvenScopeExclusion`, `hasExplicitFailure`, `hasRetrySafeIndicator`, `hasResolvedEvidence`, `isLegitimateNoHit`). Five fixture files, 72 unit tests (node:test) — all pass. Key contract points: explicit unknown/empty state returns null + error codes, `RESOLVED_NO_LEGITIMATE_EVIDENCE` catches resolved empty-no-hit without legitimate no-hit signal, `UNKNOWN_TOOL` warns but does not early-return, `CONTRADICTION_*` fires for unresolvable state+evidence conflicts, `classifyReadResponse` rejects undefined state from derivation only for invalid defined states (pre-9.35 empty-results derive to resolved via `emptyResults` signal in `isLegitimateNoHit`). Evidence in `evidence/`.
 
 ## Plan Change Log
 
@@ -32,7 +32,7 @@ No implementation or acceptance yet.
 
 ## Review Triage Log
 
-- Independent QA pending.
+- 2026-12-31 fcm: QA unit pass — 72/72 tests pass, evidence saved. Committed scoped files (src/read-state-contract.js, test/, evidence/) to branch bmad/fcm-parallel-9-48-20261230. Built. Awaiting operator review and possible merge into epic integration gate.
 
 ## Continue with exact available captured shapes (controller 2026-12-31)
 
