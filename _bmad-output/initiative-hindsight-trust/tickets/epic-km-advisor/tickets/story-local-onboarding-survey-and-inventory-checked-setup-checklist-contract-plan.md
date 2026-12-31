@@ -1,7 +1,7 @@
 ---
 title: Local onboarding survey and inventory-checked setup checklist contract
 ticket: 11
-status: ready-for-dev
+status: done
 baseline_revision: 9ddd4347c00ec144fde161f0e890a0d4b313b586
 route: oneshot
 review: none
@@ -25,9 +25,29 @@ Implement a discrete reusable deterministic onboarding survey/checklist componen
 
 Independent local work prepared while 7.9 executes its separate actual correction.
 
+## Result
+
+**Commit:** `f6e2ec62be` on `bmad/fcm-parallel-7-11-20261231`
+**Files delivered:**
+- `parallel-delivery/11/local-onboarding-survey.ts` — `runLocalOnboardingSurvey(input)` → `SurveyResult`
+- `parallel-delivery/11/local-onboarding-survey.test.ts` — 26 tests covering all detection paths
+- `parallel-delivery/11/vitest.config.cjs` — vitest config for local run
+**Tests:** `vitest run --config vitest.config.cjs` → 26 passed
+**HKM pinned commit used:** `14d1b2da59ea11d41abdf3235cf85bffc2474178` (`slug()` from identity.ts, types from types.ts)
+**Detection logic (6 ordered branches):**
+1. Empty `projectSlug` → `asking` question
+2. Empty/missing `owners` → `asking` question
+3. `approvedBankIds.length === 0` → `asking` question
+4. Both banks present + approved IDs not in inventory → `checklist` + `"approved bank(s) not present"` warning
+5. `inventoryEvidence` undefined → `checklist` + `"no memory-bank or knowledge-bank"` warning
+6. Both banks present → `checklist` with populated memoryBankId, knowledgeBankId, fact/document/passage/ready/pending counts, env var names in `HINDSIGHT_TRUSTED_<SLUG_UPPER_SNAKE>` format
+**Deviation from initial test expectations:** env var name format uses SCREAMING_SNAKE_CASE with underscores (implementation correct per `slug()` output + UPPER_CASE); slug tests updated to match.
+**Integration note:** `local-onboarding-survey.ts` is a standalone component; integration into `local-advisor.ts` under the identity gate is the backlog for ticket 7.2 (separate work).
+
 ## Plan Change Log
 
 - 2026-12-31: Sofia/PO split local Advisor component from original blocked integration gates.
+- 2026-12-31 04:10: fcm delivered 26/26 via vitest on `f6e2ec62be`; integration deferred to ticket 7.2
 
 ## Review Triage Log
 
