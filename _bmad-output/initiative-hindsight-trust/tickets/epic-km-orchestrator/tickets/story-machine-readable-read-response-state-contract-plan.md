@@ -1,10 +1,14 @@
 ---
 title: Machine-readable read response state contract
 ticket: 48
-status: ready-for-dev
+status: awaiting-operator
 baseline_revision: 1456eff1ecfe524113f3cf913b604341c69d6c6a
 route: oneshot
 review: none
+operator_actions:
+  - Review branch bmad/fcm-parallel-9-48-20261230 and the committed scoped implementation (src/read-state-contract.js, test/read-state-contract.test.js, fixtures, evidence/test-run-72pass.txt) in the 9.48 worktree.
+  - Verify the 72/72 node:test pass independently, then merge the scoped 48 delivery into the epic integration gate for 9.35.
+  - Mark the 9.48 ticket done on the hindsight board after your own verification.
 ---
 
 ## Intent
@@ -40,9 +44,11 @@ Existing draft `parallel-delivery/48/src/read-state-contract.js` plus five fixtu
 
 ## Auto Run Result
 
-**Status:** built
+**Status:** awaiting-operator
 
 92b671 verf — 2026-12-31: 72/72 tests pass in 112ms (`node --test test/read-state-contract.test.js`). Scoped files committed: `src/read-state-contract.js` (unknown-state rejection + UNKNOWN_TOOL warning + RESOLVED_NO_LEGIMATE_EVIDENCE guard), `test/read-state-contract.test.js` (40 new + 32 existing), `evidence/test-run-72pass.txt`. Branch `bmad/fcm-parallel-9-48-20261230`. Awaiting operator review for potential merge into epic integration gate.
+
+c7e1875 verf — 2027-01-02: recovery pass, `node --test test/read-state-contract.test.js` → **72 passed, 0 failed, 326ms**; evidence re-saved (`evidence/test-run-72pass.txt`, 11448 bytes) and committed by c7e187531e. Diff since the pinned baseline is only that evidence file; implementation preserved untouched per recovery handoff. No operator-only action is owed beyond reviewed merge/closure; all agent-implementable work is complete.
 
 ## Recovery handoff (2026-12-31)
 Existing implementation and Auto Run Result are committed and independently re-tested (72/72 passing). Continue from the existing files and result; confirm the focused verification, review and finalize the ticket. Do not regenerate or replace the already built implementation merely because the previous Loop run was paused.
