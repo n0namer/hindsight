@@ -177,3 +177,11 @@ def test_schema_and_verdict_reject_string_boolean_with_valid_reason():
     assert validate_receipt(receipt).valid is False
     with pytest.raises(ValueError):
         AutopilotReceipt.model_validate(receipt)
+
+
+def test_schema_and_verdict_reject_malformed_optional_reversal_reason():
+    receipt = load("positive_action.json")
+    receipt["reversal_reason"] = 42
+    assert validate_receipt(receipt).valid is False
+    with pytest.raises(ValueError):
+        AutopilotReceipt.model_validate(receipt)

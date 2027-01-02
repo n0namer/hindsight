@@ -112,6 +112,8 @@ def validate_receipt(
             errors.append("reversal must be a string")
         elif not data["reversal"].strip():
             errors.append("reversal must be a non-empty string")
+    if "reversal_reason" in data and data["reversal_reason"] is not None and not isinstance(data["reversal_reason"], str):
+        errors.append("reversal_reason must be a string or null")
     if "irreversible" in data:
         if not isinstance(data["irreversible"], bool):
             errors.append("irreversible must be a boolean")
