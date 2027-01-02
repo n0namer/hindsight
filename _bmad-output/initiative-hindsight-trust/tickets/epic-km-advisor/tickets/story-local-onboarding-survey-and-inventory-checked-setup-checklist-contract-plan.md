@@ -1,7 +1,7 @@
 ---
 title: Local onboarding survey and inventory-checked setup checklist contract
 ticket: 11
-status: done
+status: ready-for-dev
 baseline_revision: 9ddd4347c00ec144fde161f0e890a0d4b313b586
 route: oneshot
 review: none
