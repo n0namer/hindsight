@@ -1,0 +1,17 @@
+version: 1
+target: "Standalone TypeScript MCP manager; Hindsight owns persistence, and the manager mediates scoped access through its API."
+layers: []
+rules:
+  - id: no-hardcoded-secrets
+    type: forbidden_security_finding
+    description: "Keep credentials in environment configuration or a secrets manager."
+    severity: error
+    steer: "Read credentials from the configured environment. Never commit or log secret values."
+  - id: no-direct-database-drivers
+    type: forbidden_import
+    description: "The manager must not access Hindsight's database directly."
+    severity: error
+    scope: "src/**"
+    pattern: "^(pg|mysql2|sqlite3|better-sqlite3)(/|$)"
+    adr: "docs/architecture/adr/0006-no-parallel-memory-platform.md"
+    steer: "Use the Hindsight API client for persistence; keep Hindsight the system of record."
