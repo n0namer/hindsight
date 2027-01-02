@@ -1,10 +1,11 @@
 ---
 title: Machine-readable read response state contract
 ticket: 48
-status: ready-for-dev
-baseline_revision: 1456eff1ecfe524113f3cf913b604341c69d6c6a
+status: done
+baseline_revision: '04a08fa01aa39bd891d6af48e3ab540000c6ccdb'
 route: oneshot
-review: none
+review: quick
+review_source: pinned
 operator_actions:
   - Review branch bmad/fcm-parallel-9-48-20261230 and the committed scoped implementation (src/read-state-contract.js, test/read-state-contract.test.js, fixtures, evidence/test-run-72pass.txt) in the 9.48 worktree.
   - Verify the 72/72 node:test pass independently, then merge the scoped 48 delivery into the epic integration gate for 9.35.
@@ -56,3 +57,7 @@ Existing implementation and Auto Run Result are committed and independently re-t
 ## Independent QA rearm — preserve explicit response state
 
 At a39734b668 classifyReadResponse({state:'unavailable',tool:'knowledge_search',results:[]}) returns resolved with no errors; the same happens with state:'ambiguous'. This silently changes explicit states and violates the mapper's stated rule that an explicit state must be validated, not overwritten. Add RED tests for both examples and other contradictory explicit-state evidence, then fix classification to validate explicit known states and reject contradictions instead of silently turning them into resolved. Review no-hit classification for evidence of an authorized in-scope search; an empty array alone does not prove scope. Preserve existing valid captured cases without inventing scope evidence. Run the node:test suite and report results. Limit writes to parallel-delivery/48 and this plan; no production integration claims.
+
+## Controller verification handoff — 2027-01-02
+
+Independent QA reproduced foreign project results and unscoped empty results being resolved. Scoped classification now checks project labels, removes foreign records, rejects unverifiable scope and preserves failure evidence. Focused node:test: 86 passed. Review this candidate without live writes or production integration claims.

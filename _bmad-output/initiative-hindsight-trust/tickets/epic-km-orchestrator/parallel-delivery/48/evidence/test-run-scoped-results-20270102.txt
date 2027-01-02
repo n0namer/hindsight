@@ -1,0 +1,3 @@
+Command: node --test test/read-state-contract.test.js
+Result: 86 passed, 0 failed
+New cases: foreign-only, mixed, unscoped empty, unverifiable project, failure evidence preserved.

@@ -194,8 +194,11 @@ function isLegitimateNoHit(envelope) {
     (isPlainObject(ev) && ev.result_count === 0) ||
     (isPlainObject(ev) && ev.no_hit === true);
 
+  const scope = envelope.scope;
+  const scoped = envelope.scope_applied === true ||
+    (isPlainObject(scope) && (isNonEmptyString(scope.project) || isNonEmptyString(scope.domain)));
   const hasAnyEmptySignal = emptyResults || emptyKF || emptyEvidenceItems || explicitNoHit;
-  if (!hasAnyEmptySignal) return false;
+  if (!scoped || !hasAnyEmptySignal) return false;
   if (hasProvenScopeExclusion(envelope)) return false;
   return true;
 }
@@ -327,6 +330,53 @@ function validateResponseState(envelope) {
   };
 }
 
+// Check returned records against the requested project before deriving a state.
+// A requested scope alone does not establish that a returned record belongs to it.
+function scopeResults(raw, ctx) {
+  if (!isPlainObject(ctx) || !isNonEmptyString(ctx.project)) return { raw };
+  const project = ctx.project;
+  if (isPlainObject(raw.scope) && isNonEmptyString(raw.scope.project) && raw.scope.project !== project) {
+    return { error: 'Response scope differs from requested project' };
+  }
+  const fields = ['results', 'knowledge_found', 'evidence_items'];
+  let found = 0, accepted = 0, foreign = 0, unknown = 0;
+  const filtered = { ...raw };
+  for (const field of fields) {
+    if (!Array.isArray(raw[field])) continue;
+    filtered[field] = raw[field].filter(item => {
+      found++;
+      if (!isPlainObject(item)) { unknown++; return false; }
+      const labels = [];
+      if (isNonEmptyString(item.project)) labels.push(item.project);
+      if (Array.isArray(item.tags)) for (const tag of item.tags) {
+        if (typeof tag === 'string' && /^project[:=]/.test(tag)) labels.push(tag.slice(8));
+      }
+      if (!labels.length) { unknown++; return false; }
+      if (labels.some(label => label !== project)) { foreign++; return false; }
+      accepted++; return true;
+    });
+  }
+  if (unknown) return { error: 'Returned record has no verifiable project scope' };
+  if (found) {
+    // Raw evidence may describe the unfiltered set. Rebuild only the clues used
+    // by this contract, without retaining foreign record contents.
+    if (hasExplicitFailure(raw)) filtered.backend_unavailable = true;
+    if (hasRetrySafeIndicator(raw)) filtered.retry_safe = true;
+    delete filtered.evidence;
+    delete filtered.in_scope_hit;
+    delete filtered.no_hit;
+    delete filtered.scope_excluded;
+    delete filtered.scope_exclusion_proven;
+    delete filtered.foreign_only;
+    delete filtered.excluded_by_scope;
+    delete filtered.foreign_matches_excluded;
+    delete filtered.reason;
+    filtered.scope = { project };
+    if (!accepted && foreign) filtered.scope_excluded = true;
+  }
+  return { raw: filtered };
+}
+
 /**
  * Pure mapper/classifier over a raw read-tool response. If the raw already
  * carries a machine-readable `state`, it is validated against the contract.
@@ -344,6 +394,12 @@ function classifyReadResponse(raw, ctx) {
     return { state: null, envelope: null, errors, diagnostics: errors };
   }
 
+  const scoped = scopeResults(raw, ctx);
+  if (scoped.error) {
+    pushError(errors, 'UNVERIFIED_RESULT_SCOPE', 'classify', scoped.error);
+    return { state: null, envelope: null, errors, diagnostics: errors };
+  }
+  raw = scoped.raw;
   const state = raw.state;
   if (typeof state !== 'undefined' && (typeof state !== 'string' || !READ_STATE_VALUES.includes(state))) {
     pushError(
@@ -361,6 +417,23 @@ function classifyReadResponse(raw, ctx) {
     return { state: null, envelope: raw, errors, diagnostics: errors };
   }
 
+  // An explicit, known machine-readable state is authoritative: validate it
+  // against the contract as-is and reject contradictions — never overwrite it
+  // with a derived state. (rearm: explicit unavailable/ambiguous with empty
+  // results was silently coerced to resolved.)
+  if (typeof state === 'string' && READ_STATE_VALUES.includes(state)) {
+    const result = validateResponseState(raw);
+    const mergedErrors = [...errors, ...result.errors];
+    return {
+      state: result.ok ? result.normalized.state : null,
+      envelope: result.ok ? result.normalized : raw,
+      errors: mergedErrors,
+      diagnostics: mergedErrors,
+    };
+  }
+
+  // Pre-9.35 raw responses without a machine-readable state: derive it from
+  // the same evidence rules (captured 3.20/7.9/3.23 shapes).
   const hasExcl = hasProvenScopeExclusion(raw);
   const hasFail = hasExplicitFailure(raw);
   const hasEvid = hasResolvedEvidence(raw);

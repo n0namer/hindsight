@@ -372,10 +372,10 @@ describe('hasResolvedEvidence', () => {
 
 describe('isLegitimateNoHit', () => {
   test('returns true for no_hit:true with empty results', () => {
-    assert.strictEqual(isLegitimateNoHit({ no_hit: true, results: [], evidence: { result_count: 0 } }), true);
+    assert.strictEqual(isLegitimateNoHit({ scope: { project: 'alpha' }, no_hit: true, results: [], evidence: { result_count: 0 } }), true);
   });
   test('returns true for evidence.result_count:0 with no scope exclusion', () => {
-    assert.strictEqual(isLegitimateNoHit({ evidence: { result_count: 0 }, results: [] }), true);
+    assert.strictEqual(isLegitimateNoHit({ scope: { project: 'alpha' }, evidence: { result_count: 0 }, results: [] }), true);
   });
   test('returns false when scope exclusion is proven', () => {
     assert.strictEqual(isLegitimateNoHit({ no_hit: true, results: [], scope_excluded: true }), false);
@@ -394,8 +394,8 @@ describe('classifyReadResponse on raw pre-9.35 responses', () => {
     assert.strictEqual(result.state, 'resolved', JSON.stringify(result.errors));
   });
 
-  test('raw without state, empty results → isLegitimateNoHit true via emptyResults signal → resolves to resolved', () => {
-    const raw = { results: [], tool: 'knowledge_search' };
+  test('raw without state, empty scoped results resolve to resolved', () => {
+    const raw = { results: [], tool: 'knowledge_search', scope: { project: 'alpha' } };
     const result = classifyReadResponse(raw);
     assert.strictEqual(result.state, 'resolved', JSON.stringify(result.errors));
   });
@@ -416,6 +416,120 @@ describe('classifyReadResponse on raw pre-9.35 responses', () => {
     const result = classifyReadResponse('not an object');
     assert.strictEqual(result.state, null);
     assert.ok(result.errors.length > 0);
+  });
+});
+
+// --- explicit machine-readable state must be VALIDATED, never overwritten ---
+// (rearm a39734b668..04a08fa01a: unavailable/ambiguous + empty results were
+// silently coerced to resolved)
+
+describe('classifyReadResponse preserves explicit known state (no silent coercion)', () => {
+  test('explicit state unavailable with empty results is NOT coerced to resolved', () => {
+    const raw = { state: 'unavailable', tool: 'knowledge_search', results: [] };
+    const result = classifyReadResponse(raw);
+    assert.notStrictEqual(result.state, 'resolved', 'unavailable must not silently become resolved');
+    assert.strictEqual(result.state, null, JSON.stringify(result.errors));
+    const codes = result.errors.map(e => e.code);
+    assert.ok(codes.includes('UNAVAILABLE_NO_EXPLICIT_FAILURE'), 'expected UNAVAILABLE_NO_EXPLICIT_FAILURE: ' + JSON.stringify(codes));
+    assert.ok(codes.includes('UNAVAILABLE_NO_RETRY_SAFE'), 'expected UNAVAILABLE_NO_RETRY_SAFE: ' + JSON.stringify(codes));
+  });
+
+  test('explicit state ambiguous with empty results is NOT coerced to resolved', () => {
+    const raw = { state: 'ambiguous', tool: 'knowledge_search', results: [] };
+    const result = classifyReadResponse(raw);
+    assert.notStrictEqual(result.state, 'resolved', 'ambiguous must not silently become resolved');
+    assert.strictEqual(result.state, null, JSON.stringify(result.errors));
+    const codes = result.errors.map(e => e.code);
+    assert.ok(codes.includes('AMBIGUOUS_NO_SCOPE_EXCLUSION'), 'expected AMBIGUOUS_NO_SCOPE_EXCLUSION: ' + JSON.stringify(codes));
+  });
+
+  test('explicit unavailable with failure but missing retry-safe is rejected, not resolved', () => {
+    const raw = { state: 'unavailable', tool: 'knowledge_search', error: { code: 'BANK_UNAVAILABLE', message: 'down' } };
+    const result = classifyReadResponse(raw);
+    assert.notStrictEqual(result.state, 'resolved');
+    assert.strictEqual(result.state, null, JSON.stringify(result.errors));
+    const codes = result.errors.map(e => e.code);
+    assert.ok(codes.includes('UNAVAILABLE_NO_RETRY_SAFE'), 'expected UNAVAILABLE_NO_RETRY_SAFE: ' + JSON.stringify(codes));
+  });
+
+  test('explicit resolved with proven scope exclusion is rejected, not rendered resolved', () => {
+    const raw = {
+      state: 'resolved',
+      tool: 'knowledge_search',
+      scope_excluded: true,
+      results: [{ id_sha256: 'abc' }],
+      evidence: { result_count: 1 },
+    };
+    const result = classifyReadResponse(raw);
+    assert.strictEqual(result.state, null, JSON.stringify(result.errors));
+    const codes = result.errors.map(e => e.code);
+    assert.ok(codes.includes('CONTRADICTION_RESOLVED_SCOPE_EXCLUDED'), 'expected CONTRADICTION_RESOLVED_SCOPE_EXCLUDED: ' + JSON.stringify(codes));
+  });
+
+  test('explicit resolved with explicit failure is rejected, not rendered resolved', () => {
+    const raw = {
+      state: 'resolved',
+      tool: 'knowledge_search',
+      error: { code: 'BANK_UNAVAILABLE', message: 'down' },
+      retry_safe: true,
+      results: [{ id_sha256: 'abc' }],
+    };
+    const result = classifyReadResponse(raw);
+    assert.strictEqual(result.state, null, JSON.stringify(result.errors));
+    const codes = result.errors.map(e => e.code);
+    assert.ok(codes.includes('CONTRADICTION_RESOLVED_EXPLICIT_FAILURE'), 'expected CONTRADICTION_RESOLVED_EXPLICIT_FAILURE: ' + JSON.stringify(codes));
+  });
+
+  test('explicit ambiguous with in-scope resolved evidence is rejected, not rendered ambiguous', () => {
+    const raw = {
+      state: 'ambiguous',
+      tool: 'knowledge_search',
+      scope_excluded: true,
+      results: [{ id_sha256: 'abc' }],
+      evidence: { result_count: 1, in_scope_hit: true },
+    };
+    const result = classifyReadResponse(raw);
+    assert.strictEqual(result.state, null, JSON.stringify(result.errors));
+    const codes = result.errors.map(e => e.code);
+    assert.ok(codes.includes('CONTRADICTION_AMBIGUOUS_WITH_EVIDENCE'), 'expected CONTRADICTION_AMBIGUOUS_WITH_EVIDENCE: ' + JSON.stringify(codes));
+  });
+
+  test('explicit valid unavailable (failure + retry-safe) stays unavailable even with empty results', () => {
+    const raw = {
+      state: 'unavailable',
+      tool: 'knowledge_search',
+      error: { code: 'BANK_UNAVAILABLE', message: 'down' },
+      retry_safe: true,
+      results: [],
+    };
+    const result = classifyReadResponse(raw);
+    assert.strictEqual(result.state, 'unavailable', JSON.stringify(result.errors));
+    assert.strictEqual(result.errors.length, 0, JSON.stringify(result.errors));
+  });
+
+  test('explicit valid ambiguous (proven scope exclusion) stays ambiguous even with empty results', () => {
+    const raw = {
+      state: 'ambiguous',
+      tool: 'knowledge_search',
+      scope_excluded: true,
+      results: [],
+      reason: 'foreign_scope_excluded',
+    };
+    const result = classifyReadResponse(raw);
+    assert.strictEqual(result.state, 'ambiguous', JSON.stringify(result.errors));
+    assert.strictEqual(result.errors.length, 0, JSON.stringify(result.errors));
+  });
+
+  test('explicit valid resolved (in-scope hit) stays resolved with evidence', () => {
+    const raw = {
+      state: 'resolved',
+      tool: 'knowledge_search',
+      results: [{ id_sha256: 'abc' }],
+      evidence: { result_count: 1, in_scope_hit: true },
+    };
+    const result = classifyReadResponse(raw);
+    assert.strictEqual(result.state, 'resolved', JSON.stringify(result.errors));
+    assert.strictEqual(result.errors.length, 0, JSON.stringify(result.errors));
   });
 });
 
@@ -479,4 +593,27 @@ test('READ_TOOLS contains knowledge_search, memory_recall, reflect, assist', () 
 test('evidence dir is writable (sanity)', () => {
   const evidenceDir = path.join(__dirname, '..', 'evidence');
   assert.ok(fs.existsSync(evidenceDir), 'evidence dir should exist');
+});
+
+test('scoped foreign-only results cannot resolve', () => {
+  const r = classifyReadResponse({tool:'knowledge_search',results:[{id:'secret-foreign',tags:['project:beta','domain:work']}]},{project:'alpha'});
+  assert.strictEqual(r.state, 'ambiguous');
+  assert.ok(!JSON.stringify(r.envelope).includes('foreign","'));
+});
+test('unscoped empty results do not prove an authorized no-hit', () => {
+  assert.strictEqual(classifyReadResponse({tool:'knowledge_search',results:[]},{project:'alpha'}).state, null);
+});
+test('scoped matching result resolves and mixed foreign result is removed', () => {
+  const r = classifyReadResponse({tool:'knowledge_search',results:[{id:'a',tags:['project:alpha']},{id:'b',tags:['project:beta']}]},{project:'alpha'});
+  assert.strictEqual(r.state,'resolved');
+  assert.strictEqual(r.envelope.in_scope_hit,true);
+});
+test('unverifiable result scope cannot resolve for a requested project', () => {
+  assert.strictEqual(classifyReadResponse({tool:'knowledge_search',results:[{id:'x'}]},{project:'alpha'}).state,null);
+});
+
+test('scope filtering preserves explicit backend failure and retry evidence', () => {
+  const r = classifyReadResponse({tool:'knowledge_search',results:[{id:'a',tags:['project:alpha']}],
+    evidence:{backend_unavailable:true,retry_safe:true}},{project:'alpha'});
+  assert.strictEqual(r.state,'unavailable');
 });
