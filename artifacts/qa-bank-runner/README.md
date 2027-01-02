@@ -24,6 +24,10 @@ is excluded and reported, never returned bare.
   - marker present with a complete envelope -> `STRIP INFO` (informational).
   One line per verdict; exit 0 only when nothing was FAIL. The same logic is what
   the live flow runs on `responses-<ts>/fanout.json`.
+- Pure record check: `run-qa-e2e.sh --record-check <body-file.json> '<ids>'` -
+  reads a response body, computes its SHA-256, and records one `SCENARIO` row from
+  the ids passed, proving the per-scenario SHA/ID recording behind the five-scenario
+  suite. Exit 0 only when a SHA-256 is computed and the row is printed.
 
 ## Stripped-field fixture marker
 
@@ -46,7 +50,33 @@ informational WARN, present-bare = leaked FAIL.
 - `ENV-ALL` - envelope completeness on every `results[]` item; any bare item names
   its id and FAILs.
 - `STRIP-1` - stripped-field marker rule on the same fan-out result.
+- `S1`..`S5` - the five PRD acceptance scenarios, recorded as a suite with
+  per-scenario ids and the SHA-256 of each response (see below).
 - `CLEANUP`, `CLEANUP2` - delete + post-delete probe for both banks.
+
+## Five PRD acceptance scenarios (recorded suite)
+
+Ticket 9.12 runs the five PRD `Acceptance Scenarios` as ONE recorded suite. The
+report's `scenarios[]` holds one entry per scenario with `{id, name, verdict,
+sha256, ids, detail}` where `sha256` is the SHA-256 of the scenario's response(s)
+and `ids` the returned memory/fact/document ids. A red scenario (`FAIL`) stops the
+run and is reported with its evidence; `MANUAL` steps are operator-owned and never
+a fabricated `PASS`.
+
+1. `S1` multi-project isolation (both directions) - A-scoped recall returns only A
+   ids, B-scoped only B ids, no cross leak. Checked in-repo against the two Q/A
+   banks.
+2. `S2` guest denial - an unauthenticated call is refused 401/403 (checked in-repo
+   via a bogus bearer). The "never lands in `hermes`" readback and "guest sees only
+   its `guest-<slug>` bank" halves need the identity-gated guest token -> operator.
+3. `S3` owner fan-out with per-fact provenance - the `FANOUT`/`ENV-ALL`/`STRIP-1`
+   checks. Guest fan-out denied needs the guest token -> operator (OQ2).
+4. `S4` no caller-chosen bank - a call naming a foreign/nonexistent bank is
+   refused/overridden and no bank is created for a new project slug. Registry
+   policy + bank-list introspection live on the deployed KM -> operator.
+5. `S5` trust-domain creation - an owner-confirmed guest registry entry creates
+   `guest-<slug>` on first write; an ordinary project creates only a tag ->
+   operator.
 
 ## Writes
 
@@ -74,6 +104,6 @@ EXPECTED-GAP / MANUAL are reported but MANUAL only blocks the `RESULT PASS` verd
 
 ## Local status
 
-`bash -n` and `--dry-run` verified locally; `--assert-envelope` verified against
-local complete/leak/absent fixtures. Full live run not executed locally, not
-uploaded - it is the operator's step above.
+`bash -n`, `--dry-run`, `--record-check`, and `--assert-envelope` verified locally
+(against local fixtures). Full live run not executed locally, not uploaded - it is
+the operator's step above.

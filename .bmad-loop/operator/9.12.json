@@ -1,0 +1,17 @@
+{
+  "actions": [
+    "On vps190 with docker access to hindsight-project-stargrad-knowledge-manager-1 and the owner-gated HINDSIGHT_API_TENANT_API_KEY inside the container, copy artifacts/qa-bank-runner/run-qa-e2e.sh to /var/tmp/km-qa-e2e/ and run it (optionally --keep) so the five PRD acceptance scenarios execute against the km-qa-* QA banks and the report's scenarios[] records per-scenario ids and the SHA-256 of each response.",
+    "Confirm the S2 guest-denial identity half on the deployed KM: with an identity-gated guest token, assert that a guest calling KM or hermes gets 401/403 (never lands in hermes) and that the guest reads back only its own guest-<slug> bank; record the evidence in the report.",
+    "Confirm the S3 guest fan-out denied half: an identity-gated guest attempt at a fan-out recall is denied (401/403/404) while the owner fan-out in the suite keeps per-fact provenance; record the guest-denied evidence.",
+    "Confirm the S4 no-caller-chosen-bank registry policy on the deployed KM: a recall/write naming a foreign or nonexistent bank is refused or overridden, the bank list before/after is unchanged, and a write tagged for a brand-new project slug creates only a project tag and never a new bank; record the before/after bank list.",
+    "Confirm the S5 trust-domain creation: add an owner-confirmed guest registry entry for a guest domain, issue the first approved write, and verify it creates exactly guest-<slug> (lowercase, server-assigned) and that an ordinary new project creates only a tag; record the created bank id.",
+    "Return the report-<ts>.json plus responses-<ts>/ (with scenarios[] per-scenario ids and SHA-256) to the orchestrator as the acceptance evidence; the orchestrator marks the ticket done after its own verification."
+  ],
+  "followup_review_recommended": false,
+  "parked_at": "2027-01-02",
+  "ref": "9.12",
+  "run_id": "20270101-235628-dc37",
+  "source": "tickets",
+  "spec_file": "_bmad-output/initiative-hindsight-trust/tickets/epic-km-orchestrator/tickets/story-e2e-acceptance-of-the-five-prd-scenarios-plan.md",
+  "story_key": "9.12"
+}
