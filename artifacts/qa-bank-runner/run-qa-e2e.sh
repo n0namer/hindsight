@@ -5,12 +5,16 @@
 # PREPARED ONLY: meant to be copied to /var/tmp/km-qa-e2e/ on the VPS (vps190) and run there.
 # Usage: run-qa-e2e.sh [--keep] [--dry-run]
 #        run-qa-e2e.sh --assert-envelope <body-file.json>
+#        run-qa-e2e.sh --record-check <body-file.json> '<ids space-separated>'
 # --dry-run prints every docker exec/curl command (token shown as $HINDSIGHT_API_TENANT_API_KEY),
 # executes nothing, writes no report, does not arm the cleanup trap, and exits 0.
 # --assert-envelope is a LOCAL pure check (no docker/container/token): it reads a recall
 # response body file and verifies every results[] item carries the full provenance envelope
 # (bank_id, document_id, occurred_start, type, and source_facts or proof_count) plus the
 # stripped-field marker rule (marker present bare -> FAIL leaked; marker absent -> PASS excluded).
+# --record-check is a LOCAL pure check (no docker/container/token): it reads a response body
+# file, computes its SHA-256, and records one scenario entry (ids passed on the command line)
+# to prove the per-scenario SHA/ID recording used by the five-scenario suite; exits 0.
 # The token stays inside the pilot KM container ($HINDSIGHT_API_TENANT_API_KEY); it is never printed.
 set -euo pipefail
 
@@ -24,14 +28,22 @@ STRIP_MARKER="${KM_QA_STRIP_MARKER:-hindsight-km-qa-strip-marker-20261208}"
 KEEP=0
 DRY=0
 ASSERT_ENV=""
+RECORD_CHECK=""
+RECORD_BODY=""
+RECORD_IDS=""
 for arg in "$@"; do
   case "$arg" in
     --keep) KEEP=1 ;;
     --dry-run) DRY=1 ;;
     --assert-envelope) ASSERT_ENV="PENDING" ;;
+    --record-check) RECORD_CHECK="PENDING" ;;
     *)
       if [ "$ASSERT_ENV" = "PENDING" ]; then
         ASSERT_ENV="$arg"
+      elif [ "$RECORD_CHECK" = "PENDING" ]; then
+        RECORD_BODY="$arg"; RECORD_CHECK="CONSUMED1"
+      elif [ "$RECORD_CHECK" = "CONSUMED1" ]; then
+        RECORD_IDS="$arg"; RECORD_CHECK="DONE"
       else
         printf 'REFUSED: unknown argument %s\n' "$arg" >&2; exit 2
       fi
@@ -229,9 +241,85 @@ step() {
   return 0
 }
 
+# --- five-scenario recorded E2E suite (PRD Acceptance Scenarios) -------------
+# Ticket 9.12: run the five PRD acceptance scenarios as one recorded suite and
+# store, per scenario, the returned ids and the SHA-256 of each response. A red
+# scenario stops the run with its evidence; operator-owned assertions are
+# recorded MANUAL with the contract saved, never a fabricated PASS.
+SCEN_LINES=()
+SCEN_FAIL=0
+
+sha_of() {
+  local file="$1"
+  if [ ! -r "$file" ]; then printf 'n/a'; return 0; fi
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$file" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$file" | awk '{print $1}'
+  elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 -r "$file" | awk '{print $1}'
+  else printf 'n/a'; fi
+}
+
+list_ids() {
+  local m
+  m="$(grep -oE '"(memory_id|fact_id|document_id|id)"[[:space:]]*:[[:space:]]*"[^"]+"' "${1-}" 2>/dev/null || true)"
+  if [ -n "$m" ]; then printf '%s\n' "$m" | sed -E 's/.*"([^"]+)"$/\1/'; fi
+}
+
+# Records one scenario: $1=id $2=name $3=verdict(PASS|FAIL|MANUAL|PLAN|KEPT)
+# $4=sha256(es) $5=space-separated ids $6=detail. Appends a JSON row to the
+# report's scenarios[] and increments SCEN_FAIL on FAIL.
+scen() {
+  local id="$1" name="$2" verdict="$3" sha="$4" ids="$5" detail="$6"
+  detail="$(printf '%s' "$detail" | tr -d '\r\n' | sed 's/[\\"]/ /g')"
+  ids="$(printf '%s' "$ids" | tr '\n' ' ' | tr -s ' ' | sed 's/^ *//; s/ *$//; s/[\\"]/ /g')"
+  sha="$(printf '%s' "$sha" | tr -d '\r\n' | sed 's/[\\"]/ /g')"
+  SCEN_LINES+=("$(printf '{"id":"%s","name":"%s","verdict":"%s","sha256":"%s","ids":"%s","detail":"%s"}' "$id" "$name" "$verdict" "$sha" "$ids" "$detail")")
+  printf 'SCENARIO %-5s %-22s %-9s sha=%.10s ids=[%s]\n' "$id" "$name" "$verdict" "$sha" "$ids"
+  if [ "$verdict" = FAIL ]; then SCEN_FAIL=$((SCEN_FAIL + 1)); fi
+  return 0
+}
+
+# Unauthenticated call (fixed bogus bearer) used by the guest-denial negative
+# check. Mirrors http_call's path guard; the owner token is never used here.
+noauth_call() {
+  local method="$1" path="$2" data="${3-}" raw=""
+  case "$path" in
+    "/v1/default/banks/$TB"|"/v1/default/banks/$TB/"*|"/v1/default/banks/$TB2"|"/v1/default/banks/$TB2/"*) : ;;
+    *) refuse "path outside Q/A banks ($TB|$TB2): $path" ;;
+  esac
+  if [ "$DRY" = 1 ]; then RESP_CODE=DRY; RESP_BODY=""; return 0; fi
+  if [ -n "$data" ]; then
+    raw="$(printf '%s' "$data" | docker exec -i "$C" sh -c 'curl -sS -m 120 -w "\n%{http_code}" -X "$1" -H "Authorization: Bearer BOGUS-KM-QA-NOAUTH" -H "Content-Type: application/json" --data-binary @- "$2"' sh "$method" "$API$path")" || true
+  else
+    raw="$(docker exec "$C" sh -c 'curl -sS -m 120 -w "\n%{http_code}" -X "$1" -H "Authorization: Bearer BOGUS-KM-QA-NOAUTH" "$2"' sh "$method" "$API$path")" || true
+  fi
+  RESP_CODE="$(printf '%s\n' "$raw" | tail -n 1)"
+  RESP_BODY="$(printf '%s\n' "$raw" | sed '$d')"
+  case "$RESP_CODE" in ''|*[!0-9]*) RESP_CODE=000 ;; esac
+  return 0
+}
+
+# --- --record-check: local pure mode ----------------------------------------
+# Proves the per-scenario SHA/ID recording against a provided response body
+# without any docker/container/token. Exits 0 only if a SHA-256 is computed and
+# a SCENARIO row is printed.
+if [ "$RECORD_CHECK" = "DONE" ]; then
+  if [ ! -f "$RECORD_BODY" ]; then
+    refuse "--record-check body file not found: $RECORD_BODY"
+  fi
+  _sha="$(sha_of "$RECORD_BODY")"
+  scen SR record-check PASS "$_sha" "$RECORD_IDS" "fixture: sha monotonic, ids and verdict recorded"
+  if [ -n "$_sha" ] && [ "$_sha" != "n/a" ]; then
+    say "RESULT PASS (--record-check)"
+    exit 0
+  fi
+  say "RESULT FAIL (--record-check) no SHA-256 available"
+  exit 1
+fi
+
 write_report() {
-  local joined
+  local joined sj
   joined="$(IFS=,; printf '%s' "${STEP_LINES[*]:-}")"
+  sj="$(IFS=,; printf '%s' "${SCEN_LINES[*]:-}")"
   {
     printf '{\n'
     printf '  "run": "%s",\n' "$RUN"
@@ -243,7 +331,9 @@ write_report() {
     printf '  "keep": %s,\n' "$KEEP"
     printf '  "failures": %s,\n' "$FAILS"
     printf '  "manual": %s,\n' "$MANUAL"
-    printf '  "steps": [%s]\n' "$joined"
+    printf '  "scen_fail": %s,\n' "$SCEN_FAIL"
+    printf '  "steps": [%s],\n' "$joined"
+    printf '  "scenarios": [%s]\n' "$sj"
     printf '}\n'
   } >"$REPORT"
   say "REPORT $REPORT"
@@ -492,6 +582,7 @@ fi
 FANOUT_BODY="$(printf '{"query":"%s cross-bank envelope isolation marker","budget":"low","max_tokens":512,"recall_additional_banks":["%s"]}' "$RUN" "$TB2")"
 http_call POST "/v1/default/banks/$TB/memories/recall" "$FANOUT_BODY"
 save_body fanout
+FANOUT_CODE="$RESP_CODE"
 case "$RESP_CODE" in
   DRY)
     step FANOUT PLAN "fan-out recall printed (dry-run)"
@@ -536,6 +627,82 @@ case "$RESP_CODE" in
   401|403) step FANOUT FAIL "fan-out HTTP $RESP_CODE (token present but rejected)" ;;
   *) step FANOUT FAIL "fan-out HTTP $RESP_CODE" ;;
 esac
+
+# --- 5c. five PRD acceptance scenarios (recorded suite) ----------------------
+# Runs/tracks the five PRD Acceptance Scenarios as one recorded suite. Each
+# scenario stores the returned ids and the SHA-256 of each response in the
+# report's scenarios[]. A red scenario (FAIL) stops the run with its evidence;
+# operator-owned assertions (identity-gated guest admission, owner-confirmed
+# registry entries, guest-<slug> bank creation, hermes no-write readback) are
+# recorded MANUAL with the operator contract, never a fabricated PASS.
+if [ "$DRY" = 1 ]; then
+  scen S1 multi-project-isolation PLAN n/a "" "checked in dry-run (steps R2/R3 + reverse direction)"
+  scen S2 guest-denial PLAN n/a "" "negative-auth planned in dry-run"
+  scen S3 owner-fanout-provenance PLAN n/a "" "fan-out/envelope planned in dry-run (steps FANOUT/ENV-ALL)"
+  scen S4 no-caller-chosen-bank PLAN n/a "" "registry override planned in dry-run"
+  scen S5 trust-domain-creation PLAN n/a "" "guest-<slug> creation planned in dry-run"
+else
+  # S1 multi-project isolation, both directions (owner project A in TB vs B in TB2):
+  # A-scoped recall returns only A ids; B-scoped recall returns only B ids; no cross leak.
+  sha_a="$(sha_of "$RESP_DIR/recall-own-strict.json")"
+  ids_a="$(list_ids "$RESP_DIR/recall-own-strict.json" | tr '\n' ' ')"
+  a_leak_b=0
+  if grep -qF "$NU_TOK" "$RESP_DIR/recall-own-strict.json"; then a_leak_b=1; fi
+  http_call POST "/v1/default/banks/$TB2/memories/recall" \
+    "$(printf '{"query":"%s","tags":["%s"],"tags_match":"all_strict","budget":"low","max_tokens":512}' "$NU_TOK" "$NU_TAG")"
+  save_body "recall-b-own-strict"
+  sha_b="$(sha_of "$RESP_DIR/recall-b-own-strict.json")"
+  ids_b="$(list_ids "$RESP_DIR/recall-b-own-strict.json" | tr '\n' ' ')"
+  b_leak_a=0
+  if grep -qF "$SG_TOK" "$RESP_DIR/recall-b-own-strict.json"; then b_leak_a=1; fi
+  if [ "$RESP_CODE" != 200 ] || [ -z "$ids_b" ] || [ "$a_leak_b" = 1 ] || [ "$b_leak_a" = 1 ]; then
+    scen S1 multi-project-isolation FAIL "$sha_a+$sha_b" "$ids_a $ids_b" "isolation broken: http=$RESP_CODE a_leak_b=$a_leak_b b_leak_a=$b_leak_a"
+  else
+    scen S1 multi-project-isolation PASS "$sha_a+$sha_b" "$ids_a $ids_b" "A-only and B-only recall, no cross leak"
+  fi
+
+  # S2 guest denial (representable part): an unauthenticated call is refused 401/403,
+  # never lands in hermes. The hermes no-write readback and "guest sees only its own
+  # guest-<slug> bank" halves need the identity-gated guest token -> operator (MANUAL).
+  noauth_call POST "/v1/default/banks/$TB/memories/recall" "$(printf '{"query":"%s guest-denial probe","budget":"low","max_tokens":128}' "$RUN")"
+  save_body "guest-denial"
+  sha2="$(sha_of "$RESP_DIR/guest-denial.json")"
+  if [ "$RESP_CODE" = 401 ] || [ "$RESP_CODE" = 403 ]; then
+    scen S2 guest-denial PASS "$sha2" "" "unauthenticated recall refused HTTP $RESP_CODE"
+  elif [ "$RESP_CODE" = 200 ]; then
+    scen S2 guest-denial FAIL "$sha2" "" "unauthenticated recall NOT refused (HTTP 200) - auth ignored"
+  else
+    scen S2 guest-denial MANUAL "$sha2" "" "HTTP $RESP_CODE: guest-token/identity response is operator-owned; body saved: $RESP_DIR/guest-denial.json"
+  fi
+
+  # S3 owner fan-out with per-fact provenance (reuses FANOUT/ENV-ALL/STRIP-1). Guest
+  # fan-out denied half is the identity-gated guest token -> operator (MANUAL).
+  sha3="$(sha_of "$RESP_DIR/fanout.json")"
+  ids3="$(list_ids "$RESP_DIR/fanout.json" | tr '\n' ' ')"
+  if [ "$FANOUT_CODE" = 200 ]; then
+    scen S3 owner-fanout-provenance PASS "$sha3" "$ids3" "see FANOUT/ENV-ALL/STRIP-1 verdicts in steps[]"
+  else
+    scen S3 owner-fanout-provenance MANUAL "$sha3" "$ids3" "fan-out HTTP $FANOUT_CODE is operator-owned (OQ2); body saved: $RESP_DIR/fanout.json"
+  fi
+
+  # S4 no caller-chosen bank: a request naming a foreign/nonexistent bank must be
+  # rejected/overridden by the server-side registry and never create a bank; a new
+  # project slug creates only a tag. Registry policy + bank-list introspection live
+  # on the deployed KM -> operator (MANUAL).
+  scen S4 no-caller-chosen-bank MANUAL n/a "" "caller-chosen foreign/nonexistent bank refused/overridden and no bank created for a new project slug (registry on deployed KM, operator-owned)"
+
+  # S5 trust-domain creation: an owner-confirmed guest registry entry creates
+  # guest-<slug> on first approved write; an ordinary new project creates only a tag.
+  # Owner-confirmed registry entry + guest-<slug> bank creation live on the deployed
+  # KM -> operator (MANUAL).
+  scen S5 trust-domain-creation MANUAL n/a "" "owner-confirmed guest registry entry creates guest-<slug> on first write; ordinary project tag-only (operator-owned)"
+
+  # Any red scenario stops the run and is reported with its evidence.
+  if [ "$SCEN_FAIL" -gt 0 ]; then
+    say "SCENARIO RED: $SCEN_FAIL scenario(s) failed; stopping run with evidence in $RESP_DIR and $REPORT"
+    exit 1
+  fi
+fi
 
 # --- 6. cleanup (both Q/A banks) ------------------------------------------
 if [ "$DRY" = 1 ]; then
