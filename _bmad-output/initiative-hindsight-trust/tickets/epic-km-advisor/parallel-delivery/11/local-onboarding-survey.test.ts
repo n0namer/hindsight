@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { runLocalOnboardingSurvey } from "./local-onboarding-survey";
 
+it("does not recommend an inventoried bank absent from the approved list", () => {
+  const result = runLocalOnboardingSurvey({
+    projectSlug: "alpha",
+    owners: ["alice@example.com"],
+    guests: [],
+    approvedBankIds: ["approved-bank"],
+    inventoryEvidence: { memoryBank: { bank_id: "foreign-bank" } },
+  });
+  if (result.mode === "checklist") {
+    expect(result.checklist.memoryBankId).not.toBe("foreign-bank");
+    expect(result.checklist.memoryBankReady).not.toBe(true);
+  }
+});
+
 const INPUT_FIXTURES_DIR = "./fixtures";
 function fixturePath(name: string): string {
   return `${INPUT_FIXTURES_DIR}/${name}`;
