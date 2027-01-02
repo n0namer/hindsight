@@ -535,3 +535,63 @@ covers = ["R2", "R10"]
 after = [37]
 hitl = false
 risk = "medium"
+# Owner-directed adaptive bank policy replan, 2027-01-02. Local-only;
+# independent components land before integration; existing active plans untouched.
+
+[[entry]]
+id = 49
+type = "story"
+title = "Instance-qualified Hindsight client routing"
+description = "Implement the actual HKM client boundary for configured authorized Hindsight instances, using instance_id and bank kind plus bank_id as distinct identity; preserve the single-instance configuration as a compatibility path. Own a separate instance-routing module and its tests; integration into existing shared server entrypoints belongs to 52. No bank writes, credential logging, VPS or shared database mutation."
+verify = "Two independent local HTTP stubs expose the same bank_id but different facts: authorized requests route to the intended endpoint, unknown instance and unauthorized bank fail closed, and failure of one endpoint cannot switch the other endpoint. Existing single-instance behavior remains covered."
+covers = ["R1", "R11"]
+after = []
+unknown = "Verify BMAD ticket-store routing into a separately owned HKM worktree pinned to the accepted candidate before dispatch."
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 50
+type = "story"
+title = "Persistent instance-qualified bank catalog"
+description = "Implement a local durable HKM catalog and deterministic refresh reconciliation keyed by (instance_id, bank_kind, bank_id); record discovered identity, provenance, freshness and explicitly approved access separately from inferred project/area and purpose. Own a separate catalog module and tests; runtime wiring belongs to 52. Preserve existing banks; do not create or modify any Hindsight bank."
+verify = "Repeated fixture inventory yields one stable entry per composite identity, equal bank_id across two instances stays distinct, external additions or changes are reconciled, legacy is retained, and stale/failed inventory never grants access; restart and reload preserve the catalog."
+covers = ["R4", "R11", "R12"]
+after = []
+unknown = "Verify BMAD ticket-store routing into a separately owned HKM worktree pinned to the accepted candidate before dispatch."
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 51
+type = "story"
+title = "Evidence-grounded adaptive bank guidance"
+description = "Implement and test a separate HKM guidance component using versioned, source-cited practices to propose existing or new project/area bank organization and one material clarification when context is incomplete; prefixes are hints and do not authorize. Keep recommendations separate from creation, writes and permissions; integration belongs to 52."
+verify = "A project containing development and marketing gets sourced context-sensitive suggestions, missing context triggers a focused question, unverified catalog claims are labelled, and no suggestion creates a bank or exposes an unauthorized bank."
+covers = ["R2", "R5", "R13"]
+after = []
+unknown = "Verify BMAD ticket-store routing into a separately owned HKM worktree pinned to the accepted candidate before dispatch."
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 52
+type = "story"
+title = "Integrate multi-instance catalog and curator routing"
+description = "Integrate the verified outputs of 49–51 into the actual local HKM candidate, including configured instance selection, startup/incremental discovery, permission-checked bank selection, legacy compatibility, and cross-bank analogy search with per-result instance/bank/source provenance. Own shared HKM entrypoints and integration tests; do not alter production or shared live banks."
+verify = "Isolated two-instance integration tests prove same bank_id does not mix data, repeat startup is idempotent, explicit permitted bank reads work, foreign/unknown banks fail closed, stale or unavailable instances do not leak/fallback, and existing single-instance callers retain behavior."
+covers = ["R1", "R2", "R4", "R5", "R11", "R12", "R13"]
+after = [49, 50, 51]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 53
+type = "story"
+title = "End-to-end adaptive curator and multi-instance acceptance"
+description = "Run a real local end-to-end acceptance of the integrated HKM and two isolated Hindsight instances. Preserve the earlier 7.9 receipt; use separately owned disposable fixtures and explicit approval for any new write, without replaying prior durable effects. Record exact versions, models, SHAs, operation IDs, provenance and cleanup disposition."
+verify = "At least three real curator/agent turns extract details, a separately confirmed write reaches terminal receipt/readback, later search and curator reuse cite the stored facts, duplicate replay is skipped, same-named banks across two instances remain isolated, permitted cross-bank analogies carry provenance, and unauthorized/unavailable paths fail closed."
+covers = ["R10", "R11", "R12", "R13"]
+after = [52]
+hitl = false
+risk = "high"

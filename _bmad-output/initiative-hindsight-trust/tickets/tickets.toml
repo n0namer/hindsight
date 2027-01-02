@@ -65,6 +65,6 @@ after = [{ epic = 2, needs = "caller identity at 8.3/8.6" }] # declared interfac
 id = 9
 slug = "epic-km-orchestrator"
 title = "KM orchestrator (bank routing, registry, autopilot)"
-description = "The Knowledge Manager decides bank and project tag for every write and read from caller identity and a server-owned registry: owner projects stay tags in `hermes`, only a trust-domain boundary (guest domain, shared library) gets a physical bank, requested banks are ignored, owners fan out with per-fact provenance while guests stay single-bank, autopilot acts within policy with audited overrides, and lifecycle and failure paths fail closed or hold for review. Serves parent R1 (isolation), R2 (identity), R3 (no silent fallback), R4 (routing) and R7 (ops)."
+description = "Knowledge Manager routes authorized knowledge across identified Hindsight instances and adaptively organized project/area banks, discovers legacy banks without granting access or migrating data, preserves provenance, and applies identity, approval and lifecycle controls. Historical tag-only project-bank policy is superseded by the 2027-01-02 owner direction; revised stories and integration acceptance remain to be planned. Serves R1, R2, R3, R4 and R7."
 covers = ["R1", "R2", "R3", "R4", "R7"]
 after = []  # identity parked by owner 2026-12-19 (solo mode); registry work proceeds without tenant enforcement

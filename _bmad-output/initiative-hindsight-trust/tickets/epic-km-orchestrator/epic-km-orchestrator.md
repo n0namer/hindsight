@@ -5,7 +5,7 @@ type: epic
 title: "KM orchestrator (bank routing, registry, autopilot)"
 parent: initiative-hindsight-trust
 covers: [R1, R2, R3, R4, R7]
-sources: ["_bmad-output/initiative-hindsight-trust/prd-km-orchestrator.md"]
+sources: ["_bmad-output/initiative-hindsight-trust/prd-km-orchestrator.md", "_bmad-output/initiative-hindsight-trust/user-bank-policy-20270102.md"]
 companions: []
 after: []
 assignee: ""
@@ -18,33 +18,36 @@ risk: high
 
 ## Description
 
-Knowledge Manager acts as the orchestrator over memory: it decides the bank and the project tag for every write and read from the authenticated caller identity and a server-owned bank registry instead of trusting the caller. Owner projects stay tags inside `hermes`; a physical bank exists only at a trust-domain boundary (guest/client domain, or the shared library per ADR-0010). Requested bank names are ignored, autopilot acts within policy with audited owner overrides, and lifecycle or failure paths fail closed or hold for owner review. Serves parent R1 (isolation), R2 (identity), R3 (no silent fallback), R4 (routing) and R7 (ops).
+Knowledge Manager routes knowledge using authenticated caller identity, approved policy and a bank registry, while discovering existing banks across allowed Hindsight instances. The owner direction dated 2027-01-02 replaces the historical absolute ban on project banks with adaptive organization; old data and completed historical evidence remain intact. Destructive actions, writes and permissions retain their existing gates.
 
 ## Outcome
 
-For the owner of Hermes memory: no caller can pick or create a bank, every fact lands in the bank its trust domain allows and carries its project tag, a guest sees only its own `guest-*` bank, and an owner read across banks keeps per-fact provenance. When KM is down or signals conflict, the request is refused or held for review with a receipt - never silently written to `hermes` or another project. Every automatic action is reversible or audited, and destructive ones wait for the owner.
+An agent can understand its permitted instances and banks, receive evidence-grounded organizational guidance and query permitted banks with provenance. The curator may propose a project or area bank when appropriate; discovery alone grants no permission and existing data is not silently migrated.
 
 ## Requirements
 
-- R1 (parent R4): the bank and project tag of every write and read are derived server-side from the authenticated caller identity and the server-owned registry; a requested bank name is ignored or rejected, never honored, and naming a bank creates nothing. Check: a call naming a foreign or nonexistent bank lands in the caller's registered bank or is refused, and the bank list is unchanged.
-- R2 (parent R4): retrieval is project-tagged - owner project writes go to `hermes` with `project:<slug>`, a missing or unknown project is written `project:unscoped` (or the advisor asks/refuses), never silent global, and a new project slug creates only a tag, never a bank. Check: A-scoped recall returns A facts only in both directions, an unscoped write is visible as `project:unscoped`, and a new slug leaves the bank list unchanged.
+- R1 (parent R4): server-side identity, registry and policy authorize every read and write destination; an authenticated caller may select among banks permitted for a read, while foreign or unknown selections are refused and naming a bank never creates it. Check: an allowed explicit read succeeds with provenance, foreign and nonexistent selections fail closed, and no bank or write is created by a read.
+- R2 (parent R4): project-scoped operations remain isolated while HKM can propose an appropriate existing or newly authorized project/area bank instead of mandating tags inside `hermes`; unknown project never silently becomes global. Check: A/B searches remain isolated in both directions, a separate authorized project bank can be selected, and a new slug alone causes no unapproved write.
 - R3 (parent R2): identity admission - an unknown or missing caller is refused 401/403 and never defaults to `hermes`; owner, operator and guest resolve to server-owned bank sets (owner: all owned banks, unfiltered read; operator: read-only unfiltered probe; guest: own `guest-*` bank only via per-bank MCP, no KM admission); the KM upstream Hindsight credential stays owner-only. Check: negative matrix no-key 401, bogus 401, guest to a foreign bank 403/404, guest to KM refused.
-- R4 (parent R2): the registry is the only authority for bank existence - each record names bank, trust domain, status and allowed identities; duplicates are rejected; rename needs owner approval and a migration record; only an owner-confirmed entry authorizes a bank, and Hindsight auto-create-on-first-write is a consequence, never a trigger. Check: registry readback matches every change, a duplicate is refused, an unapproved rename is refused.
-- R5 (parent R1): guest trust-domain banks - an owner-confirmed registry entry for a guest domain creates `guest-<domain-slug>` (lowercase, server-assigned, immutable, no caller input) on the first approved write; an ordinary new project creates no bank. Check: the first approved guest write creates exactly that bank and the guest reads it back.
+- R4 (parent R2): inventory may discover existing unregistered banks without granting permissions; the server-owned registry and policy authorize routing and creation. Bank identity is qualified by instance and bank kind; duplicates within that identity and unapproved renames are refused. Check: a legacy discovered bank is listed as unverified, denied for unauthorized routing, and becomes available only after an authorized registry decision.
+- R5 (parent R1): an owner-confirmed guest-domain entry continues to authorize its guest bank; project and area banks may also be authorized by policy. Discovery or a project slug alone never creates a bank or triggers a write. Check: an approved guest bank and an approved project bank are separately routable; unapproved creation is refused.
 - R6 (parent R1): fan-out read - the owner may read across all allowed banks explicitly with per-fact provenance preserved; guests are single-bank and a guest fan-out is denied. Check: owner recall over `hermes` + `shared-mem` returns facts each tagged with their source bank, and the same call as guest is refused.
 - R7 (parent R3): autopilot - default behavior is the optimal action without asking; an explicit owner instruction overrides it for that request only and the override is audited; autopilot is bounded by the registry/policy and never edits policy; every action is reversible-or-audited and reported in a receipt; destructive actions (delete bank/document, permission change) stay owner-gated. Check: an override appears in the audit trail with its request scope, and an autopilot attempt to create an unregistered bank is refused.
 - R8 (parent R7): lifecycle - a registered bank with zero documents is flagged in inventory for owner review and never auto-deleted; archive marks it inactive (read-only, new writes refused, data retained); delete is owner-only with explicit approval, a verified backup/export and a registry tombstone; a guest bank archives when its trust domain ends. Check: an archived bank refuses writes and keeps its data, and a delete without a verified backup is refused.
 - R9 (parent R3): failure modes fail closed - KM down returns a retry-safe receipt or refusal and never falls back to `hermes`; an unknown project never goes global; conflicting signals (content/tag vs identity/registry, or multi-project) are resolved by identity+registry and held for owner review, never auto-routed across projects; an unknown caller is 401/403. Check: a fault-injected KM outage produces no write to `hermes`, and a conflict is held, not routed.
-- R10 (parent R1, R2, R4): the five PRD acceptance scenarios pass as one recorded E2E suite - multi-project isolation both directions; guest denial; owner fan-out with provenance and guest denial; no caller-chosen bank; trust-domain creation vs tag-only. Check: the suite is green with recorded evidence per scenario.
+- R10 (parent R1, R2, R4): a recorded E2E suite proves adaptive project/area organization, continued legacy access, project isolation, guest denial, permitted fan-out with provenance and fail-closed creation. Check: each scenario records IDs, SHA and positive/negative outcomes; old tag-only evidence remains historical rather than proof of this revised suite.
+
+- R11 (parent R2, R4): each permitted Hindsight instance has an independent identity and bank catalog; first discovery and later refresh are idempotent and do not conflate equal bank IDs across instances. Check: two isolated endpoints with the same bank ID remain distinct after repeat discovery and an unknown instance fails closed.
+- R12 (parent R2, R4, R7): catalog entries distinguish discovered facts, inferred classifications, project/area, purpose, freshness and approved access, without making discovery an authorization grant. Check: stale or inaccessible inventory cannot expand access and legacy entries remain available within existing permissions.
+- R13 (parent R1, R4): the curator uses documented practices and context to suggest organization and find analogies across explicitly permitted banks with per-result instance/bank provenance; naming prefixes alone are not authorization. Check: mixed development/marketing examples receive grounded suggestions, authorized analogies identify their sources, and a foreign bank is excluded.
 
 ## Done when
 
-- [ ] A caller can never choose its bank: the registry-derived bank is the only destination, and no new project slug creates a bank.
-- [ ] Owner project writes carry `project:<slug>` (or `project:unscoped`) and A/B isolation passes in both directions.
-- [ ] An unknown caller is 401/403, a guest is confined to its `guest-*` bank, a guest fan-out is denied while the owner fan-out keeps per-fact provenance.
-- [ ] An owner-confirmed guest registry entry creates its bank on the first approved write; archive and delete behave per the lifecycle gate with a tombstone and verified backup.
-- [ ] KM-down and conflicting-signal paths fail closed or hold for review, never routing to `hermes` or another project.
-- [ ] The five PRD acceptance scenarios pass as one E2E suite with recorded IDs and SHAs.
+- [ ] Existing and newly authorized project/area banks can be routed without silent global fallback, and prior data remains accessible under its original permissions.
+- [ ] Two allowed Hindsight instances with equal bank IDs remain isolated and repeat discovery creates no duplicate catalog records; unavailable or unauthorized instances fail closed.
+- [ ] The curator proposes grounded organization, asks for missing material context and searches permitted banks with per-result provenance; project and guest isolation pass in both directions.
+- [ ] Owner-approved guest creation, archive, verified export/delete and refusal of unauthorized actions retain their prior controls.
+- [ ] The revised end-to-end scenarios record IDs, SHAs, receipts and negative checks; no historical tag-only test is misrepresented as proof of the new policy.
 
 ## Boundaries
 
@@ -57,11 +60,17 @@ For the owner of Hermes memory: no caller can pick or create a bank, every fact 
 ## References
 
 - parent — _bmad-output/initiative-hindsight-trust/initiative-hindsight-trust.md, Requirements R1, R2, R3, R4, R7
-- prd — _bmad-output/initiative-hindsight-trust/prd-km-orchestrator.md (D1-D7, Autopilot Principle, 5 acceptance scenarios, 6 OQ)
+- historical prd — _bmad-output/initiative-hindsight-trust/prd-km-orchestrator.md (D1/D3 absolute project-bank prohibition superseded by owner direction; other controls retained)
+- owner direction — _bmad-output/initiative-hindsight-trust/user-bank-policy-20270102.md
+- local candidate — C:/Users/USER/Documents/DEV/hindsight-knowledge-manager-worktrees/codex-advisor-7-local at 88fde34e957e4026910c9b98ce482698789ad154; preserve this owner and use independently owned candidate worktrees for implementation. Follow that repository AGENTS.md and hindsight-knowledge-manager skill.
 - adr — _bmad-output/initiative-hindsight-trust/architecture-hindsight-trust/adr-0009-identity-access.draft.md (trust-domain banks, caller identity, guest admission)
 - adr — _bmad-output/initiative-hindsight-trust/architecture-hindsight-trust/adr-0010-cross-project-reuse.draft.md (shared library circuit, publication)
 
 ## Notes
+
+- Decision: 2027-01-02 owner direction replaces the old absolute prohibition of owner project/area banks; retain server authorization, existing write/lifecycle gates, legacy data and historic evidence. Architecture companions and ADRs remain historical and are not silently edited or ratified.
+- Source conflict: historical PRD D1/D3 and ADR-0008 require tag-only owner projects; revised R1/R2/R4/R5/R10 and new R11–R13 require adaptive banks, multi-instance discovery and catalog. Architect review and an updated architecture decision are needed before implementation acceptance.
+- Replan impact: R1 affects 9.1, 9.3 and 9.30; R2 affects 9.4, 9.29, 9.33, 9.34 and 9.43; R4 affects 9.1, 9.2, 9.20–9.24, 9.32, 9.33, 9.35, 9.45 and 9.48; R5 affects 9.6; R10 affects 9.12 and 9.40–9.43. Completed stories stay historical; unstarted dependants require re-slicing, and active/blocked plans and owners remain untouched. In particular 9.12 still has a blocked legacy tag-only production plan and must not be resumed as acceptance for the revised policy. Existing 9.47/9.48 remain active; 9.48 requires integration review against revised R4, without changing its active plan. Stories 9.49–9.51 are separately scoped components; before dispatch verify the BMAD ticket-store/code-root routing and independently owned HKM worktrees, then 9.52 integrates and 9.53 proves the local end-to-end behavior.
 
 - Decision: 2026-12-21 the epic covers parent R1, R2, R3, R4 and R7. Production E2E with fault injection (initiative R6) stays with epic-e2e-acceptance; the E2E here proves the orchestrator's five acceptance scenarios only, so the two epics do not overlap.
 - Decision: 2026-12-21 the epic waits on epic-identity-binding: bank derivation consumes bound caller identity (per-caller keys), so that is a whole-epic gate, not a per-story order.
