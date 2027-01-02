@@ -10,8 +10,8 @@ route_source: 'auto'
 risk: 'medium'
 review: 'quick'
 review_source: 'pinned'
-lenses_ran: []
-review_loop_iteration: 0
+review_loop_iteration: 1
+followup_pass: true
 followup_review_recommended: false
 context: []
 warnings: ['oversized']
@@ -131,3 +131,7 @@ Status: built
 
 ## Recovery handoff (2026-12-31)
 Existing implementation and Auto Run Result are committed and independently re-tested (21/21 passing). Continue from the existing files and result; confirm the focused verification, review and finalize the ticket. Do not regenerate or replace the already built implementation merely because the previous Loop run was paused.
+
+## Independent QA rearm — irreversible marker regression
+
+At fd81149f8d, take fixtures/positive_action.json, set reversal to the literal irreversible, remove irreversible and reversal_reason: validate_receipt returns valid=true, success=true. This violates the existing intent-contract requirement that an irreversible marker requires an explicit reason. Add a focused RED regression first; repair both AutopilotReceipt and validate_receipt consistently so the marker without a nonempty reason is rejected and an appropriately explained irreversible action can pass. Preserve existing behavior and all other fixtures. Run focused pytest and record actual results. Do not claim production integration. Keep writes in parallel-delivery/47 and this plan only.
