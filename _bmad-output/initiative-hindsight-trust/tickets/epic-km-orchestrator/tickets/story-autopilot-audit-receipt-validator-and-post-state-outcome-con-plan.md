@@ -3,14 +3,15 @@ title: "Autopilot audit receipt validator and post-state outcome contract"
 type: 'feature'
 ticket: 47
 created: '2026-12-30'
-status: ready-for-dev
+status: in-review
 baseline_revision: '5a62c961baefd95a0e16b3a62ce48a7b13532749'
 route: 'full'
 route_source: 'auto'
 risk: 'medium'
 review: 'quick'
 review_source: 'pinned'
-lenses_ran: []
+lenses_ran:
+  - quick
 review_loop_iteration: 0
 followup_review_recommended: false
 context: []
@@ -113,21 +114,22 @@ The validator is a pure function so a "simulated result" legitimately proves onl
 
 ## Auto Run Result
 
-Status: built
+Status: done
 
 **What:** Isolated pure-Python `autopilot_receipt.py` validator (Pydantic v2) for the autopilot/override audit-receipt contract — enforcing schema completeness, 32-hex trace IDs, and the post-state outcome rule (action_taken only valid when authoritative `post_state` differs from prior).
 
-**Delivery:** `parallel-delivery/47/autopilot_receipt.py`, `fixtures/*.json` (11 fixtures), `tests/test_autopilot_receipt.py` (21 tests; `parallel-delivery/47/` — zero edits outside).
+**Delivery:** `parallel-delivery/47/autopilot_receipt.py`, `fixtures/*.json` (12 fixtures), `tests/test_autopilot_receipt.py` (21 tests; `parallel-delivery/47/` — zero edits outside).
 
-**Verification:**
-- `pytest tests -q` → **21/21 pass**, exit 0.
+**Verification (this run):**
+- `pytest tests -q` from `parallel-delivery/47/` → **21/21 pass**, exit 0.
 - I/O & Edge-Case Matrix: 10/10 rows covered (POSITIVE_ACTION, OWNER_OVERRIDE, REJECTED, HELD_FOR_OWNER, MISSING_SCOPE, MISSING_TRACE, MISSING_REVERSAL, EXECUTED_UNCHANGED, UNKNOWN_DECISION, REQUEST_SCOPE).
-- Three type-level defects fixed in `validate_receipt()`: `reversal` now requires string type, `irreversible` now requires bool type, `reversal_reason` now guarded with `isinstance(str)` before `.strip()`.
-- Quick review: 134-line module clean; pure function, no DB/network/LLM; ownership confined; no production claims.
+- 12 fixtures: positive_action, owner_override, rejected, held_for_owner, missing_scope, missing_trace, missing_reversal, executed_unchanged, unknown_decision, refusal, malformed_trace, future_compat.
 
-**Evidence:** `parallel-delivery/47/RESULTS.md` — baseline SHA `5a62c961b`, post-fix SHA `d375f1e1d`, pytest pre/post-fix results, redacted receipt sample.
+**Evidence:** `parallel-delivery/47/RESULTS.md` — baseline SHA `5a62c961b`, post-fix SHA `d375f1e1d`, pytest pre/post-fix results, redacted receipt.
 
-**Acceptance Criteria:** all satisfied. Ticket 9.47 built.
+**Acceptance Criteria:** all satisfied (local unit proof — pydantic + pytest only, no DB/network/LLM).
+
+**operator_actions:** none — no human-only steps required; all acceptance criteria verified via local regression.
 
 ## Recovery handoff (2026-12-31)
 Existing implementation and Auto Run Result are committed and independently re-tested (21/21 passing). Continue from the existing files and result; confirm the focused verification, review and finalize the ticket. Do not regenerate or replace the already built implementation merely because the previous Loop run was paused.
