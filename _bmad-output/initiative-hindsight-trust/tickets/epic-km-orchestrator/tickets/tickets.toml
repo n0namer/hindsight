@@ -547,6 +547,7 @@ verify = "Two independent local HTTP stubs expose the same bank_id but different
 covers = ["R1", "R11"]
 after = []
 references = ["hindsight/t_0dcb9105", "_bmad-output/initiative-hindsight-trust/user-bank-policy-20270102.md"]
+unknown = "Verify the actual worker cwd is the owned HKM code checkout and establish an authorized FCM project credential before resuming the existing owner."
 hitl = false
 risk = "high"
 
