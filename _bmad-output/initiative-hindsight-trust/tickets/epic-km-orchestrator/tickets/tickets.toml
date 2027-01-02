@@ -546,7 +546,7 @@ description = "Implement the actual HKM client boundary for configured authorize
 verify = "Two independent local HTTP stubs expose the same bank_id but different facts: authorized requests route to the intended endpoint, unknown instance and unauthorized bank fail closed, and failure of one endpoint cannot switch the other endpoint. Existing single-instance behavior remains covered."
 covers = ["R1", "R11"]
 after = []
-unknown = "Verify BMAD ticket-store routing into a separately owned HKM worktree pinned to the accepted candidate before dispatch."
+references = ["hindsight/t_0dcb9105", "_bmad-output/initiative-hindsight-trust/user-bank-policy-20270102.md"]
 hitl = false
 risk = "high"
 
