@@ -52,3 +52,7 @@ Independent local work prepared while 7.9 executes its separate actual correctio
 ## Review Triage Log
 
 - Independent QA pending.
+
+## Independent QA correction
+
+Candidate 0c42c67d77 has a confirmed RED test: a single inventoried memory bank foreign-bank is shown as ready even when approvedBankIds contains only approved-bank. In buildChecklist do not expose or mark ready an inventoried bank absent from the trusted allowlist, whether one or both kinds of evidence exist. Cover memory and knowledge, mixed allowed/foreign, empty and missing inventory, preserve one focused question and no writes. Existing test fixtures currently supply mismatched IDs and assert disclosure; correct those fixtures to permitted evidence, never weaken access checks. Also remove fabricated HINDSIGHT_TRUSTED_<PROJECT>, HINDSIGHT_UNTRUSTED_<PROJECT>, HINDSIGHT_BANK_CONFIG guidance unless verified in actual committed HKM source; cite exact existing config contract or return a truthful unknown. RED test in local-onboarding-survey.test.ts, vitest runner hermes-agent/apps/shared/node_modules/.bin/vitest.cmd. No production, shared LAB, external writes, model cost escalation, push or merge; exact focused regression plus full suite and inspect actual diff. Deliver build result for independent QA.
