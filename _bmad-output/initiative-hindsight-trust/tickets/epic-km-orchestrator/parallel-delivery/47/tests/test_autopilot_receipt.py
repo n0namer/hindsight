@@ -185,3 +185,47 @@ def test_schema_and_verdict_reject_malformed_optional_reversal_reason():
     assert validate_receipt(receipt).valid is False
     with pytest.raises(ValueError):
         AutopilotReceipt.model_validate(receipt)
+
+
+# ---- Irreversible marker regression (QA rearm, ticket 9.47) ----
+
+def test_irreversible_marker_without_reason_is_rejected():
+    """Reversal equal to the literal 'irreversible' marker, with no non-empty
+    reversal_reason, is invalid and never counts as executed success."""
+    rec = load("positive_action.json")
+    rec["reversal"] = "irreversible"
+    rec.pop("irreversible", None)
+    rec.pop("reversal_reason", None)
+    verdict = validate_receipt(rec)
+    assert verdict.valid is False
+    assert verdict.success is False
+    assert any("reversal" in e for e in verdict.errors)
+
+
+def test_irreversible_marker_with_explicit_reason_passes():
+    """An irreversible marker with an explicit, non-empty reason is a valid
+    executed receipt (an appropriately explained irreversible action passes)."""
+    rec = load("positive_action.json")
+    rec["reversal"] = "irreversible"
+    rec["reversal_reason"] = "credential rotation: cannot be rolled back"
+    verdict = validate_receipt(rec)
+    assert verdict.valid is True
+    assert verdict.success is True
+
+
+def test_schema_rejects_irreversible_marker_without_reason():
+    """AutopilotReceipt mirrors the same irreversible-marker rule at schema level."""
+    rec = load("positive_action.json")
+    rec["reversal"] = "irreversible"
+    rec.pop("irreversible", None)
+    rec.pop("reversal_reason", None)
+    with pytest.raises(ValueError):
+        AutopilotReceipt.model_validate(rec)
+
+
+@pytest.mark.parametrize("trace", ["a" * 32 + "\n", "a" * 31 + "\n", "a" * 32 + " "])
+def test_trace_schema_and_verdict_reject_non_exact_hex(trace):
+    rec = dict(load("positive_action.json"), otel_trace_id=trace)
+    assert not validate_receipt(rec).valid
+    with pytest.raises(ValueError):
+        AutopilotReceipt.model_validate(rec)

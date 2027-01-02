@@ -40,7 +40,7 @@ class AutopilotReceipt(BaseModel):
     @field_validator("otel_trace_id")
     @classmethod
     def _trace_must_be_hex32(cls, value: str) -> str:
-        if not TRACE_ID_PATTERN.match(value):
+        if not TRACE_ID_PATTERN.fullmatch(value):
             raise ValueError("otel_trace_id must be exactly 32 lowercase hex characters")
         return value
 
@@ -62,6 +62,8 @@ class AutopilotReceipt(BaseModel):
     def _contract_boundary_rules(self) -> AutopilotReceipt:
         if self.decision == "action_taken" and not self.post_state:
             raise ValueError("action_taken requires a non-empty authoritative post_state")
+        if self.reversal.strip().lower() == "irreversible" and not (self.reversal_reason or "").strip():
+            raise ValueError("irreversible marker requires a non-empty reversal_reason")
         if self.irreversible and not (self.reversal_reason or "").strip():
             raise ValueError("irreversible requires a non-empty reversal_reason")
         return self
@@ -105,13 +107,17 @@ def validate_receipt(
         errors.append(f"invalid decision: {data['decision']!r} (expected one of {DECISION_VALUES})")
     if "otel_trace_id" in data:
         trace = data["otel_trace_id"]
-        if not isinstance(trace, str) or not TRACE_ID_PATTERN.match(trace):
+        if not isinstance(trace, str) or not TRACE_ID_PATTERN.fullmatch(trace):
             errors.append("otel_trace_id must be exactly 32 lowercase hex characters")
     if "reversal" in data:
         if not isinstance(data["reversal"], str):
             errors.append("reversal must be a string")
         elif not data["reversal"].strip():
             errors.append("reversal must be a non-empty string")
+        elif data["reversal"].strip().lower() == "irreversible":
+            r_reason = data.get("reversal_reason")
+            if not isinstance(r_reason, str) or not r_reason.strip():
+                errors.append("irreversible marker requires a non-empty reversal_reason")
     if "reversal_reason" in data and data["reversal_reason"] is not None and not isinstance(data["reversal_reason"], str):
         errors.append("reversal_reason must be a string or null")
     if "irreversible" in data:

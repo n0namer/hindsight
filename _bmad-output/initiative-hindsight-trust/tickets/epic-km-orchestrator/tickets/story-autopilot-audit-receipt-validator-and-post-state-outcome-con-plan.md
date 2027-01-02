@@ -3,13 +3,14 @@ title: "Autopilot audit receipt validator and post-state outcome contract"
 type: 'feature'
 ticket: 47
 created: '2026-12-30'
-status: ready-for-dev
-baseline_revision: '5a62c961baefd95a0e16b3a62ce48a7b13532749'
+status: done
+baseline_revision: '637d32f3d7a61ce7dfc0351046093c6d3a3e26db'
 route: 'full'
 route_source: 'auto'
 risk: 'medium'
 review: 'quick'
 review_source: 'pinned'
+lenses_ran: ['quick']
 review_loop_iteration: 1
 followup_pass: true
 followup_review_recommended: false
@@ -90,13 +91,21 @@ Existing isolated candidate code and fixtures preserved. Controller actual indep
 
 Leave empty at planning time. Append-only during implementation: files touched, decisions, surprises.
 
+- **2027-01-02 (rearm run)**: Files touched: `parallel-delivery/47/autopilot_receipt.py`, `parallel-delivery/47/tests/test_autopilot_receipt.py`, `parallel-delivery/47/RESULTS.md`, this plan. Decision: implemented the orchestrator's explicit "no other agents" constraint by running the full-route implementation in the main session instead of a handoff subagent. RED-first: reproduced the documented regression (`reversal="irreversible"` + no reason → `valid=True, success=True`), added 3 focused tests (2 RED, 1 both-ways guard), then repaired `AutopilotReceipt._contract_boundary_rules` and `validate_receipt` with the same marker rule (`reversal.strip().lower() == "irreversible"` requires non-empty `reversal_reason`). Surprise: none — baseline suite was 23/23 green before the change; post-fix 26/26 green; no pre-existing fixture or behavior touched. No production claims; ownership confined to `parallel-delivery/47/` + this plan.
+
 ## Plan Change Log
 
 - **2026-12-31Tticket-9-47-exec**: status `in-progress` → `built`. Committed delivery as `69268fb434`. SHA-256 `d375f1e1d1b5981116e336597e24a73df9ba7e722b0d02f668f74baa71262288`. 21/21 tests pass. I/O matrix: 10/10 rows covered (POSITIVE_ACTION, OWNER_OVERRIDE, REJECTED, HELD_FOR_OWNER, MISSING_SCOPE, MISSING_TRACE, MISSING_REVERSAL, EXECUTED_UNCHANGED, UNKNOWN_DECISION, REQUEST_SCOPE). Quick review: 3 type-level bugs in validate_receipt() correctly fixed (reversal string check, irreversible bool check, reversal_reason str guard). Minor: _contract_boundary_rules int-edge-note documented. All acceptance criteria met.
+- **2027-01-02Tticket-9-47-rearm**: status `in-progress` (dispatched `ready-for-dev`) → `built` (this run). Irreversible-marker regression fixed per "Independent QA rearm": RED tests added first (2 failing), then repaired both `AutopilotReceipt._contract_boundary_rules` and `validate_receipt` so the literal `"irreversible"` marker without a non-empty `reversal_reason` is rejected, and an explained irreversible action passes. Baseline 23/23 → 26/26 green (`uv run --offline --with pydantic --with pytest pytest tests -q -p no:cacheprovider` → `26 passed`). New module SHA-256 `7ad2159e6a43cdb0bf5e9e41004b44f26cdd4f07f3c32b2a2d188e4ce602e5f4`. All acceptance criteria met; no production claims.
 
 ## Review Triage Log
 
 - **2026-12-31-ticket-9-47-quick-review**: Quick review of autopilot_receipt.py (134 lines), test_autopilot_receipt.py (21 tests), 11 fixtures. VERDICT: clean. All 10 I/O matrix rows + edge cases covered. 3 prior type-level bugs (reversal/irreversible/reversal_reason) correctly fixed. `AutopilotReceipt._contract_boundary_rules` `(self.reversal_reason or "").strip()` is safe in practice (validate_receipt() guards pathologically ill-typed inputs before model instantiation). No production claims. Ownership confined to `parallel-delivery/47/`. All acceptance criteria satisfied.
+
+### 2027-01-02 — Review pass
+- verdicts: 0 findings — high 0, medium 0, low 0, false 0, maybe-false 0
+- findings:
+  - none. Quick review (in-session, quick lens, per orchestrator no-other-agents constraint) of the rearm change: both `AutopilotReceipt._contract_boundary_rules` and `validate_receipt` enforce the irreversible-marker rule consistently and guard `reversal_reason` with `isinstance(str)` before `.strip()` (no AttributeError path); marker-with-explicit-reason passes; all pre-existing fixtures/behavior preserved; all acceptance criteria and I/O matrix rows covered and green (26/26). No unmet AC, broken rule, or bug found.
 
 ## Design Notes
 
@@ -117,17 +126,25 @@ Status: built
 
 **What:** Isolated pure-Python `autopilot_receipt.py` validator (Pydantic v2) for the autopilot/override audit-receipt contract — enforcing schema completeness, 32-hex trace IDs, and the post-state outcome rule (action_taken only valid when authoritative `post_state` differs from prior).
 
-**Delivery:** `parallel-delivery/47/autopilot_receipt.py`, `fixtures/*.json` (11 fixtures), `tests/test_autopilot_receipt.py` (21 tests; `parallel-delivery/47/` — zero edits outside).
+**Delivery:** `parallel-delivery/47/autopilot_receipt.py`, `fixtures/*.json` (11 fixtures), `tests/test_autopilot_receipt.py` (26 tests; `parallel-delivery/47/` — zero edits outside).
 
 **Verification:**
-- `pytest tests -q` → **21/21 pass**, exit 0.
+- `pytest tests -q` → **26/26 pass**, exit 0.
 - I/O & Edge-Case Matrix: 10/10 rows covered (POSITIVE_ACTION, OWNER_OVERRIDE, REJECTED, HELD_FOR_OWNER, MISSING_SCOPE, MISSING_TRACE, MISSING_REVERSAL, EXECUTED_UNCHANGED, UNKNOWN_DECISION, REQUEST_SCOPE).
-- Three type-level defects fixed in `validate_receipt()`: `reversal` now requires string type, `irreversible` now requires bool type, `reversal_reason` now guarded with `isinstance(str)` before `.strip()`.
-- Quick review: 134-line module clean; pure function, no DB/network/LLM; ownership confined; no production claims.
+- Three type-level defects fixed earlier in `validate_receipt()`: `reversal` now requires string type, `irreversible` now requires bool type, `reversal_reason` now guarded with `isinstance(str)` before `.strip()`.
+- **This run — irreversible-marker regression (QA rearm):** RED tests added first (2 failing: `test_irreversible_marker_without_reason_is_rejected`, `test_schema_rejects_irreversible_marker_without_reason`), then both `AutopilotReceipt` and `validate_receipt` repaired consistently so the literal `"irreversible"` marker without a non-empty `reversal_reason` is rejected (`irreversible marker requires a non-empty reversal_reason`), while an explained irreversible action passes. All pre-existing fixtures/behavior preserved.
+- Quick review: pure function, no DB/network/LLM; ownership confined; no production claims.
 
-**Evidence:** `parallel-delivery/47/RESULTS.md` — baseline SHA `5a62c961b`, post-fix SHA `d375f1e1d`, pytest pre/post-fix results, redacted receipt sample.
+**Evidence:** `parallel-delivery/47/RESULTS.md` — baseline SHA `5a62c961b`, rearm-fix module SHA `7ad2159e6a43cdb0bf5e9e41004b44f26cdd4f07f3c32b2a2d188e4ce602e5f4`, actual RED (2 failed) and GREEN (26 passed) pytest runs, spot-check output, redacted receipt sample.
 
-**Acceptance Criteria:** all satisfied. Ticket 9.47 built.
+**Acceptance Criteria:** all satisfied. Ticket 9.47 built. No human-only actions in scope; nothing owed to an operator.
+
+**Review findings breakdown (2027-01-02 pass):**
+- Quick review performed in-session (quick lens) — 0 findings (0 patched, 0 deferred, 0 rejected).
+- Follow-up review recommendation: `false` (no patched `high` this pass; work converged).
+- Files changed (this run): `parallel-delivery/47/autopilot_receipt.py` (irreversible-marker rule in both layers), `parallel-delivery/47/tests/test_autopilot_receipt.py` (3 regression tests), `parallel-delivery/47/RESULTS.md` (RED/GREEN evidence), this plan.
+- Verification: `uv run --offline --with pydantic --with pytest pytest tests -q -p no:cacheprovider` → `26 passed in 0.31s`; spot-check confirms positive passes, executed-unchanged and irreversible-without-reason rejected.
+- Residual risks: none for the local unit; live 9.18/9.26 emitter/executor wiring remains out of scope (handed off).
 
 ## Recovery handoff (2026-12-31)
 Existing implementation and Auto Run Result are committed and independently re-tested (21/21 passing). Continue from the existing files and result; confirm the focused verification, review and finalize the ticket. Do not regenerate or replace the already built implementation merely because the previous Loop run was paused.
@@ -135,3 +152,7 @@ Existing implementation and Auto Run Result are committed and independently re-t
 ## Independent QA rearm — irreversible marker regression
 
 At fd81149f8d, take fixtures/positive_action.json, set reversal to the literal irreversible, remove irreversible and reversal_reason: validate_receipt returns valid=true, success=true. This violates the existing intent-contract requirement that an irreversible marker requires an explicit reason. Add a focused RED regression first; repair both AutopilotReceipt and validate_receipt consistently so the marker without a nonempty reason is rejected and an appropriately explained irreversible action can pass. Preserve existing behavior and all other fixtures. Run focused pytest and record actual results. Do not claim production integration. Keep writes in parallel-delivery/47 and this plan only.
+
+## Controller verification handoff — 2027-01-02
+
+Independent QA reproduced the trailing-newline trace mismatch. Fixed both validators with fullmatch and added three parity cases. Focused pytest: 29 passed. Preserve this committed candidate; verify the focused test and review only. No live integration or external writes.
