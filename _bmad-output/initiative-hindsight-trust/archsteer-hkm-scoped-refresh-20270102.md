@@ -1,0 +1,7 @@
+# HKM ArchSteer scoped refresh — 2027-01-02
+
+Source checkout: hindsight-knowledge-manager, commit 02a98dd4f068a48deaebdce469f5cca4a1646da8. The previous starter asserted an Express-to-Next.js migration and repository SQL architecture absent from the TypeScript MCP project. The local untracked architecture.yaml now describes the documented Hindsight API boundary and excludes no application source. Scope excludes only BMAD tooling and historical artifacts; data-access exclusions are empty. Original metadata was backed up locally before editing.
+
+Guarded archsteer-refresh.ps1 completed at the source SHA with 18 components. Model SHA-256 09966C75BC97E979A20EAF557C46CF17E1EC3CBFBAC4376CE055FFC1A1A6C9A8; summary SHA-256 04803304A19F2DD47251A888715E7B24A498D0527CB1565A4A6096C46E6B78A0. The scoped check reported 10 open violations, all no-hardcoded-secrets in test fixtures, and 0 net-new against an existing unratified baseline. This is not a clean governance verdict. No baseline was created or approved, and no ADR was ratified. Test fixture findings require explicit review. Source snapshot does not cover the still-running 9.49–9.51 branches. Refresh after integration at the accepted SHA.
+
+check_file(src/curation.ts) reported compliant against the saved snapshot. The root checkout belongs to an existing teamwork branch; its local metadata changes remain uncommitted pending owner integration. The previous oversized hindsight-engine-qa model remains invalid for current architecture context.

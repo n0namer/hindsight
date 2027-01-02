@@ -559,7 +559,7 @@ description = "Implement a local durable HKM catalog and deterministic refresh r
 verify = "Repeated fixture inventory yields one stable entry per composite identity, equal bank_id across two instances stays distinct, external additions or changes are reconciled, legacy is retained, and stale/failed inventory never grants access; restart and reload preserve the catalog."
 covers = ["R4", "R11", "R12"]
 after = []
-unknown = "Verify BMAD ticket-store routing into a separately owned HKM worktree pinned to the accepted candidate before dispatch."
+unknown = ""
 hitl = false
 risk = "high"
 
@@ -571,7 +571,7 @@ description = "Implement and test a separate HKM guidance component using versio
 verify = "A project containing development and marketing gets sourced context-sensitive suggestions, missing context triggers a focused question, unverified catalog claims are labelled, and no suggestion creates a bank or exposes an unauthorized bank."
 covers = ["R2", "R5", "R13"]
 after = []
-unknown = "Verify BMAD ticket-store routing into a separately owned HKM worktree pinned to the accepted candidate before dispatch."
+unknown = ""
 hitl = false
 risk = "medium"
 
