@@ -1,8 +1,8 @@
 ---
 title: Machine-readable read response state contract
 ticket: 48
-status: ready-for-dev
-baseline_revision: 1456eff1ecfe524113f3cf913b604341c69d6c6a
+status: in-progress
+baseline_revision: 8defbf2614220406b7096da7681ed96813aee5f8
 route: oneshot
 review: none
 ---
