@@ -34,7 +34,7 @@ class AutopilotReceipt(BaseModel):
     otel_trace_id: str = Field(..., min_length=32, max_length=32, description="32-char lowercase hex trace id.")
     reversal: str = Field(..., min_length=1, description="Reversal/dispense record; non-empty.")
     post_state: dict[str, Any] = Field(default_factory=dict, description="Authoritative post-state snapshot.")
-    irreversible: bool = Field(default=False, description="Marks the reversal as irreversible.")
+    irreversible: bool = Field(default=False, strict=True, description="Marks the reversal as irreversible.")
     reversal_reason: str | None = Field(default=None, description="Required when irreversible is True.")
 
     @field_validator("otel_trace_id")

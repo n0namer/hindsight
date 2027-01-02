@@ -169,3 +169,11 @@ def test_invalid_reversal_field_types_never_count_as_executed(patch):
     verdict = validate_receipt(receipt)
     assert verdict.valid is False
     assert verdict.success is False
+
+
+def test_schema_and_verdict_reject_string_boolean_with_valid_reason():
+    receipt = load("positive_action.json")
+    receipt.update({"irreversible": "true", "reversal_reason": "Cannot undo"})
+    assert validate_receipt(receipt).valid is False
+    with pytest.raises(ValueError):
+        AutopilotReceipt.model_validate(receipt)
