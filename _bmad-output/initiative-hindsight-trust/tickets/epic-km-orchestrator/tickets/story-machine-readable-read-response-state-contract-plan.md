@@ -1,7 +1,7 @@
 ---
 title: Machine-readable read response state contract
 ticket: 48
-status: awaiting-operator
+status: ready-for-dev
 baseline_revision: 1456eff1ecfe524113f3cf913b604341c69d6c6a
 route: oneshot
 review: none
@@ -52,3 +52,7 @@ c7e1875 verf — 2027-01-02: recovery pass, `node --test test/read-state-contrac
 
 ## Recovery handoff (2026-12-31)
 Existing implementation and Auto Run Result are committed and independently re-tested (72/72 passing). Continue from the existing files and result; confirm the focused verification, review and finalize the ticket. Do not regenerate or replace the already built implementation merely because the previous Loop run was paused.
+
+## Independent QA rearm — preserve explicit response state
+
+At a39734b668 classifyReadResponse({state:'unavailable',tool:'knowledge_search',results:[]}) returns resolved with no errors; the same happens with state:'ambiguous'. This silently changes explicit states and violates the mapper's stated rule that an explicit state must be validated, not overwritten. Add RED tests for both examples and other contradictory explicit-state evidence, then fix classification to validate explicit known states and reject contradictions instead of silently turning them into resolved. Review no-hit classification for evidence of an authorized in-scope search; an empty array alone does not prove scope. Preserve existing valid captured cases without inventing scope evidence. Run the node:test suite and report results. Limit writes to parallel-delivery/48 and this plan; no production integration claims.
