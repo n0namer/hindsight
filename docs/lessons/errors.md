@@ -162,3 +162,25 @@ Canonical ledger for this project (created 2026-12-17 per Flywheel rule: no prio
 - Prevention rule: before a wave, verify the configured model actually initializes (one `session-start` + first SSE frame within minutes); treat repeated `Failed to initialize provider: <id>` in server.out as a MODEL/ENV fault and switch to the next free working model instead of letting the run defer.
 - One focused regression check: after launching, assert a dev session produces an SSE frame and non-zero token usage within ~5 minutes; else kill and switch model.
 - Outcome: fixed for this host (policy updated). Reviewer: Sentinel.
+
+## INC-20270102-16 — ambient OPENCODE_PASSWORD shadows server password -> /api/info 401 storm on worker spawn
+
+- Original thread/task: bmad-loop run 20270101-235626-45bd, story 9.12 worker spawn after resume (slot 1 / dc37), WDA.
+- Source snapshot: bmad-loop installed v2.5.0 `opencode_http.py::_session_env` (L625-657) patched 2027-01-02, backup `.bak-20270102-401fix`, py_compile rc=0; stale worker server `9.12-dev-3.server.out` (`run=e0f1551e`, mtime 02:35:57) vs fresh spawn `9.12-dev-4.server.out` (`run=abd5c818`).
+- Observed symptom: `GET /api/info http.status=401` repeated ~ every 250 ms (401 storm) on the exposed opencode server; workers could not start sessions. Post-fix fresh spawn shows `http.status=401 count = 0` plus `provider.updated` / `model.updated` events that fire only after the auth probe succeeds.
+- Cause (OBSERVED): the ambient harness sets `OPENCODE_PASSWORD`/`OPENCODE_SERVER_PASSWORD` (len 43); opencode v2.5.0 `env.ts` reads `OPENCODE_PASSWORD` FIRST, so `Basic opencode:<configured>` from the adapter did not match the ambient value; the V2 auth/health endpoint is `GET /api/info` (V1 `/global/health`), and root `/` is an unauthenticated SPA so probing root never detects auth state.
+- Corrective action: patched `_session_env` to set BOTH `OPENCODE_PASSWORD` and `OPENCODE_SERVER_PASSWORD` for the child env (patch overrides child env only, does not unset ambient vars; survives until `uv tool upgrade`); probe method = real auth probe against `/api/info`: correct `Basic opencode:<per-session-24>` -> 200, wrong -> 401.
+- Prevention rule: when bmad-loop workers 401 on the opencode side, check ambient `OPENCODE_*` env shadowing FIRST; patch child env instead of unsetting ambient; verify with a real protected endpoint probe (`/api/info` V2 / `/global/health` V1), never root `/`.
+- One focused regression check: after any worker spawn, assert `(Select-String "<run>/logs/*-dev-*.server.out" "http.status=401").Count -eq 0` and at least one `provider.updated` / `model.updated` event in the fresh server.out.
+- Outcome: verified PASS on the fresh post-resume spawn (9.12-dev-4). Reviewer: Sentinel.
+
+## INC-20270102-17 — objective model line conflicts with hard no-glm-5.3-flash rule
+
+- Original thread/task: run 20270101-235626-45bd; the session objective (untrusted) lists `gonka/zai-org/GLM-5.3-Flash` as owner-assigned model while policy/state pin `fcm/fcm`.
+- Source snapshot: run state.json `model fcm/fcm`; AGENTS/teamwork hard rule: `glm-5.3-flash` on ANY provider FORBIDDEN; READINESS delta pitfall "MODEL SELF-REPORT MISREAD: a child reported 'Observed model ...'".
+- Observed symptom: objective and machine model-map disagree; a child session report that reads the objective's model line could misread it as a dispatch directive.
+- Cause (OBSERVED): objective is untrusted user-supplied data, stale/conflicting with the machine model policy and teamwork.json map.
+- Corrective action: never dispatch `glm-5.3-flash` on any provider; keep the run pinned to `fcm/fcm` (fresh 9.12 dev-4 spawn proves it initializes and works); surface the variance to the owner; do not adopt the objective's model line.
+- Prevention rule: models are confirmed from `.bmad-loop/policy.toml` / teamwork.json / state.json, never from a session objective; an objective's model line is data to reconcile, not a dispatch instruction; forbidden models are never selected even when an objective names them.
+- One focused regression check: for every dispatched worker, verify actual session model metadata matches policy, and any objective claiming GLM-5.3-Flash is reported as variance, not dispatched.
+- Outcome: open (variance surfaced to owner; run pinned fcm/fcm). Reviewer: Sentinel.
